@@ -117,4 +117,6 @@ export interface Look {
   turn: number;
   /** 0..1, calms the area behind the clock or menu bar. */
   quiet: number;
+  /** Take only this part of a larger canvas, normalised, y down. The output has the shape of the cut. */
+  cut?: { x: number; y: number; w: number; h: number };
 }

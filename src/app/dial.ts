@@ -22,6 +22,10 @@ export interface Scale {
   input: (v: number) => void;
   end?: (velocity: number) => void;
   step: (dir: number) => void;
+  /** A tap on the ring, at the value under the finger. */
+  tap?: (v: number) => void;
+  /** What to engrave under the pointer while the ring rests on a mark, instead of the mark's own name. */
+  rest?: () => string;
 }
 
 const RING = 58;
@@ -37,7 +41,7 @@ export class Dial {
   private old?: Scale;
   private g: CanvasRenderingContext2D;
   private key = '';
-  private drag: { id: number; a: number; v: number; t: number; vel: number } | null = null;
+  private drag: { id: number; a: number; v: number; t: number; vel: number; moved: number; x: number; y: number } | null = null;
   hot = false;
 
   constructor(readonly canvas: HTMLCanvasElement, private layout: () => Layout, private onTouch: () => void) {
@@ -81,7 +85,7 @@ export class Dial {
   private down = (e: PointerEvent) => {
     if (e.button > 0 || !this.hits(e.clientX, e.clientY)) return;
     this.canvas.setPointerCapture(e.pointerId);
-    this.drag = { id: e.pointerId, a: this.angle(e), v: this.scale.value(), t: e.timeStamp, vel: 0 };
+    this.drag = { id: e.pointerId, a: this.angle(e), v: this.scale.value(), t: e.timeStamp, vel: 0, moved: 0, x: e.clientX, y: e.clientY };
     this.scale.begin?.();
     this.hot = true;
     this.key = '';
@@ -90,6 +94,8 @@ export class Dial {
   private move = (e: PointerEvent) => {
     const d = this.drag, s = this.scale;
     if (!d || e.pointerId !== d.id) return;
+    d.moved = Math.max(d.moved, Math.hypot(e.clientX - d.x, e.clientY - d.y));
+    if (d.moved < 5) return;
     const a = this.angle(e);
     const dv = -(a - d.a) / s.pitch;
     let v = d.v + dv;
@@ -107,6 +113,7 @@ export class Dial {
     this.hot = false;
     this.key = '';
     this.scale.end?.(e.timeStamp - d.t > 70 ? 0 : d.vel * 1000);
+    if (d.moved < 5 && e.type === 'pointerup') this.scale.tap?.(this.scale.value() + this.angle(e) / this.scale.pitch);
     this.aria();
   };
 
@@ -115,7 +122,7 @@ export class Dial {
     if (!s) return;
     const W = this.canvas.clientWidth, H = this.canvas.clientHeight;
     const v = s.value();
-    const key = [W, H, l.cx.toFixed(1), l.cy.toFixed(1), l.R.toFixed(1), v.toFixed(4), this.rise.v.toFixed(3), this.swap.v.toFixed(3), this.tone.ground, this.tone.accent, s.id, this.hot].join();
+    const key = [W, H, l.cx.toFixed(1), l.cy.toFixed(1), l.R.toFixed(1), v.toFixed(4), this.rise.v.toFixed(3), this.swap.v.toFixed(3), this.tone.ground, this.tone.accent, s.id, this.hot, s.rest?.()].join();
     if (!force && key === this.key) return;
     this.key = key;
     const dpr = Math.min(devicePixelRatio || 1, 2.5);
@@ -161,8 +168,20 @@ export class Dial {
         const ratio = val / sc.major;
         const major = Math.abs(ratio - Math.round(ratio)) < 1e-4;
         const near = Math.max(0, 1 - Math.abs(a) / (half * 1.02));
-        g.globalAlpha = alpha * (major ? 0.35 + 0.65 * near : 0.2 + 0.35 * near);
-        if (major) this.text(sc.label(val), cx, cy, R - 37, a, Math.abs(val - at) < sc.major * 0.5 ? ink : mixHex(ground, ink, 0.66));
+        g.globalAlpha = alpha * (major ? 0.72 + 0.28 * near : 0.2 + 0.35 * near);
+        if (major) {
+          // At rest the piece under the pointer is already named on the picture, so its mark is a plain notch.
+          const off = sc.rest && !this.hot ? Math.min(1, Math.max(0, (Math.abs(val - at) / sc.major - 0.02) / 0.1)) : 1;
+          const full = g.globalAlpha;
+          if (off < 1) {
+            g.globalAlpha = full * (1 - off);
+            const say = sc.rest!();
+            if (say) this.text(say, cx, cy, R - 37, a, ink);
+            else { g.strokeStyle = ink; g.lineWidth = 2; g.beginPath(); ray(a, R - 17, R - 34); g.stroke(); g.lineWidth = 1; }
+          }
+          g.globalAlpha = full * off;
+          if (off > 0) this.text(sc.label(val), cx, cy, R - 37, a, Math.abs(val - at) < sc.major * 0.5 ? ink : mixHex(ground, ink, 0.8));
+        }
         else { g.strokeStyle = ink; g.beginPath(); ray(a, R - 12, R - 19); g.stroke(); }
       }
       g.globalAlpha = 1;

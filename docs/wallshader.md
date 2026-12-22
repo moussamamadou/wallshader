@@ -18,6 +18,15 @@ ShaderPaper's positioning, pricing or supplier.
 Sources: awwwards.com/sites/shader-development-studio, awwwards.com/sites/astrodither,
 utsubo.com/blog/webgpu-threejs-migration-guide, iquilezles.org, mediabunny.dev.
 
+## The one-page studio
+
+Customise, Preview and Save open over the same held artwork instead of replacing it. Preview lays a phone or
+desktop crop directly on the canvas, with the Lock Screen clock settling over the exact frame; Customise edits
+the same frame with three one-tap changes, a separate colour picker and, under Fine-tune, the original
+sliders; Save carries that crop straight into the recommended still, with every other size, format and the
+matching desktop or phone version one step behind it. Closing any of them returns to exactly the moment and
+composition it was opened from.
+
 ## Three directions
 
 | | Tumbler | Sample book | Lightbox |
@@ -35,9 +44,10 @@ How it carries through:
 
 - Turning the ring slides in the next artwork. The bands lag, overshoot and lock.
 - One turn of the shutter ring is one loop of the artwork.
-- Capturing makes the bands slip and lock, and the ring becomes a time scale to scrub.
-- The same ring adjusts whichever control was last touched, and chooses the device while framing.
-- The room colour, accent and lettering come from the artwork's palette and measured brightness.
+- Holding stops on the exact frame on screen, and the ring becomes a time scale to scrub. Only playing
+  resumes time. A held frame can go back to browsing the collection and return to the same moment.
+- The room colour, accent and lettering come from the artwork's palette and measured brightness, except
+  while a palette or crop is being judged, when the room turns a plain, neutral grey.
 
 ## The first twelve pieces
 

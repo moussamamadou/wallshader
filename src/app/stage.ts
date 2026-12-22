@@ -3,7 +3,8 @@ import { ARTS } from '../arts';
 import { hexToOklab, hexToRgb, oklabToHex, contrast, luminance, type RGB } from '../engine/color';
 import { BANDS, Engine, type Rect } from '../engine/engine';
 import type { Zone } from './exporter';
-import { lookOf, shapeOf, type Doc, type Store } from './store';
+import type { Look } from '../engine/types';
+import { lookOf, type Doc, type Store } from './store';
 import type { Sound } from './sound';
 
 const N = ARTS.length;
@@ -42,6 +43,8 @@ export class Stage {
   layout: Layout = { x: 0, y: 0, w: 1, h: 1, r: 0, cx: 0, cy: 0, R: 100 };
   pair: PairLayout | null = null;
   pairFade = { v: 0 };
+  /** What to draw in a rectangle. The app replaces this while a screen is being framed. */
+  look: (doc: Doc, r: { w: number; h: number }) => { look: Look; zone: Zone } = (doc, r) => ({ look: { ...lookOf(doc, r.w / r.h), quiet: 0 }, zone: [0.2, 0.2, 0] });
   /** While exporting, the screen holds still and the GPU belongs to the export. */
   hold = false;
   /** Legibility zones per shape. */
@@ -118,19 +121,16 @@ export class Stage {
 
   freeze() {
     if (!this.playing) return;
-    this.playing = false;
+    // Time stops on the frame that was on screen. Nothing runs down and nothing moves, only the light blinks.
+    this.stop();
     this.sound.shutter();
-    this.poke();
     if (this.reduced) return;
-    // The bands slip against each other, then lock into register as time runs down.
     gsap.killTweensOf([this.kick, this.flash]);
-    gsap.timeline()
-      .to(this.kick, { v: 1, duration: 0.11, ease: 'power2.out' })
-      .to(this.kick, { v: 0, duration: 0.62, ease: 'elastic.out(1.05, 0.42)' });
-    gsap.fromTo(this.flash, { v: 0.5 }, { v: 0, duration: 0.55, ease: 'power3.out' });
+    this.kick.v = 0;
+    gsap.fromTo(this.flash, { v: 0.4 }, { v: 0, duration: 0.4, ease: 'power3.out' });
   }
-  /** Hold still at once, with no run-down: used when a link opens on an exact frame. */
-  stop() { this.playing = false; this.flow = 0; }
+  /** Hold still at once, without light or sound. */
+  stop() { this.playing = false; this.flow = 0; this.poke(); }
   release() {
     if (this.playing) return;
     this.playing = true;
@@ -202,7 +202,8 @@ export class Stage {
     if (Math.abs(goal - this.flow) < 0.004) this.flow = goal;
     const art = ARTS[wrap(Math.round(this.target))];
     this.phase += (dt * this.flow) / art.loop;
-    if (turning) this.dial(dt);
+    // Run until every band is exactly in register, or a hairline seam stays on the picture.
+    if (turning || this.x !== this.target || this.bands.some((b) => b.p !== this.target)) { this.dial(dt); this.dirty = Math.max(this.dirty, 1); }
     const live = this.flow > 0 || busy;
     if (!live && this.dirty <= 0) { this.onFrame?.(false); return; }
     this.dirty--;
@@ -235,10 +236,10 @@ export class Stage {
     const angles = this.bands.map((b, i) => -(b.p - lo) * slot + this.kick.v * (i % 2 ? 1 : -1) * (0.012 + 0.05 / (1 + i * 0.5)));
     const draw = (s: 0 | 1, r: { w: number; h: number }, doc: Doc, k = 1) => {
       const w = Math.max(2, r.w), h = Math.max(2, r.h);
-      const shape = shapeOf(w / h);
-      e.draw(s, lookOf(doc, w / h), this.phase, w * scale * k, h * scale * k, {
+      const { look, zone } = this.look(doc, { w, h });
+      e.draw(s, look, this.phase, w * scale * k, h * scale * k, {
         width: w * this.dpr, height: h * this.dpr, tile: turning ? { x: -0.24, y: -0.1, w: 1.48, h: 1.2 } : undefined,
-      }, this.zones[shape]);
+      }, zone);
     };
     const ground = this.groundRgb;
     const radius: [number, number] = [l.R, Math.max(40, (Math.hypot(Math.max(l.cx - l.x, l.x + l.w - l.cx), l.cy - l.y) - l.R) / BANDS)];

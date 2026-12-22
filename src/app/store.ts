@@ -6,6 +6,9 @@ import type { ArtDef, Look, Palette } from '../engine/types';
 export interface Framing { x: number; y: number; zoom: number; turn: number; quiet: number }
 export type Shape = 'tall' | 'wide';
 
+/** A screen-shaped piece of the canvas: its centre, its size as a share of the largest that fits, and the canvas aspect it was cut from. */
+export interface Crop { x: number; y: number; s: number; a: number }
+
 export interface Doc {
   art: string;
   seed: number;
@@ -14,6 +17,7 @@ export interface Doc {
   motion: number;
   grain: number;
   framing: Record<Shape, Framing>;
+  crop: Partial<Record<Shape, Crop>>;
 }
 
 export const NEUTRAL: Framing = { x: 0, y: 0, zoom: 1, turn: 0, quiet: 0 };
@@ -25,7 +29,7 @@ export const docFrom = (def: ArtDef, preset = 0): Doc => {
   return {
     art: def.id, seed: p.seed, palette: [...p.palette],
     params: Object.fromEntries(def.params.map((d) => [d.id, p.params?.[d.id] ?? d.value])),
-    motion: 1, grain: p.grain ?? 0.16, framing: { tall: { ...NEUTRAL }, wide: { ...NEUTRAL } },
+    motion: 1, grain: p.grain ?? 0.16, framing: { tall: { ...NEUTRAL }, wide: { ...NEUTRAL } }, crop: {},
   };
 };
 export const copyDoc = (d: Doc): Doc => structuredClone(d);
@@ -34,13 +38,30 @@ export const lookOf = (d: Doc, aspect: number): Look => ({
   art: d.art, seed: d.seed, palette: d.palette, params: d.params, motion: d.motion, grain: d.grain, ...d.framing[shapeOf(aspect)],
 });
 
+/** Where a crop lands on its canvas, for a screen of the given aspect. */
+export function cutOf(c: Crop, aspect: number): { x: number; y: number; w: number; h: number } {
+  const h = c.s * Math.min(1, c.a / aspect), w = (h * aspect) / c.a;
+  const at = (v: number, size: number) => Math.min(1 - size, Math.max(0, v - size / 2));
+  return { x: at(c.x, w), y: at(c.y, h), w, h };
+}
+/** A wide screen cannot be cut from a tall canvas, so it gets a composition of its own. */
+export const composedApart = (aspect: number, canvas: number) => aspect >= 1 && canvas < 1;
+/** The look that fills a screen: what was framed on the canvas, or the separate composition. */
+export function lookFor(d: Doc, aspect: number, canvas: number): Look {
+  const shape = shapeOf(aspect);
+  const c = d.crop[shape] ?? { x: 0.5, y: 0.5, s: 1, a: canvas };
+  if (composedApart(aspect, c.a)) return lookOf(d, aspect);
+  return { ...lookOf(d, c.a), quiet: d.framing[shape].quiet, cut: cutOf(c, aspect) };
+}
+
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
 /** Compact, versioned, URL-safe. Unknown or damaged links fall back to null, never throw. */
 export function encodeDoc(d: Doc, phase?: number): string {
   const f = (v: Framing) => [v.x, v.y, v.zoom, v.turn, v.quiet].map(r3);
   const body = [1, d.art, d.seed, d.palette.map((c) => c.slice(1)).join(''), defOf(d.art).params.map((p) => r3(d.params[p.id])),
-    r3(d.motion), r3(d.grain), f(d.framing.tall), f(d.framing.wide), phase === undefined ? null : Math.round(phase * 1e5) / 1e5];
+    r3(d.motion), r3(d.grain), f(d.framing.tall), f(d.framing.wide), phase === undefined ? null : Math.round(phase * 1e5) / 1e5,
+    ...(d.crop.tall || d.crop.wide ? [[d.crop.tall, d.crop.wide].map((c) => (c ? [c.x, c.y, c.s, c.a].map((n) => Math.round(n * 1e4) / 1e4) : null))] : [])];
   return btoa(JSON.stringify(body)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 export function decodeDoc(s: string): { doc: Doc; phase?: number } | null {
@@ -54,11 +75,16 @@ export function decodeDoc(s: string): { doc: Doc; phase?: number } | null {
     const f = (v: unknown[]): Framing => ({
       x: num(v?.[0], -4, 4, 0), y: num(v?.[1], -4, 4, 0), zoom: num(v?.[2], 0.35, 4, 1), turn: num(v?.[3], -7, 7, 0), quiet: num(v?.[4], 0, 1, 0),
     });
+    const cut = (v: unknown[]): Crop | undefined => (Array.isArray(v) ? { x: num(v[0], 0, 1, 0.5), y: num(v[1], 0, 1, 0.5), s: num(v[2], 0.2, 1, 1), a: num(v[3], 0.2, 5, 1.6) } : undefined);
+    const crop: Doc['crop'] = {};
+    const tall = cut(b[10]?.[0]), wide = cut(b[10]?.[1]);
+    if (tall) crop.tall = tall;
+    if (wide) crop.wide = wide;
     return {
       doc: {
         art: def.id, seed: Math.round(num(b[2], 0, 9999, 1)), palette: pal.map((c) => '#' + c.toLowerCase()) as Palette,
         params: Object.fromEntries(def.params.map((p, i) => [p.id, num(b[4]?.[i], p.min, p.max, p.value)])),
-        motion: num(b[5], 0, 2, 1), grain: num(b[6], 0, 1, 0.16), framing: { tall: f(b[7]), wide: f(b[8]) },
+        motion: num(b[5], 0, 2, 1), grain: num(b[6], 0, 1, 0.16), framing: { tall: f(b[7]), wide: f(b[8]) }, crop,
       },
       phase: typeof b[9] === 'number' ? num(b[9], 0, 1, 0) : undefined,
     };
@@ -134,6 +160,8 @@ export class Store {
   /** Replace the working state. Call `commit` when the gesture ends. */
   set(next: Doc) { this.current = next; this.docs.set(next.art, next); this.emit(); }
   touch() { this.emit(); }
+  /** Accept a change the person did not make, such as a first crop, without giving it an undo step. */
+  absorb() { this.committed = copyDoc(this.current); this.emit(); }
   commit() {
     // Keep the document at the precision a link carries, so a shared piece is the same piece.
     const c = this.current;
@@ -160,10 +188,10 @@ export class Store {
   undo() { return this.jump(this.past, this.future); }
   redo() { return this.jump(this.future, this.past); }
 
-  private favKey(d: Doc) { return encodeDoc(d); }
-  get isFavourite() { const c = this.favKey(this.current); return this.favourites.some((f) => f.code === c); }
-  toggleFavourite() {
-    const code = this.favKey(this.current);
+  /** A held frame is kept with its moment; a moving piece is kept as the piece. */
+  isFavourite(phase?: number) { const c = encodeDoc(this.current, phase); return this.favourites.some((f) => f.code === c); }
+  toggleFavourite(phase?: number) {
+    const code = encodeDoc(this.current, phase);
     const i = this.favourites.findIndex((f) => f.code === code);
     if (i >= 0) this.favourites.splice(i, 1);
     else this.favourites.unshift({ code, name: this.def.name });

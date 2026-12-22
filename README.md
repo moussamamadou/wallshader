@@ -16,8 +16,10 @@ npm run build    # static site in dist/
 
 ## Keys
 
-Space capture or release. Arrows turn the dial. 1 to 4 change mode. R surprise. F keep. L copy link.
-M sound. H hide everything. Ctrl or Cmd Z undo, with Shift to redo. Shift-drag shapes the material.
+Space holds or plays. Left and right turn the dial: the collection while playing, time once held.
+C opens Customise, P opens Preview, S opens Save, Escape closes. R surprise me. K keep this frame.
+L copies a link. M sound. H hides everything. Ctrl or Cmd Z undoes, with Shift to redo. While Preview
+is open, arrow keys nudge the crop.
 
 ## Adding a piece
 
@@ -25,6 +27,7 @@ M sound. H hide everything. Ctrl or Cmd Z undo, with Shift to redo. Shift-drag s
    shapes, a pose per screen shape, and `build`, which returns linear colour for a point.
 2. Use `th` and `orbit` for time, multiplied only by whole numbers, or the loop will not close.
 3. Add it to `src/arts/index.ts`. Its place there is its place on the dial.
-4. Check it in `/lab` at phone and desktop shapes. The upper third of the phone frame belongs to the clock.
+4. Add three one-property edits for it to `src/app/moves.ts`, for the Customise panel.
+5. Check it in `/lab` at phone and desktop shapes. The upper third of the phone frame belongs to the clock.
 
 Design decisions, test results and known limits are in `../docs/wallshader.md`.

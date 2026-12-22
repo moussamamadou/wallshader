@@ -21,7 +21,8 @@ export function canHold(w: number, h: number): boolean {
     if (!g) return false;
     g.fillStyle = '#fff';
     g.fillRect(w - 1, h - 1, 1, 1);
-    const ok = g.getImageData(w - 1, h - 1, 1, 1).data[0] === 255;
+    // Browsers that guard against fingerprinting return white a shade off, so ask only for nearly white.
+    const ok = g.getImageData(w - 1, h - 1, 1, 1).data[0] > 240;
     c.width = c.height = 1;
     return ok;
   } catch { return false; }

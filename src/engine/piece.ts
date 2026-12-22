@@ -176,12 +176,15 @@ export class Piece {
 
   private apply(look: Look, phase: number, view: View, zone: [number, number, number]) {
     const u = this.u;
-    const aspect = view.width / view.height;
-    const pose = poseFor(this.def, aspect);
-    const short = Math.min(view.width, view.height);
-    const tile = view.tile ?? { x: 0, y: 0, w: 1, h: 1 };
+    // A cut is drawn as a tile of the canvas it came from, so every piece shows exactly what was framed.
+    const cut = look.cut ?? { x: 0, y: 0, w: 1, h: 1 };
+    const width = view.width / cut.w, height = view.height / cut.h;
+    const pose = poseFor(this.def, width / height);
+    const short = Math.min(width, height);
+    const part = view.tile ?? { x: 0, y: 0, w: 1, h: 1 };
+    const tile = { x: cut.x + part.x * cut.w, y: cut.y + part.y * cut.h, w: part.w * cut.w, h: part.h * cut.h };
     u.tile.value.set(tile.x, tile.y, tile.w, tile.h);
-    u.ext.value.set(view.width / short, view.height / short);
+    u.ext.value.set(width / short, height / short);
     u.focal.value.set(pose.x + look.x, pose.y + look.y);
     u.zoom.value = pose.zoom * look.zoom;
     u.turn.value = pose.turn + look.turn;
@@ -190,7 +193,7 @@ export class Piece {
     u.motion.value = look.motion;
     if (this.def.pre) {
       // Cover the tile plus the furthest a refracted ray can travel, on a grid every tile agrees about.
-      const nominal = view.lattice ?? tile;
+      const nominal = view.lattice ? { w: view.lattice.w * cut.w, h: view.lattice.h * cut.h } : tile;
       const margin = 0.42 * u.zoom.value, n = this.def.pre.cells;
       const span = (size: number, ext: number) => (2 * (size * ext + margin)) / (n - 1);
       const hx = span(nominal.w, u.ext.value.x), hy = span(nominal.h, u.ext.value.y);
@@ -201,7 +204,7 @@ export class Piece {
     const s = look.seed;
     u.seed.value.set((s * 12.9898) % 61, (s * 78.233 + 11) % 53, (s * 37.719 + 5) % 47);
     u.quiet.value = look.quiet;
-    u.zone.value.set(zone[0], zone[1], 0, zone[2]);
+    u.zone.value.set(cut.y + zone[0] * cut.h, zone[1] * cut.h, 0, zone[2]);
     look.palette.forEach((hex, i) => {
       this.stops[i].value.set(...hexToLinear(hex));
       this.labs[i].value.set(...hexToOklab(hex));
