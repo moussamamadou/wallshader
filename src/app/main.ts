@@ -63,7 +63,7 @@ async function boot() {
   };
   const stage = new Stage(engine, store, sound, indexOf(store.current.art));
   const dial = new Dial($<HTMLCanvasElement>('#dial'), () => stage.layout, () => wake());
-  if (incoming?.phase !== undefined) { stage.phase = incoming.phase; stage.playing = false; }
+  if (incoming?.phase !== undefined) { stage.phase = incoming.phase; stage.stop(); }
 
   /* ---------- Layout ---------- */
 
@@ -195,7 +195,7 @@ async function boot() {
 
   /** Judge the picture itself, then set the lettering on it to whichever ink reads best. */
   let judging = 0;
-  function judgeSoon(ms = 260) { clearTimeout(judging); judging = window.setTimeout(judge, ms); }
+  function judgeSoon(ms = 260) { clearTimeout(judging); judging = window.setTimeout(() => void judge(), ms); }
   const lumaAt = (px: Uint8Array, x: number, y: number) => {
     const i = (y * 64 + x) * 4;
     return 0.2126 * toLinear(px[i] / 255) + 0.7152 * toLinear(px[i + 1] / 255) + 0.0722 * toLinear(px[i + 2] / 255);
@@ -211,8 +211,8 @@ async function boot() {
     const white = contrast(1, s.hi), black = contrast(0, s.lo);
     return { white, black, best: Math.max(white, black), ink: white * 1.25 >= black ? 'White' : 'Black' };
   };
-  async function judge() {
-    if (stage.hold || stage.turning) return judgeSoon();
+  async function judge(early = false) {
+    if (stage.hold || (stage.turning && !early)) return judgeSoon();
     const l = stage.layout;
     const doc = store.current;
     if (app.mode === 'explore' || app.mode === 'create' || app.mode === 'kept') {
@@ -413,7 +413,7 @@ async function boot() {
         ${app.pair ? '' : `<h4>Device</h4><ul class="list">${DEVICES.map((x) => `<li><button type="button" data-device="${x.id}" aria-pressed="${x === d}"><span>${x.name}</span><span>${x.id === 'custom' ? `${x.w} × ${x.h}` : `${x.w} × ${x.h}`}</span></button></li>`).join('')}</ul>`}
         ${!app.pair && d.id === 'custom' ? dims() : ''}
         ${d.views.length > 1 || app.pair ? `<h4>Show</h4>${seg('View', (app.pair ? pairPhone() : d).views.map((v) => [v.id, v.label.replace(' Screen', '').replace('Artwork only', 'Nothing')]), app.view)}` : ''}
-        <h4>Behind the clock</h4><div class="read" data-read></div>
+        <h4>${readDevice().w > readDevice().h ? 'Behind the menu bar' : 'Behind the clock'}</h4><div class="read" data-read></div>
         <label class="row" data-frame="quiet"><span>Quiet zone</span><output></output><input type="range" min="0" max="1" step="0.01" aria-label="Quiet zone, calms the picture behind system text" /></label>
         <label class="row" data-frame="zoom"><span>Zoom</span><output></output><input type="range" min="0.4" max="3.2" step="0.01" aria-label="Zoom" /></label>
         <label class="row" data-frame="turn"><span>Rotation</span><output></output><input type="range" min="-3.14" max="3.14" step="0.01" aria-label="Rotation" /></label>
@@ -534,7 +534,9 @@ async function boot() {
     best.f.quiet = reading(px, z).best < 4.5 ? 0.6 : 0;
     const f = store.current.framing[shape];
     sound.lock();
-    gsap.to(f, { ...best.f, duration: stage.reduced ? 0 : 0.9, ease: 'expo.inOut', onUpdate: () => store.touch(), onComplete: () => { store.commit(); judgeSoon(0); } });
+    // Tween a stand-in: GSAP marks what it animates, and the document has to stay plain data.
+    const from = { ...f }, k = { t: 0 };
+    gsap.to(k, { t: 1, duration: stage.reduced ? 0 : 0.9, ease: 'expo.inOut', onUpdate: () => { for (const id of ['x', 'y', 'zoom', 'turn', 'quiet'] as const) f[id] = from[id] + (best.f[id] - from[id]) * k.t; store.touch(); }, onComplete: () => { store.commit(); judgeSoon(0); } });
   }
 
   /* ---------- Export ---------- */
@@ -588,7 +590,8 @@ async function boot() {
         if (b) b.disabled = !can;
         if (k === app.container) {
           go.disabled = !can;
-          note.innerHTML = can ? '<p>The last frame leads back into the first, so it repeats without a seam. Android and desktop wallpaper apps can use this file directly.</p><p>iPhone does not accept video as wallpaper. For that, use Live Photo.</p>'
+          const pace = (Math.max(1, Math.round(app.seconds / store.def.loop)) * store.def.loop) / app.seconds;
+          note.innerHTML = can ? (pace > 1.3 || pace < 0.77 ? `<p>One full loop of ${store.def.name} takes ${store.def.loop} seconds, so at this length it moves ${pace.toFixed(1)} times the usual speed.</p>` : '') + '<p>The last frame leads back into the first, so it repeats without a seam. Android and desktop wallpaper apps can use this file directly.</p><p>iPhone does not accept video as wallpaper. For that, use Live Photo.</p>'
             : `<p>This browser cannot encode ${k.toUpperCase()} at this size. Try ${k === 'mp4' ? 'WebM' : 'MP4'} or a smaller size.</p>`;
         }
       }
@@ -645,8 +648,11 @@ async function boot() {
         else if (app.kind === 'loop') { const c = clipSize(t); out.push({ blob: await ex.exportLoop(engine, look, phase, app.seconds, store.def.loop, app.fps, c.w, c.h, app.container, z, progress(i), signal), name: `${base}-${app.seconds}s-${c.w}x${c.h}.${app.container}` }); }
         else out.push({ blob: (await ex.exportLivePhoto(engine, look, phase, store.def.loop, t.w, t.h, z, progress(i), signal)).zip, name: `${base}-live-photo.zip` });
       }
-      for (const f of out) { ex.save(f.blob, f.name); await new Promise((r) => setTimeout(r, 350)); }
+      label.textContent = 'Saving';
+      let kept = 0;
+      for (const f of out) { if (await ex.save(f.blob, f.name)) kept++; await new Promise((r) => setTimeout(r, 350)); }
       (window as any).__lastExport = out;
+      if (!kept) { say('Not saved. The file is only a press away if you change your mind.'); return; }
       sound.lock();
       stage.hold = false;
       stage.salute();
@@ -715,7 +721,7 @@ async function boot() {
     const m = (e.target as HTMLElement).closest<HTMLElement>('[data-mood]')?.dataset.mood;
     if (m === 'kept') go('kept'); else if (m) applyPreset(+m);
   });
-  stage.onSettle = (i) => { store.browse(ARTS[i].id); stage.relax(); paintRoom(); title(); app.param = null; if (app.mode !== 'explore') build(); chooseScale(); judgeSoon(700); };
+  stage.onSettle = (i) => { store.browse(ARTS[i].id); stage.relax(); paintRoom(); title(); app.param = null; if (app.mode !== 'explore') build(); chooseScale(); void judge(true).then(() => judgeSoon(700)); };
 
   /* ---------- Shutter ---------- */
 
@@ -755,7 +761,7 @@ async function boot() {
   /* ---------- Hands on the picture ---------- */
 
   const touches = new Map<string | number, { x: number; y: number }>();
-  let gesture: null | { mode: 'turn' | 'place' | 'shape'; rect: Rect; shape: Shape; x0: number; a0: number; x: number; y: number; moved: number; t: number; vel: number; dist: number; ang: number; before: Record<string, number> } = null;
+  let gesture: null | { mode: 'turn' | 'place' | 'shape'; rect: Rect; shape: Shape; x0: number; a0: number; sx: number; x: number; y: number; moved: number; t: number; vel: number; dist: number; ang: number; before: Record<string, number> } = null;
   let lastTap = 0;
   const rectAt = (x: number, y: number): { rect: Rect; shape: Shape } => {
     if (stage.pair) {
@@ -780,13 +786,13 @@ async function boot() {
     if (touches.size === 2) {
       if (gesture?.mode === 'turn') { stage.dragging = false; stage.settle(); }
       const p = pinch();
-      gesture = { mode: 'place', ...at, x0: 0, a0: 0, x: p.x, y: p.y, moved: 99, t: e.timeStamp, vel: 0, dist: p.dist, ang: p.ang, before: {} };
+      gesture = { mode: 'place', ...at, x0: 0, a0: 0, sx: 0, x: p.x, y: p.y, moved: 99, t: e.timeStamp, vel: 0, dist: p.dist, ang: p.ang, before: {} };
       return;
     }
     if (touches.size > 2) return;
     const shaping = e.shiftKey || e.button === 2 || (app.mode === 'create' && app.drag === 'shape');
     const mode = shaping ? 'shape' : app.mode === 'explore' ? 'turn' : 'place';
-    gesture = { mode, ...at, x0: stage.x, a0: bearing(e.clientX, e.clientY), x: e.clientX, y: e.clientY, moved: 0, t: e.timeStamp, vel: 0, dist: 0, ang: 0, before: { ...store.current.params } };
+    gesture = { mode, ...at, x0: stage.x, a0: bearing(e.clientX, e.clientY), sx: e.clientX, x: e.clientX, y: e.clientY, moved: 0, t: e.timeStamp, vel: 0, dist: 0, ang: 0, before: { ...store.current.params } };
   });
   art.addEventListener('pointermove', (e) => {
     if (app.zen) return;
@@ -841,7 +847,9 @@ async function boot() {
       stage.dragging = false;
       const from = Math.round(g.x0), d = stage.x - from;
       const flick = Math.abs(g.vel) > 0.12 && e.timeStamp - g.t < 80;
-      stage.target = from + (Math.abs(d) > 0.3 || flick ? Math.sign(Math.abs(d) > 0.3 ? d : g.vel) * Math.max(1, Math.round(Math.abs(d))) : 0);
+      // High on the picture a long swipe is a small angle, so distance across the screen counts too.
+      const far = Math.abs(d) > 0.3 || Math.abs(e.clientX - g.sx) > innerWidth * 0.22;
+      stage.target = from + (far || flick ? Math.sign(far ? d : g.vel) * Math.max(1, Math.round(Math.abs(d))) : 0);
       stage.settle();
     } else if (g.moved < 6) {
       // Double tap stops or starts time, wherever you are.
@@ -901,6 +909,7 @@ async function boot() {
     },
     keep: () => { const added = store.toggleFavourite(); if (added && !stage.reduced) gsap.fromTo('#t-keep svg', { y: -9 }, { y: 0, duration: 0.6, ease: 'bounce.out', clearProps: 'all' }); sound.detent(); say(added ? 'Kept. Find it under the title in Explore.' : 'Removed from kept'); title(false); if (app.mode === 'kept') build(); },
     link: async () => {
+      if ((window as any).claude?.use) { say('This preview cannot carry a link. Keep the piece with the bookmark instead.'); return; }
       const url = `${location.origin}${location.pathname}#w=${encodeDoc(store.current, stage.playing ? undefined : wrap(stage.phase, 1))}`;
       try { await navigator.clipboard.writeText(url); say(stage.playing ? 'Link copied. It opens exactly this artwork.' : 'Link copied. It opens on exactly this frame.'); }
       catch { history.replaceState(null, '', url); say('The link is in the address bar, ready to copy.'); }

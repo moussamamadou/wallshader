@@ -129,6 +129,8 @@ export class Stage {
       .to(this.kick, { v: 0, duration: 0.62, ease: 'elastic.out(1.05, 0.42)' });
     gsap.fromTo(this.flash, { v: 0.5 }, { v: 0, duration: 0.55, ease: 'power3.out' });
   }
+  /** Hold still at once, with no run-down: used when a link opens on an exact frame. */
+  stop() { this.playing = false; this.flow = 0; }
   release() {
     if (this.playing) return;
     this.playing = true;

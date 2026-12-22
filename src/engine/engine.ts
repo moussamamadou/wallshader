@@ -162,7 +162,7 @@ export class Engine {
       const pb = develop(tb.sample(clamp(qb, 0, 1)).rgb, px, u.grain.y, u.cell);
       const db = box(px, u.rb, u.corner.y);
       const inB = clamp(float(0.5).sub(db), 0, 1).mul(u.pair).mul(u.fadeB);
-      const gutter = clamp(float(0.5).sub(db.sub(u.px.mul(14))), 0, 1).mul(u.pair).mul(u.fadeB);
+      const gutter = clamp(float(0.5).sub(db.sub(u.px.mul(9))), 0, 1).mul(u.pair).mul(u.fadeB);
       const g = u.ground.add(hash21(px).sub(0.5).div(255));
       const out = mix(g, pa, inA);
       return vec4(mix(mix(out, g, gutter), pb, inB), 1);

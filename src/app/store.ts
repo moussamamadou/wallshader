@@ -40,7 +40,7 @@ const r3 = (n: number) => Math.round(n * 1000) / 1000;
 export function encodeDoc(d: Doc, phase?: number): string {
   const f = (v: Framing) => [v.x, v.y, v.zoom, v.turn, v.quiet].map(r3);
   const body = [1, d.art, d.seed, d.palette.map((c) => c.slice(1)).join(''), defOf(d.art).params.map((p) => r3(d.params[p.id])),
-    r3(d.motion), r3(d.grain), f(d.framing.tall), f(d.framing.wide), phase === undefined ? null : r3(phase)];
+    r3(d.motion), r3(d.grain), f(d.framing.tall), f(d.framing.wide), phase === undefined ? null : Math.round(phase * 1e5) / 1e5];
   return btoa(JSON.stringify(body)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 export function decodeDoc(s: string): { doc: Doc; phase?: number } | null {
@@ -135,6 +135,11 @@ export class Store {
   set(next: Doc) { this.current = next; this.docs.set(next.art, next); this.emit(); }
   touch() { this.emit(); }
   commit() {
+    // Keep the document at the precision a link carries, so a shared piece is the same piece.
+    const c = this.current;
+    for (const id in c.params) c.params[id] = r3(c.params[id]);
+    c.motion = r3(c.motion); c.grain = r3(c.grain);
+    for (const f of [c.framing.tall, c.framing.wide]) for (const id of ['x', 'y', 'zoom', 'turn', 'quiet'] as const) f[id] = r3(f[id]);
     if (JSON.stringify(this.committed) === JSON.stringify(this.current)) return;
     this.past.push(this.committed);
     if (this.past.length > 120) this.past.shift();

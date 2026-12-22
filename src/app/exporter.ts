@@ -150,7 +150,19 @@ export async function exportLivePhoto(engine: Engine, look: Look, phase: number,
   };
 }
 
-export function save(blob: Blob, name: string) {
+type Host = { use(name: 'downloads'): Promise<{ save(f: { filename: string; data: Blob }): Promise<unknown> } | null> };
+
+/** Hand a file to the person. False means they turned it down. */
+export async function save(blob: Blob, name: string): Promise<boolean> {
+  // Inside a sandboxed preview, links cannot download; the host offers its own way.
+  const host = (window as unknown as { claude?: Host }).claude;
+  const downloads = host?.use ? await host.use('downloads').catch(() => null) : null;
+  if (downloads) {
+    try { await downloads.save({ filename: name, data: blob }); return true; } catch (e) {
+      if ((e as { code?: string })?.code === 'declined') return false;
+      throw new Error('This browser view could not save the file. Open Wallshader on a computer to save it.');
+    }
+  }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = name;
@@ -158,4 +170,5 @@ export function save(blob: Blob, name: string) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+  return true;
 }
