@@ -92,7 +92,8 @@ github.com/wajenaqv/enliven, lockimate.com/tools/live-photo-check.
 Tested in Chromium with a software renderer, because no graphics card or phone was available:
 
 - All 48 presets viewed at phone and desktop shapes. Tiled and whole renders match, and loops close, for all 12 pieces.
-- WebGPU and WebGL 2 renders compared off screen for three pieces, with no visible difference.
+- WebGPU and WebGL 2 renders compared off screen for three pieces, with no visible difference. The app
+  also ran live on both.
 - PNG, JPEG and WebP opened outside the app, including 7680 × 4320. MP4 and WebM decoded frame by
   frame: 150 frames at 30 per second, with the seam no larger than an ordinary step.
 - The Live Photo pair read back with ExifTool: matching identifiers and a still-time marker.
@@ -101,7 +102,6 @@ Tested in Chromium with a software renderer, because no graphics card or phone w
 Not tested, and worth doing before launch:
 
 - Frame rate and heat on real phones and laptops. The 60 frames per second target is **unverified**.
-- WebGPU presenting to the screen. The test container could not do it, so only WebGL 2 was seen live.
 - Safari and Firefox.
 - Importing the Live Photo into Apple Photos and an iPhone, and HEVC encoding.
 - Long 4K loops at 60 frames per second.

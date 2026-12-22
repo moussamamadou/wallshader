@@ -66,9 +66,9 @@ body:not([data-mode='explore']) #title { opacity: 0; pointer-events: none; trans
 #stamp { position: absolute; bottom: 152px; left: 50%; translate: -50% 0; font-variant-numeric: tabular-nums; font-weight: 600; font-stretch: 112%; font-size: 15px; color: var(--onaccent); background: var(--accent); padding: 3px 9px; opacity: 0; transition: opacity .3s; pointer-events: none; }
 body.frozen #stamp { opacity: 1; }
 
-#hint { position: absolute; left: 50%; translate: -50% 0; top: 42%; color: var(--on); font-weight: 560; font-size: 17px; pointer-events: none; opacity: 0; transition: opacity .8s; text-align: center; text-shadow: 0 0 24px var(--halo); }
+#hint { position: absolute; left: 50%; translate: -50% 0; top: 42%; padding: 10px 16px; background: var(--ground); color: var(--ink); font-weight: 560; font-size: 16px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .8s; }
 #hint.show { opacity: 1; }
-body:not([data-mode=explore]) #hint { display: none; }
+body:not([data-mode=explore]) #hint { position: absolute; left: 50%; translate: -50% 0; top: 42%; padding: 10px 16px; background: var(--ground); color: var(--ink); font-weight: 560; font-size: 16px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .8s; }
 #toast { position: absolute; top: 72px; left: 50%; translate: -50% 0; background: var(--ink); color: var(--ground); padding: 9px 15px; font-weight: 560; opacity: 0; transform: translateY(-10px); transition: opacity .25s, transform .5s var(--out); pointer-events: none; max-width: min(92vw, 460px); text-align: center; z-index: 9; }
 #toast.show { opacity: 1; transform: none; }
 
@@ -178,7 +178,7 @@ body.guided .guides { opacity: .6; }
 body.boot #top, body.boot #title, body.boot #hub, body.boot #dial { opacity: 0; }
 body.idle #title { opacity: 0; transform: translateY(8px); } body.idle #tools { opacity: 0; transition: opacity .6s; }
 body.idle #hub { transform: translateY(24px); opacity: 0; }
-body.zen #top, body.zen #title, body.zen #hub, body.zen #stamp, body.zen #hint { opacity: 0 !important; pointer-events: none; }
+body.zen #top, body.zen #title, body.zen #hub, body.zen #stamp, body.zen #hint { position: absolute; left: 50%; translate: -50% 0; top: 42%; padding: 10px 16px; background: var(--ground); color: var(--ink); font-weight: 560; font-size: 16px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .8s; }
 body.zen #top *, body.zen #title *, body.zen #hub * { pointer-events: none; }
 body.zen { cursor: none; } body.zen #art { cursor: none; }
 .stop { position: absolute; inset: 0; display: grid; place-items: center; padding: 30px; text-align: center; font-size: 18px; }

@@ -221,7 +221,7 @@ async function boot() {
       const h = stats(px, 0, 1, 0, 0.09);
       const inkFor = (s: { lo: number; hi: number }) => contrast(1, s.hi) * 1.35 >= contrast(0, s.lo);
       const set = (el: HTMLElement, white: boolean) => { el.style.setProperty('--on', white ? '#fff' : '#100e0a'); el.style.setProperty('--halo', white ? 'rgb(0 0 0 / .4)' : 'rgb(255 255 255 / .5)'); };
-      set($('#title'), inkFor(t)); set($('#hint'), inkFor(stats(px, 0.2, 0.8, 0.35, 0.5))); set($('#top'), inkFor(h));
+      set($('#title'), inkFor(t)); set($('#top'), inkFor(h));
       // On a loud passage, let the letters sit on a soft pool of the opposite tone.
       const weak = Math.max(contrast(1, t.hi), contrast(0, t.lo)) < 4.5;
       $('#title').classList.toggle('pooled', weak);
