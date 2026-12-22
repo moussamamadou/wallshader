@@ -11,6 +11,17 @@ import { nacre } from './nacre';
 import { reed } from './reed';
 import { silk } from './silk';
 import { strata } from './strata';
+import { ribbon } from './ribbon';
+import { horizon } from './horizon';
+import { gyroid } from './gyroid';
+import { pins } from './pins';
+import { cubes } from './cubes';
+import { waves } from './waves';
+import { knot } from './knot';
+import { vortex } from './vortex';
 
 /** Dial order. Neighbours are chosen to contrast: material, then landscape, then light. */
-export const ARTS: ArtDef[] = [chrome, dunes, reed, bloom, eclipse, silk, magnetic, caustics, strata, nacre, frost, aurora];
+export const ARTS: ArtDef[] = [
+  chrome, dunes, ribbon, reed, bloom, eclipse, waves, silk, gyroid, magnetic,
+  caustics, horizon, knot, strata, nacre, pins, vortex, frost, cubes, aurora,
+];

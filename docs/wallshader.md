@@ -39,7 +39,7 @@ How it carries through:
 - The same ring adjusts whichever control was last touched, and chooses the device while framing.
 - The room colour, accent and lettering come from the artwork's palette and measured brightness.
 
-## The twelve pieces
+## The first twelve pieces
 
 Plasma and Iridescence from the brief were replaced. Plasma tends to become another warped-noise
 gradient, so **Reed** (fluted glass) took its place. Iridescence became **Nacre**, a specific object with
@@ -59,6 +59,31 @@ real thin-film optics.
 | Nacre | Thin-film interference over seven wavelengths, two walls | Film drains and swirls |
 | Frost | Exact ray intersection of hexagonal prisms, entry and exit | Light passes through |
 | Aurora | Marched curtains, reflected in still water | Curtains fold |
+
+## Eight pieces from ShaderPaper
+
+All 54 ShaderPaper posters were reviewed as wallpapers. Eight were rebuilt because they stand up at phone
+size and do not repeat a piece already here. They are new shader code that keeps each poster's
+construction, with motion, depth and lighting added.
+
+| Piece | Poster | Method | Motion |
+|---|---|---|---|
+| Ribbon | Satin Ribbon | Strip whose tilt sets both its width and its light | Turns full circle |
+| Horizon | Horizon | Ridges on one sky ramp, with mist | Ridges roll past each other |
+| Gyroid | Gyroid | Marched periodic surface cut by a sphere | The surface flows through the sphere |
+| Pins | Pin Field | Isometric columns traced cell by cell | Relief drifts or ripples |
+| Cubes | Isometric Cubes | Tumbling-blocks tiling, four samples per pixel | Pools of light cross the quilt |
+| Waves | Wave Bands | One wave at shifted phase, with two swells | The wave travels |
+| Knot | Torus Knot | Marched tube, nearest point refined by Newton steps | Coils through itself |
+| Vortex | Vortex | Logarithmic spiral ribbons with a satin normal | Falls inward forever |
+
+Left out: posters whose subject Wallshader already covers (Chrome, Eclipse, Dunes), posters composed inside
+a paper margin (Cut Cells, Warp Stripes, Rhythm, Stones), and fine line work that shimmers when it moves
+(Fingerprint, Flow, Engraving). Waves, Pins, Cubes and Vortex are patterns, so a clock sits on them less
+easily than on the others. The Frame panel measures this and offers a quiet zone.
+
+ShaderPaper's Vortex was itself made after *Vortex* from Radiant (github.com/pbakaus/radiant), MIT License,
+Copyright (c) 2025 Paul Bakaus.
 
 Every moving term is a whole-number harmonic of the loop angle, so loops close mathematically.
 
@@ -91,7 +116,7 @@ github.com/wajenaqv/enliven, lockimate.com/tools/live-photo-check.
 
 Tested in Chromium with a software renderer, because no graphics card or phone was available:
 
-- All 48 presets viewed at phone and desktop shapes. Tiled and whole renders match, and loops close, for all 12 pieces.
+- All 80 presets viewed at phone and desktop shapes. Tiled and whole renders match, and loops close, for all 20 pieces.
 - WebGPU and WebGL 2 renders compared off screen for three pieces, with no visible difference. The app
   also ran live on both.
 - PNG, JPEG and WebP opened outside the app, including 7680 × 4320. MP4 and WebM decoded frame by

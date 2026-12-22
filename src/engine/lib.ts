@@ -120,3 +120,12 @@ export const softNoise = Fn(([p]: N[]) => {
   const l = mix(h4(i.z), h4(i.z.add(1)), u.z).toVar();
   return mix(mix(l.x, l.y, u.x), mix(l.z, l.w, u.x), u.y).mul(2).sub(1);
 });
+
+/** An angle that keeps going round instead of swaying. Whole turns only, so the loop still closes. */
+export const travel = (th: N, motion: N): N => th.mul(max(floor(motion.add(0.5)), select(motion.greaterThan(0.05), 1, 0)));
+
+/** Four rotated-grid samples of a hard-edged picture, one pixel wide. */
+export const fourTap = (f: (o: N) => N, px: N): N => {
+  const at = (x: number, y: number) => f(vec2(x, y).mul(px));
+  return at(-0.125, -0.375).add(at(0.375, -0.125)).add(at(0.125, 0.375)).add(at(-0.375, 0.125)).mul(0.25);
+};
