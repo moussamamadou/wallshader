@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "target": "ESNext", "module": "ESNext", "moduleResolution": "bundler",
+    "lib": ["ESNext", "DOM", "DOM.Iterable"], "strict": true, "noEmit": true,
+    "skipLibCheck": true, "types": ["astro/client"], "isolatedModules": true,
+    "noUnusedLocals": true
+  },
+  "include": ["src/**/*.ts"]
+}

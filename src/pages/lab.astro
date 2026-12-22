@@ -1,0 +1,68 @@
+---
+// Contact-sheet bench: renders any piece at any size through the export path. Not linked from the app.
+---
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><meta name="robots" content="noindex" /><title>Wallshader bench</title></head>
+  <body style="margin:0;background:#222">
+    <canvas id="c" width="64" height="64"></canvas>
+    <script>
+      import { Engine } from '../engine/engine';
+      import { ARTS } from '../arts';
+      import { lookFrom } from '../engine/look';
+      const w = window as any;
+      const engine = new Engine(document.getElementById('c') as HTMLCanvasElement, ARTS);
+      const gl = new URLSearchParams(location.search).has('gl');
+      engine.init(gl).then(() => {
+        w.bench = {
+          backend: engine.backend,
+          arts: ARTS.map((a) => ({ id: a.id, presets: a.presets.length })),
+          /** Largest and mean byte difference between one pass and the same picture in four tiles, plus how the loop closes. */
+          audit: async (id: string, preset: number, W: number, H: number) => {
+            const look = lookFrom(ARTS.find((a) => a.id === id)!, preset);
+            const get = (ph: number, r = { x: 0, y: 0, w: W, h: H }) => engine.readRegion(look, ph, { w: W, h: H }, r, 2, [0.2, 0.2, 0]);
+            const diff = (a: Uint8Array, b: Uint8Array) => { let m = 0, s = 0; for (let i = 0; i < a.length; i++) { const d = Math.abs(a[i] - b[i]); if (d > m) m = d; s += d; } return { max: m, mean: s / a.length }; };
+            const whole = await get(0.3);
+            const joined = new Uint8Array(whole.length);
+            const hw = W / 2, hh = H / 2;
+            for (const [x, y] of [[0, 0], [hw, 0], [0, hh], [hw, hh]]) {
+              const t = await get(0.3, { x, y, w: hw, h: hh });
+              for (let r = 0; r < hh; r++) joined.set(t.subarray(r * hw * 4, (r + 1) * hw * 4), ((y + r) * W + x) * 4);
+            }
+            const f = 1 / 300, a = await get(1 - f), b = await get(0), c = await get(f), d = await get(2 * f), half = await get(0.5);
+            return { id, tile: diff(whole, joined), seam: diff(a, b).mean, step: (diff(b, c).mean + diff(c, d).mean) / 2, travel: diff(b, half).mean };
+          },
+          /** Every tile against its neighbours: rows either side of a join should differ no more than any two rows. */
+          joins: async (id: string, W: number, tile: number) => {
+            const look = lookFrom(ARTS.find((a) => a.id === id)!, 0);
+            const g = async (x: number, y: number) => engine.readRegion(look, 0.3, { w: W, h: W }, { x, y, w: tile, h: tile }, 2, [0.2, 0.2, 0], { nominal: tile } as any);
+            const a = await g(0, 0), b = await g(0, tile);
+            const row = (t: Uint8Array, y: number) => t.subarray(y * tile * 4, (y + 1) * tile * 4);
+            const d = (p: Uint8Array, q: Uint8Array) => { let s = 0; for (let i = 0; i < p.length; i++) s += Math.abs(p[i] - q[i]); return s / p.length; };
+            return { join: d(row(a, tile - 1), row(b, 0)), before: d(row(a, tile - 2), row(a, tile - 1)), after: d(row(b, 0), row(b, 1)) };
+          },
+          read: async (id: string, preset: number, w: number, h: number, seed?: number) => {
+            const look = lookFrom(ARTS.find((a) => a.id === id)!, preset); if (seed) look.seed = seed;
+            const px = await engine.sample(look, 0.1, w, h, [0.17, 0.13, 0]);
+            const v: number[] = []; for (let y = 3; y < 19; y++) for (let x = 8; x < 56; x++) { const i = (y * 64 + x) * 4; const l = (c: number) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; v.push(0.2126 * l(px[i]) + 0.7152 * l(px[i + 1]) + 0.0722 * l(px[i + 2])); }
+            v.sort((a, b) => a - b); const lo = v[Math.floor(v.length * 0.1)], hi = v[Math.floor(v.length * 0.9)];
+            return Math.max(1.05 / (hi + 0.05), (lo + 0.05) / 0.05);
+          },
+          shoot: async (id: string, preset: number, W: number, H: number, phase = 0.1, over: any = {}, ss = 1) => {
+            const def = ARTS.find((a) => a.id === id)!;
+            const look = { ...lookFrom(def, preset), ...over };
+            look.params = { ...lookFrom(def, preset).params, ...(over.params ?? {}) };
+            const t0 = performance.now();
+            const px = await engine.readRegion(look, phase, { w: W, h: H }, { x: 0, y: 0, w: W, h: H }, ss as 1 | 2, [0.2, 0.2, 0]);
+            const cv = new OffscreenCanvas(W, H);
+            cv.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(px as any), W, H), 0, 0);
+            const b = await cv.convertToBlob({ type: 'image/png' });
+            const buf = new Uint8Array(await b.arrayBuffer());
+            let s = ''; for (let i = 0; i < buf.length; i += 8192) s += String.fromCharCode(...buf.subarray(i, i + 8192));
+            return { png: btoa(s), ms: performance.now() - t0 };
+          },
+        };
+      }).catch((e) => { w.benchError = String(e?.stack ?? e); });
+    </script>
+  </body>
+</html>
