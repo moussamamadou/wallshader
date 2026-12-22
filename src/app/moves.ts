@@ -28,6 +28,15 @@ export const MOVES: Record<string, [Move, Move, Move]> = {
   aurora: [{ param: 'curtains', by: 1, up: 'More curtains', down: 'Fewer curtains' }, { param: 'tall', by: 0.7, up: 'Taller', down: 'Shorter' }, { param: 'curl', by: 1, up: 'More curl', down: 'Less curl' }],
 };
 
+/**
+ * Where a phone is first laid over a wide canvas: its centre across, chosen by eye with the clock on.
+ * Off-centre pieces show an edge or a crossing rather than their middle, so the piece is still itself on a phone.
+ */
+export const PORTRAIT: Record<string, number> = {
+  chrome: 0.4, dunes: 0.36, ribbon: 0.61, reed: 0.42, bloom: 0.66, eclipse: 0.6, waves: 0.48, silk: 0.36, gyroid: 0.42, magnetic: 0.66,
+  caustics: 0.42, horizon: 0.6, knot: 0.46, strata: 0.36, nacre: 0.4, pins: 0.4, vortex: 0.64, frost: 0.48, cubes: 0.5, aurora: 0.36,
+};
+
 /** What a move would make of this document. Everything but the one property is left exactly as it is. */
 export function tryMove(doc: Doc, i: number): { doc: Doc; label: string } {
   const m = MOVES[doc.art][i], p = defOf(doc.art).params.find((q) => q.id === m.param)!;

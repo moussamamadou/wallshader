@@ -3,10 +3,10 @@ import { ARTS } from '../arts';
 import { contrast, luminance, mixHex, shiftPalette, toLinear } from '../engine/color';
 import { Engine, type Rect } from '../engine/engine';
 import type { ArtDef, Look, Palette } from '../engine/types';
-import { DEVICES, overlayHTML, shapeOfDevice, zoneOf, type Device, type Overlay } from './devices';
+import { clockOf, DEVICES, overlayHTML, shapeOfDevice, zoneOf, type Device, type Overlay } from './devices';
 import { Dial, type Scale } from './dial';
 import type { Container, Progress, StillType } from './exporter';
-import { tryMove } from './moves';
+import { PORTRAIT, tryMove } from './moves';
 import { Sound } from './sound';
 import { Stage, toneOf, wrap, type Layout } from './stage';
 import { composedApart, copyDoc, cutOf, decodeDoc, docFrom, encodeDoc, indexOf, lookFor, lookOf, randomise, shapeOf, Store, type Crop, type Doc, type Shape } from './store';
@@ -126,7 +126,8 @@ async function boot() {
 
   function target(): Layout {
     const W = innerWidth, H = innerHeight;
-    const cx = (W - aside()) / 2;
+    // The ring keeps its place when a panel opens, so the hand never has to follow Play. The panel covers the far end of it.
+    const cx = Math.min(W / 2, W - aside() - 176);
     const R = small() ? Math.max(430, W * 1.05) : clamp(W * 0.62, 640, 1200);
     const cy = H + R - hump();
     if (!framing() || onCanvas()) return { x: 0, y: 0, w: W, h: H, r: 0, cx, cy, R };
@@ -171,17 +172,17 @@ async function boot() {
     const b = cutOf(cropFor(d), aspectOf(d)), W = innerWidth, H = innerHeight;
     return { x: b.x * W, y: b.y * H, w: b.w * W, h: b.h * H, r: d.corner * b.w * W };
   };
-  /** First time a phone is laid over a wide canvas, start where the picture is liveliest and the clock still reads. */
+  /** First time a phone is laid over a wide canvas, start at the place chosen for this piece, moved only as far as the clock needs. */
   async function firstCrop(d: Device) {
     const doc = store.current, shape = shapeOfDevice(d);
     if (doc.crop[shape] || shape === 'wide' || canvas() < 1) return;
-    const z = zoneOf(d, 'lock');
-    let best = { score: -Infinity, c: settleCrop({ x: 0.5, y: 0.5, s: 1, a: canvas() }, d) };
-    for (const x of [0.5, 0.4, 0.6, 0.3, 0.7, 0.2]) {
-      const c = settleCrop({ x, y: 0.5, s: 1, a: canvas() }, d);
+    const z = zoneOf(d, 'lock'), home = PORTRAIT[doc.art] ?? 0.5;
+    let best = { score: -Infinity, c: settleCrop({ x: home, y: 0.5, s: 1, a: canvas() }, d) };
+    for (const by of [0, 0.03, -0.03, 0.06, -0.06, 0.1, -0.1]) {
+      const c = settleCrop({ x: home + by, y: 0.5, s: 1, a: canvas() }, d);
       const px = await engine.sample({ ...lookOf(doc, canvas()), quiet: 0, cut: cutOf(c, aspectOf(d)) }, stage.phase, d.w, d.h, z);
       const rest = stats(px, 0, 1, 0.34, 0.92);
-      const score = Math.min(reading(px, z).best, 7) * 0.5 + (Math.sqrt(rest.hi) - Math.sqrt(rest.lo)) * 7 - Math.abs(x - 0.5) * 1.5;
+      const score = Math.min(reading(px, clockOf(d, 'lock')).best, 4.5) + (Math.sqrt(rest.hi) - Math.sqrt(rest.lo)) * 2 - Math.abs(by) * 14;
       if (score > best.score) best = { score, c };
     }
     if (store.current !== doc) return;
@@ -198,6 +199,7 @@ async function boot() {
   };
   const quietOf = (d: Doc) => (framing() ? d.framing[shapeOfDevice(app.device)].quiet : 0);
   stage.look = (doc, r): { look: Look; zone: [number, number, number] } => {
+    doc = shown(doc);
     const asp = r.w / r.h, A = canvas();
     if (stage.pair) return { look: lookFor(doc, asp, A), zone: stage.zones[shapeOf(asp)] };
     if (framing() && composedApart(aspectOf(app.device), A)) return { look: lookOf(doc, asp), zone: stage.zones.wide };
@@ -210,6 +212,23 @@ async function boot() {
     if (part.h < 0.9999 || Math.abs(w - 1) > 1e-3) look.cut = { x: part.x - w / 2, y: part.y - part.h / 2, w, h: part.h };
     return { look, zone: stage.zones[shapeOfDevice(app.device)] };
   };
+
+  /** An edit being looked at before it is chosen. Nothing is stored until it is. */
+  let trial: { doc: Doc; k: number } | null = null;
+  const shown = (doc: Doc) => (trial && trial.doc.art === doc.art && app.mode === 'create' ? between(doc, trial.doc, trial.k) : doc);
+  function tryOn(to: Doc | null) {
+    if (!to) {
+      if (!trial) return;
+      const t = trial;
+      gsap.killTweensOf(t);
+      gsap.to(t, { k: 0, duration: stage.reduced ? 0 : 0.2, onUpdate: () => stage.poke(), onComplete: () => { if (trial === t) trial = null; stage.poke(); } });
+      return;
+    }
+    if (pending || job) return;
+    if (trial) gsap.killTweensOf(trial);
+    const t = (trial = { doc: to, k: 0 });
+    gsap.to(t, { k: 1, duration: stage.reduced ? 0 : 0.35, delay: stage.reduced ? 0 : 0.08, ease: 'power2.out', onUpdate: () => stage.poke() });
+  }
 
   let moving: gsap.core.Tween | undefined;
   function relayout(animate = true) {
@@ -242,6 +261,7 @@ async function boot() {
     screens();
   }
 
+  let aparted = false;
   /** A rounded hole in an endless sheet, as a clip path. */
   const holeIn = (r: { w: number; h: number }, p: Rect, g: number) => {
     const x = p.x - g, y = p.y - g, w = p.w + g * 2, h = p.h + g * 2, c = p.r + g;
@@ -263,7 +283,7 @@ async function boot() {
       const bare = over && small();
       s.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;--r:${bare ? 0 : r.r}px;--b:${bare ? 0 : d.bezel * Math.min(r.w, r.h)}px`;
       // The desktop's frame passes behind the phone.
-      if (stage.pair && !i) { const p = stage.pair.b; s.style.clipPath = holeIn(r, { ...p, x: p.x - r.x, y: p.y - r.y }, pairPhone().bezel * p.w + 2); }
+      if (stage.pair && !i && !aparted) { const p = stage.pair.b; s.style.clipPath = holeIn(r, { ...p, x: p.x - r.x, y: p.y - r.y }, pairPhone().bezel * p.w + 2); }
     });
     dial.draw();
   }
@@ -292,6 +312,7 @@ async function boot() {
     if (app.mode !== 'explore') tone = { ...tone, ground: tone.dark ? '#151515' : '#ececec', ink: tone.dark ? '#f4f4f4' : '#161616' };
     const s = document.documentElement.style;
     s.setProperty('--ground', tone.ground); s.setProperty('--ink', tone.ink); s.setProperty('--accent', tone.accent);
+    s.setProperty('--act', tone.dark ? '#f6f2ea' : '#17150f'); s.setProperty('--onact', tone.dark ? '#15130f' : '#ffffff');
     s.setProperty('--onaccent', contrast(luminance(tone.accent), luminance('#0c0a10')) > 5 ? '#0c0a10' : '#ffffff');
     dial.tone = tone;
     stage.setGround(tone.ground);
@@ -311,23 +332,30 @@ async function boot() {
     v.sort((a, b) => a - b);
     return { lo: v[Math.floor(v.length * 0.1)], hi: v[Math.floor(v.length * 0.9)], mid: v[v.length >> 1] };
   };
-  const reading = (px: Uint8Array, z: [number, number, number]) => {
-    const s = stats(px, 0.12, 0.88, Math.max(0, z[0] - z[1]), Math.min(1, z[0] + z[1]));
+  const reading = (px: Uint8Array, z: readonly number[]) => {
+    const s = stats(px, 0.18, 0.82, Math.max(0, z[0] - z[1]), Math.min(1, z[0] + z[1]));
     const white = contrast(1, s.hi), black = contrast(0, s.lo);
     return { white, black, best: Math.max(white, black), ink: white * 1.25 >= black ? 'White' : 'Black' };
   };
   async function judge(early = false) {
     if (stage.hold || (stage.turning && !early)) return judgeSoon();
     const doc = store.current, W = innerWidth, H = innerHeight;
-    const set = (el: HTMLElement, white: boolean) => { el.style.setProperty('--on', white ? '#fff' : '#100e0a'); el.style.setProperty('--halo', white ? 'rgb(0 0 0 / .4)' : 'rgb(255 255 255 / .5)'); };
+    const set = (el: HTMLElement, white: boolean) => { el.style.setProperty('--on', white ? '#fff' : '#100e0a'); el.style.setProperty('--halo', white ? 'rgb(0 0 0 / .4)' : 'rgb(255 255 255 / .5)'); el.style.setProperty('--pool', white === tone.dark ? tone.ground : white ? '#0c0a10' : '#f6f2ea'); };
     if (!framing()) {
-      const px = await engine.sample({ ...lookOf(doc, canvas()), quiet: 0 }, stage.phase, W, H, [0.2, 0.2, 0]);
-      const t = small() ? stats(px, 0, 0.9, 0.6, 0.8) : stats(px, 0, 0.5, 0.6, 0.98);
-      const h = stats(px, 0, 1, 0, 0.09);
+      // A moving piece is judged over its whole loop, so the lettering survives the highlight that is still to come.
+      const t = { lo: 1, hi: 0 }, h = { lo: 1, hi: 0 };
+      const at = stage.playing ? [0, 0.17, 0.33, 0.5, 0.67, 0.83] : [0], from = stage.phase;
+      const widen = (a: { lo: number; hi: number }, b: { lo: number; hi: number }) => { a.lo = Math.min(a.lo, b.lo); a.hi = Math.max(a.hi, b.hi); };
+      for (const k of at) {
+        const px = await engine.sample({ ...lookOf(doc, canvas()), quiet: 0 }, from + k, W, H, [0.2, 0.2, 0]);
+        if (store.current !== doc) return;
+        widen(t, small() ? stats(px, 0, 0.9, 0.6, 0.8) : stats(px, 0, 0.45, 0.58, 0.82));
+        widen(h, stats(px, 0, 1, 0, 0.09));
+      }
       const inkFor = (s: { lo: number; hi: number }) => contrast(1, s.hi) * 1.35 >= contrast(0, s.lo);
       set($('#title'), inkFor(t)); set($('#top'), inkFor(h));
       // On a loud passage, let the letters sit on a soft pool of the opposite tone.
-      $('#title').classList.toggle('pooled', Math.max(contrast(1, t.hi), contrast(0, t.lo)) < 4.5);
+      $('#title').classList.toggle('pooled', (inkFor(t) ? contrast(1, t.hi) : contrast(0, t.lo)) < 6);
       $('#top').classList.toggle('pooled', Math.max(contrast(1, h.hi), contrast(0, h.lo)) < 4.5);
       return;
     }
@@ -339,9 +367,9 @@ async function boot() {
     for (const [i, d] of shown.entries()) {
       const z = stage.zones[shapeOfDevice(d)];
       const px = await engine.sample(lookFor(doc, aspectOf(d), canvas()), stage.phase, d.w, d.h, z);
-      const r = reading(px, z);
+      const r = reading(px, clockOf(d, d.views.some((v) => v.id === app.view) && !(pairOn() && !i) ? app.view : 'home'));
       list[i].classList.toggle('inked', r.ink === 'Black');
-      if (d === app.device && app.mode === 'frame') {
+      if (d === app.device && app.mode === 'frame' && $('#reading')) {
         const what = shapeOfDevice(d) === 'tall' ? 'clock' : d.kind === 'wide' ? 'taskbar' : 'menu bar';
         const calm = doc.framing[shapeOfDevice(d)].quiet > 0;
         $('#reading').textContent = r.best >= 4.5 ? `The ${what} reads clearly here.` : r.best >= 3 ? `The ${what} is readable, only just.` : `The ${what} is hard to read here.`;
@@ -411,7 +439,7 @@ async function boot() {
 
   const thumbs = new Map<string, string>();
   let thumbQueue: Promise<unknown> = Promise.resolve();
-  function thumb(look: Look, phase: number, el: HTMLElement, w = 192, h = 264) {
+  function thumb(look: Look, phase: number, el: HTMLElement, w = 216, h = 216) {
     const code = JSON.stringify([look, Math.round(wrap(phase, 1) * 1e4), w, h]);
     el.dataset.want = code;
     const hit = thumbs.get(code);
@@ -428,10 +456,10 @@ async function boot() {
       stage.poke();
     }).catch(() => {});
   }
-  /** Small pictures share the canvas's own crop, so only the change differs. */
+  /** Small pictures share one wide crop of the canvas, so only the change differs. */
   const smallLook = (d: Doc): Look => {
-    const A = canvas(), c = d.crop.tall;
-    return { ...lookOf(d, A), quiet: 0, cut: cutOf({ x: c?.x ?? 0.5, y: 0.5, s: 1, a: A }, 192 / 264) };
+    const A = canvas();
+    return { ...lookOf(d, A), quiet: 0, cut: cutOf({ x: 0.5, y: 0.5, s: 1, a: A }, 1) };
   };
   const samePalette = (a: Palette, b: Palette) => a.every((h, i) => h === b[i]);
   const paletteName = (d = aim()) => store.def.presets.find((p) => samePalette(p.palette, d.palette))?.name ?? 'Your colours';
@@ -448,8 +476,21 @@ async function boot() {
     const to = pending; pending = null;
     store.set(to); store.commit();
   }
+  /** A look part of the way from one to another. */
+  function between(from: Doc, to: Doc, k: number): Doc {
+    if (k <= 0) return from;
+    if (k >= 1) return to;
+    const n = copyDoc(to);
+    n.seed = k < 0.5 ? from.seed : to.seed;
+    for (const p of store.def.params) n.params[p.id] = p.step ? (k < 0.5 ? from : to).params[p.id] : from.params[p.id] + (to.params[p.id] - from.params[p.id]) * k;
+    n.grain = from.grain + (to.grain - from.grain) * k;
+    n.palette = to.palette.map((c, i) => mixHex(from.palette[i], c, k)) as Palette;
+    return n;
+  }
   function blend(to: Doc) {
-    const from = copyDoc(store.current);
+    // Start from what is on screen, which may already be the edit itself.
+    const from = copyDoc(shown(store.current));
+    if (trial) { gsap.killTweensOf(trial); trial = null; }
     land();
     if (from.art !== to.art || stage.reduced) { store.set(to); store.commit(); landed(); return; }
     pending = to;
@@ -457,12 +498,7 @@ async function boot() {
     blending = gsap.to(k, {
       t: 1, duration: 0.6, ease: 'power3.inOut',
       onUpdate: () => {
-        const n = copyDoc(to);
-        n.seed = from.seed + (to.seed - from.seed) * (k.t < 1 ? Math.round(k.t) : 1);
-        for (const p of store.def.params) if (!p.step) n.params[p.id] = from.params[p.id] + (to.params[p.id] - from.params[p.id]) * k.t;
-        n.grain = from.grain + (to.grain - from.grain) * k.t;
-        n.palette = to.palette.map((c, i) => (k.t >= 1 ? c : mixHex(from.palette[i], c, k.t))) as Palette;
-        store.set(n);
+        store.set(copyDoc(between(from, to, k.t)));
       },
       onComplete: () => { land(); landed(); },
     });
@@ -590,15 +626,36 @@ async function boot() {
     else if (d.do === 'redo') tools.redo();
     else if (d.do === 'fold') { const f = panel.classList.toggle('folded'); b.setAttribute('aria-expanded', String(!f)); }
     else if (d.do === 'close') leave();
-    else if (d.do === 'fine') { app.group = app.group === 'fine' ? 'shape' : 'fine'; build(); if (app.group === 'fine') $('.g-fine', sheet).scrollIntoView({ block: 'start', behavior: stage.reduced ? 'auto' : 'smooth' }); }
+    else if (d.do === 'fine') { app.group = app.group === 'fine' ? 'shape' : 'fine'; build(); if (app.group === 'fine') {
+      // Scroll the panel alone. scrollIntoView would also push the whole studio up.
+      const box = $('.scroll', sheet), by = $('.g-fine', sheet).getBoundingClientRect().top - box.getBoundingClientRect().top;
+      box.scrollTo({ top: box.scrollTop + by, behavior: stage.reduced ? 'auto' : 'smooth' });
+    } }
     else if (d.do === 'reset') { const n = copyDoc(aim()), p = docFrom(store.def); n.params = p.params; n.motion = p.motion; n.grain = p.grain; blend(n); }
     else if (d.do === 'hue') { const n = copyDoc(aim()); n.palette = shiftPalette(n.palette, 0.62); blend(n); }
     else if (d.do === 'calm') { const f = store.current.framing[shapeOfDevice(app.device)]; f.quiet = f.quiet > 0 ? 0 : 0.7; store.touch(); store.commit(); judgeSoon(0); }
-    else if (d.do === 'match') { app.pair = true; app.saved = null; app.view = 'lock'; sound.lock(); void firstCrop(pairPhone()).then(() => { relayout(); build(); }); }
-    else if (d.do === 'single') { app.pair = false; app.saved = null; relayout(); build(); }
+    else if (d.for) {
+      if (job) return;
+      if (d.for !== 'both') { const p = d.for === 'phone'; if (app.pair || isPhone(app.device) !== p) void aimAt(p ? pairPhone() : own.kind === 'wide' || own.kind === 'desktop' ? own : device('desktop')); return; }
+      if (app.pair) return;
+      app.pair = true; app.saved = null; app.view = 'lock'; sound.lock();
+      void firstCrop(pairPhone()).then(() => { relayout(); build(); });
+    }
     else exportClick(b);
   };
   sheet.addEventListener('click', click);
+  // Pointing at an edit, or reaching it by keyboard, shows it on the whole picture. Leaving puts the exact frame back.
+  const offer = (el: EventTarget | null) => {
+    const b = (el as HTMLElement | null)?.closest?.<HTMLElement>('[data-move], [data-hue]');
+    if (!b) { tryOn(null); return; }
+    if (b.dataset.move) tryOn(tryMove(aim(), +b.dataset.move).doc);
+    else { const n = copyDoc(aim()); n.palette = [...store.def.presets[+b.dataset.hue!].palette]; tryOn(n); }
+  };
+  let over: Element | null = null;
+  sheet.addEventListener('pointerover', (e) => { const b = (e.target as HTMLElement).closest('[data-move], [data-hue]'); if (e.pointerType !== 'mouse' || b === over) return; over = b; offer(b); });
+  sheet.addEventListener('pointerleave', () => { if (over) { over = null; offer(null); } });
+  sheet.addEventListener('focusin', (e) => { if ((e.target as HTMLElement).matches(':focus-visible')) offer(e.target); });
+  sheet.addEventListener('focusout', (e) => { if (!sheet.contains(e.relatedTarget as Node)) offer(null); });
   $('#framebar').addEventListener('click', click);
 
   async function aimAt(d: Device) {
@@ -621,18 +678,19 @@ async function boot() {
     const p = pairPhone(), k = device('desktop');
     return app.pair ? [{ name: 'phone', w: p.w, h: p.h }, { name: 'desktop', w: k.w, h: k.h }] : [{ name: sizeName(app.device), w: app.device.w, h: app.device.h }];
   }
+  const isPhone = (d: Device) => d.kind === 'iphone' || d.kind === 'android';
   let more = false;
   function buildExport() {
     const d = app.device, tall = shapeOfDevice(d) === 'tall';
     if (app.kind === 'live' && !tall && !app.pair) app.kind = 'still';
     const list = DEVICES.map((x) => `<li><button type="button" data-device="${x.id}" aria-pressed="${x === d}"><span>${x.name}</span><span>${x.w} × ${x.h}</span></button></li>`).join('');
     sheet.innerHTML = `${headOf('Save wallpaper', '')}<div class="scroll">
-      ${app.pair ? `<p>One artwork, one moment, a crop for each screen. Drag inside either one to place it.</p>` : `<p class="for">${d === own ? 'For this screen' : 'For your'} ${d === own ? '' : tall ? 'phone' : 'desktop'}<br/><b>${d.name === sizeName(d) || d.id === 'custom' ? d.name : /iPhone/.test(sizeName(d)) ? sizeName(d) : `${d.name}, ${sizeName(d)}`}</b></p>`}
+      ${seg('For', [['phone', 'Phone'], ['desktop', 'Desktop'], ['both', 'Both']], app.pair ? 'both' : isPhone(d) ? 'phone' : d.kind === 'desktop' || d.kind === 'wide' ? 'desktop' : '')}
       ${seg('Kind', [['still', 'Still'], ['loop', 'Loop'], ...(tall || app.pair ? [['live', 'Live Photo'] as [string, string]] : [])], app.kind)}
       <div class="note before"></div>
       <button type="button" class="go" data-do="export"><i></i><b></b></button>
+      <ul class="takes" aria-label="What will be saved"></ul>
       <div class="note after"></div>
-      <div class="pairline">${app.pair ? '<button type="button" class="act" data-do="single">Back to one screen</button>' : `<button type="button" class="act" data-do="match">Make the matching ${tall ? 'desktop' : 'phone'} version</button>`}</div>
       <details class="more"${more ? ' open' : ''}><summary>More sizes and formats</summary>
         ${app.pair ? '' : `<h4>Screen</h4><ul class="list">${list}</ul>${d.id === 'custom' ? `<h4>Size</h4>${dims()}` : `<h4>Size</h4><ul class="list">${d.sizes.map((s) => `<li><button type="button" data-size="${s.w}x${s.h}" aria-pressed="${s.w === d.w && s.h === d.h}"><span>${s.name}</span><span>${s.w} × ${s.h}</span></button></li>`).join('')}</ul>`}`}
         ${app.kind === 'still' ? `<h4>Format</h4>${seg('Still', [['image/png', 'PNG'], ['image/jpeg', 'JPEG'], ['image/webp', 'WebP']], app.still)}` : ''}
@@ -652,16 +710,22 @@ async function boot() {
     const label = $('b', go), before = $('.before', sheet), after = $('.after', sheet), t = targets();
     const kind = app.kind, s = t[0];
     go.disabled = false;
+    const form = kind === 'still' ? { 'image/png': 'PNG', 'image/jpeg': 'JPEG', 'image/webp': 'WebP' }[app.still] : kind === 'loop' ? `${app.container.toUpperCase()}, ${app.seconds} s` : 'Zip';
+    const of = app.pair ? [pairPhone(), device('desktop')] : [app.device];
+    $('.takes', sheet).innerHTML = (kind === 'live' ? t.slice(0, 1) : t).map((x, i) => {
+      const n = of[i], c = kind === 'loop' ? clipSize(x) : x;
+      return `<li><span>${n.id === 'custom' || n.name === sizeName(n) ? n.name : /iPhone/.test(sizeName(n)) ? sizeName(n) : `${n.name}, ${sizeName(n)}`}</span><span>${c.w} × ${c.h} ${form}</span></li>`;
+    }).join('');
     before.innerHTML = '';
     after.innerHTML = app.saved ?? '';
     if (kind === 'still') {
-      label.textContent = app.pair ? 'Save both stills' : `Save still, ${s.w} × ${s.h}`;
+      label.textContent = app.pair ? 'Save both wallpapers' : 'Save wallpaper';
       const ok = t.every((x) => exporter!.canHold(x.w, x.h));
       go.disabled = !ok;
       if (!ok) before.innerHTML = '<p>This browser cannot hold an image that large. Choose a smaller size, or open Wallshader on a desktop computer.</p>';
     } else if (kind === 'loop') {
       const c = clipSize(s);
-      label.textContent = app.pair ? 'Save both loops' : `Save ${app.seconds} s loop, ${c.w} × ${c.h}`;
+      label.textContent = app.pair ? 'Save both loops' : 'Save loop';
       for (const k of ['mp4', 'webm'] as Container[]) {
         const can = await exporter.codecFor(k, c.w, c.h, app.fps);
         const b = sheet.querySelector<HTMLButtonElement>(`[data-container="${k}"]`);
@@ -782,6 +846,7 @@ async function boot() {
     if ((mode === 'frame' || mode === 'export') && !(was === 'frame' && mode === 'export')) app.from = was === 'export' ? app.from : was;
     if (mode === 'frame' && !app.aimed) { app.aimed = true; if (shapeOfDevice(app.device) === 'wide') app.device = phoneFor(); }
     if (mode === 'export') { app.saved = null; if (was !== 'export') app.pair = false; }
+    if (trial) { gsap.killTweensOf(trial); trial = null; }
     app.mode = mode;
     body.dataset.mode = mode;
     body.classList.remove('settled');
@@ -834,10 +899,22 @@ async function boot() {
     const i = indexOf(store.current.art), two = (n: number) => String(n).padStart(2, '0');
     const held = !stage.playing;
     $('#line').innerHTML = held && !app.browsing
-      ? `Turn to rewind<button type="button" id="back">Back to collection</button>`
-      : `${two(i + 1)} / ${ARTS.length} · Generative wallpaper${held ? `<button type="button" id="back">Rewind this moment</button>` : ''}`;
+      ? `Turn to rewind<button type="button" class="back">Browse artworks</button>`
+      : `${two(i + 1)} / ${ARTS.length} · Generative wallpaper${held ? `<button type="button" class="back">${stampText()}</button>` : ''}`;
+    // On a wide screen the same way out stands beside the timeline in every mode.
+    $('#browse').hidden = !held;
+    $('#browse').textContent = app.mode === 'explore' && app.browsing ? stampText() : 'Browse artworks';
   }
-  $('#line').addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('#back')) { app.browsing = !app.browsing; chooseScale(); } });
+  const stampText = () => `Back to ${(wrap(stage.phase, 1) * store.def.loop).toFixed(1)} s`;
+  const browse = () => {
+    if (job) { say('An export is running. Cancel it first.'); return; }
+    if (app.mode === 'explore') { app.browsing = !app.browsing; chooseScale(); return; }
+    // Out of any panel, straight to the collection, with the moment still held.
+    go('explore'); app.browsing = true; chooseScale();
+  };
+  $('#line').addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('.back')) browse(); });
+  // After a click the space bar should still mean Freeze and Play.
+  $('#browse').addEventListener('click', (e) => { if (e.detail) (e.currentTarget as HTMLElement).blur(); browse(); });
 
   function title(animate = true) {
     const nm = $('#name');
@@ -916,6 +993,14 @@ async function boot() {
     Object.assign(part, partFor());
     store.touch(); place();
   }
+  /** While the desktop of a pair is being placed, the phone steps out of its way. */
+  function apart(on: boolean) {
+    if (aparted === on || (on && !stage.pair)) return;
+    aparted = on;
+    body.classList.toggle('apart', on);
+    gsap.to(stage.pairFade, { v: on ? 0 : 1, duration: stage.reduced ? 0 : 0.3, overwrite: true, onUpdate: () => stage.poke() });
+    place();
+  }
   const bearing = (x: number, y: number) => Math.atan2(x - stage.layout.cx, stage.layout.cy - y);
   const pinch = () => { const [a, b] = [...touches.values()]; return { dist: Math.hypot(a.x - b.x, a.y - b.y), ang: Math.atan2(b.y - a.y, b.x - a.x), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
   art.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -945,7 +1030,7 @@ async function boot() {
     if (!g || !touches.has(e.pointerId)) return;
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const f = framingOf(g);
-    if (framing() && g.moved > 4) body.classList.add('placing');
+    if (framing() && g.moved > 4) { body.classList.add('placing'); if (g.shape === 'wide') apart(true); }
     const unit = 2 / Math.min(g.rect.w, g.rect.h);
     if (touches.size >= 2) {
       const p = pinch();
@@ -989,6 +1074,7 @@ async function boot() {
     if (touches.size) { const [p] = touches.values(); g.x = p.x; g.y = p.y; if (g.mode !== 'crop') g.mode = 'place'; return; }
     gesture = null;
     body.classList.remove('placing');
+    apart(false);
     if (g.mode === 'turn' && stage.dragging) {
       stage.dragging = false;
       const from = Math.round(g.x0), d = stage.x - from;
@@ -1021,11 +1107,12 @@ async function boot() {
     }
     const k = Math.exp(-e.deltaY * 0.0016);
     if (cuts(at.device)) nudge(at.device, 0, 0, onCanvas() ? k : 1 / k);
-    else { const f = framingOf(at); f.zoom = clamp(f.zoom * k, 0.4, 3.2); store.touch(); }
+    if (at.shape === 'wide') apart(true);
+    if (!cuts(at.device)) { const f = framingOf(at); f.zoom = clamp(f.zoom * k, 0.4, 3.2); store.touch(); }
     settleWheel();
   }, { passive: false });
   let wheelEnd = 0;
-  const settleWheel = () => { clearTimeout(wheelEnd); wheelEnd = window.setTimeout(() => { store.commit(); judgeSoon(0); }, 300); };
+  const settleWheel = () => { clearTimeout(wheelEnd); wheelEnd = window.setTimeout(() => { apart(false); store.commit(); judgeSoon(0); }, 300); };
 
   /* ---------- Tools ---------- */
 
@@ -1033,6 +1120,7 @@ async function boot() {
   function say(msg: string) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = window.setTimeout(() => t.classList.remove('show'), 3200); }
   function afterJump(done: boolean) {
     if (!done) return;
+    if (trial) { gsap.killTweensOf(trial); trial = null; }
     const i = indexOf(store.current.art);
     if (i !== wrap(Math.round(stage.target))) stage.goTo(i);
     adopt(store.current);

@@ -23,8 +23,12 @@ utsubo.com/blog/webgpu-threejs-migration-guide, iquilezles.org, mediabunny.dev.
 Customise, Preview and Save open over the same held artwork instead of replacing it. Preview lays a phone or
 desktop crop directly on the canvas, with the Lock Screen clock settling over the exact frame; Customise edits
 the same frame with three one-tap changes, a separate colour picker and, under Fine-tune, the original
-sliders; Save carries that crop straight into the recommended still, with every other size, format and the
-matching desktop or phone version one step behind it. Closing any of them returns to exactly the moment and
+sliders; Save carries that crop straight into the recommended still, with Phone, Desktop or Both
+chosen at the top, the exact files listed under the button, and every other size and format one step behind it.
+The ring keeps its place in every mode, so the hand never follows Play, and Browse artworks stands beside it
+whenever a moment is held. Pointing at an edit shows it on the whole picture before it is chosen. The first phone
+crop starts at a place picked by eye for each piece (`PORTRAIT` in `src/app/moves.ts`) and shifts only as far as
+the clock needs. Closing any of them returns to exactly the moment and
 composition it was opened from.
 
 ## Three directions
