@@ -1,0 +1,107 @@
+# Wallshader: design and technical notes
+
+Wallshader is an interactive studio for generative phone and desktop wallpapers. The code is in
+`wallshader/`. It is separate from the print-shop idea in `concept.md`: nothing here decides
+ShaderPaper's positioning, pricing or supplier.
+
+## What the references said
+
+- Shader Development Studio (Awwwards Site of the Day, 20 April 2026) and Astrodither (Site of the
+  Day, Astro with Three.js WebGPU) show the bar for craft, and show that the stack is viable.
+- Teenage Engineering's OP-1 supplied the idea of tactility: one physical control whose meaning
+  changes with context, and a screen that answers it immediately.
+- Phone makers' own wallpaper sets share three habits: one subject, a calm upper third for the clock,
+  and a single light source. Those became rules for every composition here.
+- WebGPU now ships in current Chrome, Edge, Safari 26 and Firefox, but not everywhere, so WebGL 2 is a
+  real second path and not an error page.
+
+Sources: awwwards.com/sites/shader-development-studio, awwwards.com/sites/astrodither,
+utsubo.com/blog/webgpu-threejs-migration-guide, iquilezles.org, mediabunny.dev.
+
+## Three directions
+
+| | Tumbler | Sample book | Lightbox |
+|---|---|---|---|
+| Idea | The screen is a combination lock. A lens ring turns the artwork in nine concentric bands. | Heavy material swatches on a binding post, fanned and pulled forward. | Loops as film strips on a light table, with a loupe. |
+| Originality | High | Medium, common in paint and textile sites | Low, a familiar photography device |
+| Visual impact | High: the art fills the screen and does the moving | Medium: the art sits on an object | Medium: the art is small |
+| Usability | One control to learn, reused everywhere | Clear for browsing, weak for editing | Clear for frames, weak for choosing |
+| Feasibility | Two live pictures and one compositing pass | Needs many live pictures at once | Needs many live pictures at once |
+
+The scores are design judgement, not user research. **Tumbler won** because it is the only one in which
+the artwork itself is the interface.
+
+How it carries through:
+
+- Turning the ring slides in the next artwork. The bands lag, overshoot and lock.
+- One turn of the shutter ring is one loop of the artwork.
+- Capturing makes the bands slip and lock, and the ring becomes a time scale to scrub.
+- The same ring adjusts whichever control was last touched, and chooses the device while framing.
+- The room colour, accent and lettering come from the artwork's palette and measured brightness.
+
+## The twelve pieces
+
+Plasma and Iridescence from the brief were replaced. Plasma tends to become another warped-noise
+gradient, so **Reed** (fluted glass) took its place. Iridescence became **Nacre**, a specific object with
+real thin-film optics.
+
+| Piece | Method | Motion |
+|---|---|---|
+| Chrome | Sine-flow height field reflecting an airbrushed studio | Slow pour |
+| Dunes | Ray-marched ridges with slip faces and a low sun | Sand creeps, light turns |
+| Reed | Per-flute refraction of a light behind glass | The sun drifts, flutes repeat it |
+| Bloom | Petals placed by the golden angle, with layered shadow | Breathing open |
+| Eclipse | Radial corona streamers, chromosphere, diamond ring | Streamers shift |
+| Silk | Folded height field with anisotropic sheen and weave | Cloth settling |
+| Magnetic | Needles aligned to a multi-pole field, lit and shadowed | Poles orbit |
+| Caustics | A mesh of sunbeams refracted onto the floor, per colour channel | Swell |
+| Strata | Quantised terrain as stacked paper with cast shadow | Contours migrate |
+| Nacre | Thin-film interference over seven wavelengths, two walls | Film drains and swirls |
+| Frost | Exact ray intersection of hexagonal prisms, entry and exit | Light passes through |
+| Aurora | Marched curtains, reflected in still water | Curtains fold |
+
+Every moving term is a whole-number harmonic of the loop angle, so loops close mathematically.
+
+## Architecture
+
+- `src/engine/`: renderer, tiling, development (tone, sRGB, grain, dither), read-back. Knows no UI.
+- `src/arts/`: one file per piece, with its parameters, presets, framing per screen shape and shader.
+- `src/app/`: document and history, stage and tumbler physics, dial, devices, export, sound, wiring.
+
+Live view and export use the same material. Exports are drawn in tiles at the final size with 2 × 2
+supersampling, so they do not depend on the window. Video frames are rendered by index, not by clock.
+The live view lowers its own resolution when frames run long, halves its rate when left alone, stops
+when the tab is hidden and compiles the rest of the collection in the background.
+
+## Live Photos: what is possible
+
+- A Live Photo is a JPEG or HEIC and a MOV that share one identifier, plus a marker for the still's
+  position in the movie. Wallshader writes all of that and gives both files in a zip.
+- A website cannot save a Live Photo straight to an iPhone. The dependable route is to drag both files
+  into Photos on a Mac, then use iCloud or AirDrop.
+- Motion on the Lock Screen is **not guaranteed**. Community reverse engineering reports that iOS also
+  checks undocumented per-frame camera records and refuses H.264. An Apple engineer advises against relying on
+  this in the developer forums. Wallshader does not forge camera records, and says so in the export panel.
+- An MP4 is never offered as a Live Photo.
+
+Sources: developer.apple.com/forums/thread/798044, github.com/Yuyang16Z/LivePaper,
+github.com/wajenaqv/enliven, lockimate.com/tools/live-photo-check.
+
+## What was tested
+
+Tested in Chromium with a software renderer, because no graphics card or phone was available:
+
+- All 48 presets viewed at phone and desktop shapes. Tiled and whole renders match, and loops close, for all 12 pieces.
+- WebGPU and WebGL 2 renders compared off screen for three pieces, with no visible difference.
+- PNG, JPEG and WebP opened outside the app, including 7680 × 4320. MP4 and WebM decoded frame by
+  frame: 150 frames at 30 per second, with the seam no larger than an ordinary step.
+- The Live Photo pair read back with ExifTool: matching identifiers and a still-time marker.
+- Undo, redo, favourites, exact share links, keyboard, swipe, pinch, double tap, reduced motion, export cancel.
+
+Not tested, and worth doing before launch:
+
+- Frame rate and heat on real phones and laptops. The 60 frames per second target is **unverified**.
+- WebGPU presenting to the screen. The test container could not do it, so only WebGL 2 was seen live.
+- Safari and Firefox.
+- Importing the Live Photo into Apple Photos and an iPhone, and HEVC encoding.
+- Long 4K loops at 60 frames per second.
