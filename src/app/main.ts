@@ -109,6 +109,7 @@ async function boot() {
   const gauge = new Gauge($<HTMLCanvasElement>('#gauge'));
   const rim = new Rim($<HTMLCanvasElement>('#rim'));
   const dial = new Dial($<HTMLCanvasElement>('#dial'), () => stage.layout, () => wake());
+  stage.sunk = () => dial.drop();
   if (incoming?.phase !== undefined) { stage.phase = incoming.phase; stage.stop(); app.browsing = false; }
 
   /* ---------- Layout ---------- */

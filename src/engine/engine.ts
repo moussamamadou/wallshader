@@ -3,14 +3,12 @@ import {
   UnsignedByteType, Vector2, Vector3, Vector4, WebGPURenderer,
 } from 'three/webgpu';
 import {
-  Fn, abs, atan, clamp, cos, exp, float, floor, length, max, min, mix, mod, select, sin, smoothstep, step,
-  texture, uniform, uniformArray, uv, vec2, vec3, vec4, type N,
+  Fn, abs, clamp, cos, exp, float, floor, length, max, min, mix, mod, select, sin, smoothstep, step,
+  texture, uniform, uv, vec2, vec3, vec4, type N,
 } from './tsl';
 import { hash21, linearToSrgb, luma } from './lib';
 import { makeTarget, Piece, type View } from './piece';
 import type { ArtDef, Look } from './types';
-
-export const BANDS = 9;
 
 /** `l` is the radius of the two left-hand corners, where it differs from the right: a folding phone is square along its hinge. */
 export interface Rect { x: number; y: number; w: number; h: number; r: number; l?: number }
@@ -33,7 +31,7 @@ export class Engine {
   readonly pieces = new Map<string, Piece>();
   /** The two live pictures the screen can hold: a pair of formats, or two pieces mid-turn. */
   readonly live = [makeTarget(4, 4), makeTarget(4, 4)];
-  private screen!: { quad: QuadMesh; u: any; tex: [N, N]; angles: N };
+  private screen!: { quad: QuadMesh; u: any; tex: [N, N] };
   private dev!: { quad: QuadMesh; u: any; tex: N };
   private probe = makeTarget(64, 64);
   private probe8 = Engine.bytes(64, 64);
@@ -103,15 +101,20 @@ export class Engine {
       grain: uniform(new Vector2()),
       cell: uniform(1),
       centre: uniform(new Vector2()),
-      radius: uniform(new Vector2(100, 100)),
-      slot: uniform(1),
-      turning: uniform(0),
+      /** The opening: its edge, and how wide the bent glass inside that edge is. */
+      ring: uniform(new Vector2()),
+      /** How far A and then B are turned about the dial, and how much larger B still is. */
+      turn: uniform(new Vector2()),
+      swell: uniform(1),
+      /** 0 at rest, above 0 while the circle is on the picture: how strongly its rim bends, lights and shades. */
+      open: uniform(0),
+      /** A ripple running out from the dial: its radius and its strength. */
+      ripple: uniform(new Vector2()),
       flash: uniform(0),
       px: uniform(1),
       /** Region each live picture covers, so a turning picture can carry real image past its own edge. */
       over: [uniform(new Vector4(0, 0, 1, 1)), uniform(new Vector4(0, 0, 1, 1))],
     };
-    const angles = uniformArray(new Array(BANDS).fill(0), 'float');
     const ta = texture(this.live[0].texture), tb = texture(this.live[1].texture);
     const mirror = (t: N) => float(1).sub(abs(mod(t, 2).sub(1)));
     const box = (px: N, r: N, sides: N) => {
@@ -126,44 +129,36 @@ export class Engine {
       const t = uv();
       const px = t.mul(u.res).toVar(); // quad uv runs top-down
 
-      // The tumbler: concentric bands about the dial's own centre, each with its own angle.
+      // One circle about the dial's own centre. The next picture lies inside it, the last one outside.
       const d = px.sub(u.centre);
       const r = length(d).toVar();
-      const a = atan(d.x, d.y.negate()).toVar();
-      const bf = r.sub(u.radius.x).div(u.radius.y).toVar();
-      const band = clamp(floor(bf), 0, BANDS - 1).toVar();
-      const ang = angles.element(band.toInt()).toVar();
-      const inner = angles.element(max(band.sub(1), 0).toInt());
-      const outer = angles.element(min(band.add(1), BANDS - 1).toInt());
-      const la = a.sub(ang).toVar();
-      const k = floor(la.div(u.slot).add(0.5)).toVar();
-      const loc = la.sub(k.mul(u.slot)).toVar();
-      const back = u.centre.add(vec2(sin(loc), cos(loc).negate()).mul(r));
-      const still = step(abs(ang), 1e-6);
-      const src = mix(back, px, still);
-      const qa = src.sub(u.ra.xy).div(u.ra.zw);
-      const useB = step(0.5, k).mul(float(1).sub(u.pair));
-      const wide = (o: N) => { const m = qa.sub(o.xy).div(o.zw); return vec2(mirror(m.x), mirror(m.y)); };
-      const ca = ta.sample(wide(u.over[0])).rgb, cb = tb.sample(wide(u.over[1])).rgb;
+      const out = d.div(max(r, 1)).toVar();
+      const e = r.sub(u.ring.x).toVar(), w = u.ring.y;
+      const turned = (v: N, a: N) => { const c = cos(a), n = sin(a); return vec2(v.x.mul(c).add(v.y.mul(n)), v.y.mul(c).sub(v.x.mul(n))); };
+      const at = (o: N, src: N) => { const m = src.sub(u.ra.xy).div(u.ra.zw).sub(o.xy).div(o.zw); return vec2(mirror(m.x), mirror(m.y)); };
+      // The rim bends light like the edge of a lens, a little more for blue than for red, and leans on the picture outside it.
+      const rim = clamp(e.div(w).add(1), 0, 1).mul(step(e, 0)).toVar();
+      const bend = rim.mul(rim).mul(rim).mul(w).mul(0.33).mul(u.open).toVar();
+      const push = exp(max(e, 0).div(w.mul(0.8)).negate()).mul(w).mul(0.3).mul(step(0, e)).toVar();
+      const wave = r.sub(u.ripple.x).div(u.px.mul(70)).toVar();
+      const swell = exp(wave.mul(wave).negate()).mul(u.ripple.y).toVar();
+      const stir = swell.mul(wave).mul(u.px.mul(26)).toVar();
+      const seenA = u.centre.add(turned(d.sub(out.mul(push.mul(u.open).add(stir))), u.turn.x));
+      const seenB = (k: number) => u.centre.add(turned(d.sub(out.mul(bend.mul(k).add(stir))).div(u.swell), u.turn.y));
+      const ca = ta.sample(at(u.over[0], seenA)).rgb.toVar();
+      const cb = vec3(tb.sample(at(u.over[1], seenB(0.86))).r, tb.sample(at(u.over[1], seenB(1))).g, tb.sample(at(u.over[1], seenB(1.14))).b).toVar();
+      const shade = exp(max(e, 0).div(w.mul(0.7)).negate()).mul(0.5).mul(u.open);
+      ca.mulAssign(float(1).sub(shade));
+      const line = exp(e.negate().max(0).div(u.px.mul(1.6)).negate()).mul(0.32).add(rim.mul(rim).mul(0.05)).mul(u.open);
+      cb.addAssign(line.mul(luma(cb).mul(0.9).add(0.1)));
+      const useB = clamp(float(0.5).sub(e.div(1.5)), 0, 1).mul(step(1e-5, u.open)).mul(float(1).sub(u.pair)).toVar();
       const col = mix(ca, cb, useB).toVar();
-
-      // Bevels appear only where neighbouring bands disagree, and vanish as they lock.
-      const f = bf.sub(floor(bf));
-      const w = u.radius.y;
-      const di = f.mul(w), dOut = float(1).sub(f).mul(w);
-      const slipIn = clamp(abs(ang.sub(inner)).mul(r).div(u.px.mul(5)), 0, 1).mul(step(0.5, band));
-      const slipOut = clamp(abs(ang.sub(outer)).mul(r).div(u.px.mul(5)), 0, 1).mul(step(band, BANDS - 1.5));
-      const lit = exp(di.div(u.px.mul(1.1)).negate()).mul(slipIn);
-      const shade = exp(dOut.div(u.px.mul(9)).negate()).mul(slipOut);
-      const seam = float(0.5).mul(u.slot).sub(abs(loc)).mul(r);
-      const cut = exp(seam.div(u.px.mul(2)).negate()).mul(float(1).sub(still));
-      col.mulAssign(float(1).sub(shade.mul(0.55)).mul(float(1).sub(cut.mul(0.8))));
-      col.addAssign(lit.mul(0.28).mul(luma(col).add(0.12)));
+      col.addAssign(swell.mul(col.mul(0.5).add(0.02)));
       col.addAssign(u.flash.mul(col.mul(0.9).add(0.03)));
 
       const da = box(px, u.ra, u.corner.xy);
       const inA = clamp(float(0.5).sub(da), 0, 1);
-      const pa = develop(col, px, u.grain.x, u.cell).toVar();
+      const pa = develop(col, px, mix(u.grain.x, u.grain.y, useB), u.cell).toVar();
       const around = clamp(box(px, u.rf, u.cornerF).add(0.5), 0, 1).mul(u.dim);
       pa.assign(mix(pa, vec3(luma(pa).mul(0.3).add(8 / 255)), around));
       // Second format of a matching pair, laid over the first.
@@ -173,18 +168,21 @@ export class Engine {
       const inB = clamp(float(0.5).sub(db), 0, 1).mul(u.pair).mul(u.fadeB);
       const gutter = clamp(float(0.5).sub(db.sub(u.px.mul(9))), 0, 1).mul(u.pair).mul(u.fadeB);
       const g = u.ground.add(hash21(px).sub(0.5).div(255));
-      const out = mix(g, pa, inA);
-      return vec4(mix(mix(out, g, gutter), pb, inB), 1);
+      const page = mix(g, pa, inA);
+      return vec4(mix(mix(page, g, gutter), pb, inB), 1);
     })();
-    this.screen = { quad: new QuadMesh(mat), u, tex: [ta, tb], angles };
+    this.screen = { quad: new QuadMesh(mat), u, tex: [ta, tb] };
   }
 
   /** Compose the live pictures onto the page. All lengths in CSS pixels. */
   present(o: {
     a: Rect; b?: Rect; fadeB?: number; ground: [number, number, number]; grain: [number, number];
-    centre: [number, number]; radius: [number, number]; slot: number; angles: number[]; flash: number; focus?: Rect; dim?: number;
+    centre: [number, number]; flash: number; focus?: Rect; dim?: number;
+    /** The circle that B is seen through, while the picture is changing. */
+    ring?: { r: number; w: number; turnA: number; turnB: number; swell: number; open: number };
+    ripple?: { r: number; v: number };
   }) {
-    const { u, angles, tex } = this.screen;
+    const { u, tex } = this.screen;
     const dpr = this.renderer.getPixelRatio();
     const size = this.renderer.getSize(new Vector2());
     u.res.value.set(size.x * dpr, size.y * dpr);
@@ -202,10 +200,12 @@ export class Engine {
     u.grain.value.set(...o.grain);
     u.cell.value = Math.max(1, dpr * 0.75);
     u.centre.value.set(o.centre[0] * dpr, o.centre[1] * dpr);
-    u.radius.value.set(o.radius[0] * dpr, o.radius[1] * dpr);
-    u.slot.value = o.slot;
+    u.open.value = o.ring ? Math.max(1e-3, o.ring.open) : 0;
+    u.ring.value.set((o.ring?.r ?? -9e3) * dpr, (o.ring?.w ?? 1) * dpr);
+    u.turn.value.set(o.ring?.turnA ?? 0, o.ring?.turnB ?? 0);
+    u.swell.value = o.ring?.swell ?? 1;
+    u.ripple.value.set((o.ripple?.r ?? 0) * dpr, o.ripple?.v ?? 0);
     u.flash.value = o.flash;
-    for (let i = 0; i < BANDS; i++) angles.array[i] = o.angles[i] ?? 0;
     tex[0].value = this.live[0].texture;
     tex[1].value = this.live[1].texture;
     this.renderer.setRenderTarget(null);

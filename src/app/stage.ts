@@ -1,7 +1,7 @@
 import gsap from 'gsap';
 import { ARTS } from '../arts';
 import { hexToOklab, hexToRgb, oklabToHex, contrast, luminance, type RGB } from '../engine/color';
-import { BANDS, Engine, type Rect } from '../engine/engine';
+import { Engine, type Rect } from '../engine/engine';
 import type { Zone } from './exporter';
 import type { Look } from '../engine/types';
 import { lookOf, type Doc, type Store } from './store';
@@ -9,8 +9,6 @@ import type { Sound } from './sound';
 import { win } from './win';
 
 const N = ARTS.length;
-/** Outer bands are heavier, but not in strict order, so they fall into place like tumblers. */
-const LAG = [0, 2, 1, 4, 3, 6, 5, 8, 7];
 export const wrap = (i: number, n = N) => ((i % n) + n) % n;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
@@ -56,13 +54,16 @@ export class Stage {
   /** Legibility zones per shape. */
   zones: Record<'tall' | 'wide', Zone> = { tall: [0.17, 0.13, 0], wide: [0.02, 0.07, 0] };
   reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** How far the dial has sunk below its place, in pixels. The circle comes out from under its rim. */
+  sunk: () => number = () => 0;
   onSettle?: (index: number) => void;
   onFrame?: (moving: boolean) => void;
-  private bands: { p: number; v: number }[];
+  /** Where the picture itself is between two pieces. It follows the dial a little behind, so the circle glides however the dial is moved. */
+  private p: number;
+  private vp = 0;
   private vx = 0;
-  private lo: number;
   private flow = 1;
-  private kick = { v: 0 };
+  private ripple = { t: 0, v: 0 };
   private flash = { v: 0 };
   private last = 0;
   private dirty = 3;
@@ -77,8 +78,7 @@ export class Stage {
   private skip = false;
 
   constructor(readonly engine: Engine, private store: Store, private sound: Sound, start: number) {
-    this.x = this.target = this.lo = this.announced = start;
-    this.bands = Array.from({ length: BANDS }, () => ({ p: start, v: 0 }));
+    this.x = this.target = this.p = this.announced = start;
     store.on(() => this.poke());
     if (this.reduced) { this.playing = false; this.flow = 0; }
   }
@@ -88,9 +88,9 @@ export class Stage {
   get dpr() { return Math.min(devicePixelRatio || 1, 2); }
   resize() { this.engine.size(win.w, win.h, this.dpr); this.poke(); }
 
-  get turning() { return this.dragging || this.bands.some((b) => Math.abs(b.p - Math.round(this.target)) > 0.0015); }
+  get turning() { return this.dragging || Math.abs(this.p - Math.round(this.target)) > 0.0015; }
 
-  /** Angle that separates neighbouring pictures: just wider than the picture seen from the hub. */
+  /** How far the hand turns the dial, in radians, to go from one piece to the next: the width of the picture seen from the hub. */
   get slot() {
     const l = this.layout;
     const half = Math.max(...[[l.x, l.y + l.h], [l.x + l.w, l.y + l.h], [l.x, l.y], [l.x + l.w, l.y]].map(([px, py]) => Math.abs(Math.atan2(px - l.cx, l.cy - py))));
@@ -110,17 +110,14 @@ export class Stage {
     // A long way round would flash every piece between, so jump next door first.
     if (Math.abs(d) > 1) {
       const base = at + d - Math.sign(d);
-      this.x = base; this.lo = d > 0 ? base : base - 1; this.vx = 0;
-      this.bands.forEach((b) => { b.p = base; b.v = 0; });
+      this.x = this.p = base; this.vx = this.vp = 0;
       this.target = base + Math.sign(d);
     } else this.target = at + d;
     this.settle();
   }
   settle() {
     this.target = Math.round(this.target);
-    if (this.reduced) {
-      this.x = this.lo = this.target; this.bands.forEach((b) => { b.p = this.target; b.v = 0; });
-    }
+    if (this.reduced) { this.x = this.p = this.target; this.vx = this.vp = 0; }
     if (this.target !== this.announced) { this.announced = this.target; this.onSettle?.(wrap(this.target)); }
     this.poke();
   }
@@ -131,8 +128,8 @@ export class Stage {
     this.stop();
     this.sound.shutter();
     if (this.reduced) return;
-    gsap.killTweensOf([this.kick, this.flash]);
-    this.kick.v = 0;
+    gsap.killTweensOf([this.ripple, this.flash]);
+    this.ripple.v = 0;
     gsap.fromTo(this.flash, { v: 0.4 }, { v: 0, duration: 0.4, ease: 'power3.out' });
   }
   /** Hold still at once, without light or sound. */
@@ -142,15 +139,21 @@ export class Stage {
     this.playing = true;
     this.sound.release();
     this.poke();
-    if (!this.reduced) gsap.fromTo(this.kick, { v: 0 }, { v: -0.35, duration: 0.18, yoyo: true, repeat: 1, ease: 'sine.inOut' });
+    if (!this.reduced) this.send(0.35, 0.9);
   }
 
-  /** A single bright beat through every band: the picture has been saved. */
+  /** One soft ripple across the picture, out from the dial. */
+  private send(strength: number, seconds: number) {
+    gsap.killTweensOf(this.ripple);
+    gsap.fromTo(this.ripple, { t: 0, v: strength }, { t: 1, v: 0, duration: seconds, ease: 'power2.out' });
+  }
+
+  /** A bright beat and a ripple: the picture has been saved. */
   salute() {
     this.poke();
     if (this.reduced) return;
-    gsap.fromTo(this.flash, { v: 0.7 }, { v: 0, duration: 0.8, ease: 'power3.out' });
-    gsap.timeline().to(this.kick, { v: 0.5, duration: 0.1 }).to(this.kick, { v: 0, duration: 0.6, ease: 'elastic.out(1, 0.45)' });
+    gsap.fromTo(this.flash, { v: 0.45 }, { v: 0, duration: 0.8, ease: 'power3.out' });
+    this.send(0.8, 1.3);
   }
 
   private dial(dt: number) {
@@ -163,25 +166,16 @@ export class Stage {
         this.vx += (k * (this.target - this.x) - 2 * Math.sqrt(k) * 0.9 * this.vx) * h;
         this.x += this.vx * h;
       }
-      this.bands.forEach((b, i) => {
-        const k = 320 / (1 + LAG[i] * 1.55);
-        b.v += (k * (this.x - b.p) - 2 * Math.sqrt(k) * 0.86 * b.v) * h;
-        b.p += b.v * h;
-      });
+      // No bounce: a circle that opens past its mark and comes back looks nervous.
+      const k = 70;
+      this.vp += (k * (this.x - this.p) - 2 * Math.sqrt(k) * this.vp) * h;
+      this.p += this.vp * h;
     }
     if (this.dragging) this.vx = (this.x - before) / Math.max(dt, 0.004);
     if (Math.floor(before + 0.5) !== Math.floor(this.x + 0.5)) this.sound.detent();
-    // Only two neighbours exist at once; bands that lag further are caught by the ratchet.
-    while (this.x > this.lo + 1.04) this.lo++;
-    while (this.x < this.lo - 0.04) this.lo--;
-    for (const b of this.bands) {
-      const c = clamp(b.p, this.lo, this.lo + 1);
-      if (c !== b.p) { b.p = c; b.v = 0; }
-    }
-    if (!this.dragging && Math.abs(this.x - this.target) < 0.0015 && Math.abs(this.vx) < 0.02 && this.bands.every((b) => Math.abs(b.p - this.target) < 0.0015 && Math.abs(b.v) < 0.03)) {
-      const was = this.x !== this.target || this.bands[BANDS - 1].p !== this.target;
-      this.x = this.lo = this.target; this.vx = 0;
-      this.bands.forEach((b) => { b.p = this.target; b.v = 0; });
+    if (!this.dragging && Math.abs(this.x - this.target) < 0.0015 && Math.abs(this.vx) < 0.02 && Math.abs(this.p - this.target) < 0.0015 && Math.abs(this.vp) < 0.03) {
+      const was = this.x !== this.target || this.p !== this.target;
+      this.x = this.p = this.target; this.vx = this.vp = 0;
       if (was) { this.sound.lock(); this.poke(); }
     }
   }
@@ -198,7 +192,7 @@ export class Stage {
     if (this.hold || document.hidden) { this.frameMs = 16; return; }
     const dt = Math.min(raw / 1000, 0.05);
     const turning = this.turning;
-    const busy = turning || this.kick.v !== 0 || this.flash.v > 0.001;
+    const busy = turning || this.ripple.v > 0.001 || this.flash.v > 0.001;
     // After a while untouched, half the frame rate keeps phones cool. Nobody watching a slow drift can tell.
     const calm = !busy && this.dirty <= 0 && t - this.idleAt > 25_000 && raw < 24;
     if (calm) { this.skip = !this.skip; if (this.skip) { this.last = t - raw; return; } }
@@ -208,8 +202,8 @@ export class Stage {
     if (Math.abs(goal - this.flow) < 0.004) this.flow = goal;
     const art = ARTS[wrap(Math.round(this.target))];
     this.phase += (dt * this.flow) / art.loop;
-    // Run until every band is exactly in register, or a hairline seam stays on the picture.
-    if (turning || this.x !== this.target || this.bands.some((b) => b.p !== this.target)) { this.dial(dt); this.dirty = Math.max(this.dirty, 1); }
+    // Run until the picture stands exactly on its mark, or it stays a fraction of a pixel aside.
+    if (turning || this.x !== this.target || this.p !== this.target) { this.dial(dt); this.dirty = Math.max(this.dirty, 1); }
     const live = this.flow > 0 || busy;
     if (!live && this.dirty <= 0) { this.onFrame?.(false); return; }
     this.dirty--;
@@ -236,39 +230,50 @@ export class Stage {
     const l = this.layout, e = this.engine;
     const q = live ? this.q : 1;
     const scale = this.dpr * q;
-    const slot = this.slot;
     const turning = this.turning;
-    const lo = this.lo;
-    const angles = this.bands.map((b, i) => -(b.p - lo) * slot + this.kick.v * (i % 2 ? 1 : -1) * (0.012 + 0.05 / (1 + i * 0.5)));
-    const draw = (s: 0 | 1, r: { w: number; h: number }, doc: Doc, k = 1) => {
+    // The circle belongs to the later of the two pieces: it opens on the way forward and closes back into the dial on the way back.
+    const lo = Math.floor(this.p + 1e-6), f = clamp(this.p - lo, 0, 1);
+    /** `k` is the share of full resolution, `over` how much picture to draw past the sides, `rise` past top and bottom, for the turning to use. */
+    const draw = (s: 0 | 1, r: { w: number; h: number }, doc: Doc, k = 1, over = 0, rise = over) => {
       const w = Math.max(2, r.w), h = Math.max(2, r.h);
       const { look, zone } = this.look(doc, { w, h });
       e.draw(s, look, this.phase, w * scale * k, h * scale * k, {
-        width: w * this.dpr, height: h * this.dpr, tile: turning ? { x: -0.24, y: -0.1, w: 1.48, h: 1.2 } : undefined,
+        width: w * this.dpr, height: h * this.dpr, tile: over ? { x: -over, y: -rise, w: 1 + over * 2, h: 1 + rise * 2 } : undefined,
       }, zone);
     };
     const ground = this.groundRgb;
-    const radius: [number, number] = [l.R, Math.max(40, (Math.hypot(Math.max(l.cx - l.x, l.x + l.w - l.cx), l.cy - l.y) - l.R) / BANDS)];
-    const base = { ground, centre: [l.cx, l.cy] as [number, number], radius, slot, angles, flash: this.flash.v };
+    const far = Math.hypot(Math.max(l.cx - l.x, l.x + l.w - l.cx), l.cy - l.y);
+    const near = l.R - 6 - this.sunk();
+    const base = {
+      ground, centre: [l.cx, l.cy] as [number, number], flash: this.flash.v,
+      ripple: { r: near + (far - near + 160) * this.ripple.t, v: this.ripple.v },
+    };
     const doc = this.store.current;
     if (this.pair && !turning) {
       draw(0, this.pair.a, doc);
       draw(1, this.pair.b, doc);
-      e.present({ ...base, a: this.pair.a, b: this.pair.b, fadeB: this.pairFade.v, grain: [doc.grain, doc.grain], angles: angles.map((a) => (Math.abs(a) < 1e-5 ? 0 : a)) });
+      e.present({ ...base, a: this.pair.a, b: this.pair.b, fadeB: this.pairFade.v, grain: [doc.grain, doc.grain] });
     } else {
       const A = this.store.docFor(ARTS[wrap(lo)].id), B = this.store.docFor(ARTS[wrap(lo + 1)].id);
-      const half = turning ? 0.72 : 1;
-      const f = this.bands.map((b) => b.p - lo);
-      if (f.some((v) => v < 0.999)) draw(0, l, A, half);
-      if (f.some((v) => v > 0.001)) draw(1, l, B, half);
-      e.present({ ...base, a: this.away && !this.dim.v ? { x: -9, y: -9, w: 1, h: 1, r: 0 } : l, grain: [A.grain, A.grain], dim: this.dim.v, focus: this.away ? { x: -99, y: -99, w: 1, h: 1, r: 0 } : this.focus });
+      const w = clamp(Math.min(l.w, l.h) * 0.16, 56, 150);
+      const swing = Math.min(0.07, (0.1 * l.w) / far);
+      // It starts out of sight under the rim of the dial and ends well past the last corner, so neither end of the movement is ever seen.
+      const r = near - w * 0.2 + (far + w * 1.6 - near) * f;
+      const ring = f > 0 ? { r, w, turnA: f * swing, turnB: (f - 1) * swing, swell: 1 + (1 - f) * 0.07, open: Math.min(1, f / 0.12) } : undefined;
+      // Two pictures at once cost twice as much, so both are drawn smaller. As soon as only one shows, it is sharp again while it still moves.
+      const whole = !ring || r < near - 2 ? 0 : r - w > far ? 1 : -1;
+      const share = whole < 0 ? 0.8 : 1, over = !ring ? 0 : whole < 0 ? 0.12 : 0.05;
+      const rise = !ring ? 0 : whole < 0 ? clamp((swing * l.w * 0.5 + w * 0.3) / l.h, 0.04, 0.14) : 0.03;
+      if (whole !== 1) draw(0, l, A, share, over, rise);
+      if (whole !== 0) draw(1, l, B, share, over, rise);
+      e.present({ ...base, ring, a: this.away && !this.dim.v ? { x: -9, y: -9, w: 1, h: 1, r: 0 } : l, grain: [A.grain, B.grain], dim: this.dim.v, focus: this.away ? { x: -99, y: -99, w: 1, h: 1, r: 0 } : this.focus });
     }
     if (!this.compiled) { this.compiled = true; void this.warm(); }
   }
 
   /** Compile the rest of the collection quietly, nearest pieces first. */
   private async warm() {
-    const at = wrap(this.lo);
+    const at = wrap(Math.round(this.target));
     const order = ARTS.map((_, i) => i).sort((a, b) => Math.min(wrap(a - at), wrap(at - a)) - Math.min(wrap(b - at), wrap(at - b)));
     for (const i of order) {
       const piece = this.engine.piece(ARTS[i].id);

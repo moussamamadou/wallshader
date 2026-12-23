@@ -81,7 +81,7 @@ export class Dial {
   }
 
   private angle(e: PointerEvent) { const l = this.layout(); return Math.atan2(e.clientX - l.cx, l.cy + this.drop() - e.clientY); }
-  private drop() { return (1 - this.rise.v) * TALL; }
+  drop() { return (1 - this.rise.v) * TALL; }
   /** Is a point on the ring? Used so the artwork below still receives touches either side of it. */
   hits(x: number, y: number) { const l = this.layout(); return Math.hypot(x - l.cx, y - l.cy - this.drop()) < l.R + 10; }
 
