@@ -7,25 +7,25 @@ export interface Move { param: string; by: number; up: string; down: string }
 /** Three per piece, in the words someone would use while pointing at the picture. */
 export const MOVES: Record<string, [Move, Move, Move]> = {
   chrome: [{ param: 'swell', by: 0.35, up: 'Fuller', down: 'Flatter' }, { param: 'flow', by: 0.4, up: 'More folds', down: 'Calmer' }, { param: 'scale', by: 0.5, up: 'Finer pour', down: 'Broader pour' }],
-  dunes: [{ param: 'height', by: 0.3, up: 'Taller', down: 'Lower' }, { param: 'wind', by: 0.45, up: 'More winding', down: 'Straighter' }, { param: 'low', by: 0.28, up: 'Raise the sun', down: 'Lower the sun' }],
   ribbon: [{ param: 'width', by: 0.35, up: 'Wider', down: 'Narrower' }, { param: 'twist', by: 0.45, up: 'More twist', down: 'Less twist' }, { param: 'count', by: 1, up: 'Add a ribbon', down: 'Remove a ribbon' }],
   reed: [{ param: 'flutes', by: 8, up: 'More flutes', down: 'Fewer flutes' }, { param: 'size', by: 0.28, up: 'Bigger sun', down: 'Smaller sun' }, { param: 'blur', by: 0.6, up: 'Softer', down: 'Sharper' }],
   bloom: [{ param: 'petals', by: 24, up: 'More petals', down: 'Fewer petals' }, { param: 'open', by: 0.3, up: 'Open it', down: 'Close it' }, { param: 'width', by: 0.35, up: 'Wider petals', down: 'Slimmer petals' }],
-  rain: [{ param: 'drops', by: 0.35, up: 'More drops', down: 'Fewer drops' }, { param: 'size', by: 0.4, up: 'Bigger drops', down: 'Finer drops' }, { param: 'lights', by: 0.35, up: 'More lights', down: 'Fewer lights' }],
-  clouds: [{ param: 'heap', by: 0.5, up: 'Taller', down: 'Flatter' }, { param: 'size', by: 0.5, up: 'Bigger billows', down: 'Smaller billows' }, { param: 'line', by: 0.45, up: 'Raise the skyline', down: 'Lower the skyline' }],
-  magma: [{ param: 'size', by: 0.8, up: 'Smaller plates', down: 'Larger plates' }, { param: 'open', by: 0.5, up: 'Open the seams', down: 'Close the seams' }, { param: 'spread', by: 0.35, up: 'Patchier heat', down: 'Even heat' }],
-  tide: [{ param: 'shore', by: 0.4, up: 'Less water', down: 'More water' }, { param: 'foam', by: 0.45, up: 'More foam', down: 'Less foam' }, { param: 'angle', by: 0.8, up: 'Turn the coast', down: 'Turn it back' }],
-  scales: [{ param: 'count', by: 1.4, up: 'Smaller scales', down: 'Bigger scales' }, { param: 'wave', by: 0.5, up: 'Stronger ripple', down: 'Calmer' }, { param: 'reach', by: 0.5, up: 'Shorter ripple', down: 'Longer ripple' }],
+  veil: [{ param: 'sheets', by: 2, up: 'Add sheets', down: 'Remove sheets' }, { param: 'curve', by: 0.4, up: 'More sweeping', down: 'Straighter' }, { param: 'angle', by: 0.8, up: 'Turn it', down: 'Turn it back' }],
+  arcs: [{ param: 'count', by: 0.8, up: 'Smaller tiles', down: 'Bigger tiles' }, { param: 'bands', by: 1, up: 'Add a ring', down: 'Remove a ring' }, { param: 'mix', by: 0.35, up: 'Mix the colours', down: 'Order the colours' }],
+  weave: [{ param: 'count', by: 0.9, up: 'Narrower bands', down: 'Broader bands' }, { param: 'gap', by: 0.16, up: 'Open the weave', down: 'Tighten the weave' }, { param: 'mix', by: 0.4, up: 'Mix the colours', down: 'Even the colours' }],
+  blend: [{ param: 'define', by: 0.8, up: 'More defined', down: 'Mistier' }, { param: 'size', by: 0.5, up: 'Larger fields', down: 'Smaller fields' }, { param: 'swirl', by: 0.6, up: 'More swirl', down: 'Less swirl' }],
+  lines: [{ param: 'count', by: 3, up: 'More lines', down: 'Fewer lines' }, { param: 'push', by: 0.4, up: 'Push harder', down: 'Straighten' }, { param: 'weight', by: 0.2, up: 'Heavier', down: 'Finer' }],
+  echo: [{ param: 'rings', by: 3, up: 'More rings', down: 'Fewer rings' }, { param: 'slip', by: 0.5, up: 'Further off centre', down: 'Closer to centre' }, { param: 'turn', by: 0.5, up: 'More colour', down: 'Calmer colour' }],
+  beam: [{ param: 'count', by: 2, up: 'Add panes', down: 'Remove panes' }, { param: 'fan', by: 0.45, up: 'Cross them more', down: 'Line them up' }, { param: 'width', by: 0.45, up: 'Broader', down: 'Narrower' }],
+  check: [{ param: 'push', by: 0.4, up: 'Swell it', down: 'Flatten it' }, { param: 'count', by: 1.3, up: 'Smaller squares', down: 'Bigger squares' }, { param: 'spread', by: 0.35, up: 'Tighter swellings', down: 'Broader swellings' }],
+  dots: [{ param: 'count', by: 1.8, up: 'Smaller dots', down: 'Bigger dots' }, { param: 'swell', by: 0.45, up: 'More contrast', down: 'More even' }, { param: 'spread', by: 0.6, up: 'Tighter pattern', down: 'Broader pattern' }],
   waves: [{ param: 'bands', by: 5, up: 'More bands', down: 'Fewer bands' }, { param: 'wave', by: 0.8, up: 'Rougher', down: 'Calmer' }, { param: 'angle', by: 0.7, up: 'Tilt it', down: 'Tilt back' }],
   silk: [{ param: 'folds', by: 0.7, up: 'More folds', down: 'Fewer folds' }, { param: 'depth', by: 0.6, up: 'Deeper', down: 'Smoother' }, { param: 'twist', by: 0.55, up: 'More twist', down: 'Less twist' }],
-  caustics: [{ param: 'scale', by: 0.5, up: 'Choppier', down: 'Calmer' }, { param: 'depth', by: 0.25, up: 'Deeper', down: 'Shallower' }, { param: 'tiles', by: 0.7, up: 'Add tiles', down: 'Remove tiles' }],
-  horizon: [{ param: 'ridges', by: 3, up: 'More ridges', down: 'Fewer ridges' }, { param: 'height', by: 0.8, up: 'Taller', down: 'Lower' }, { param: 'line', by: 0.35, up: 'Raise the skyline', down: 'Lower the skyline' }],
   strata: [{ param: 'sheets', by: 6, up: 'More sheets', down: 'Fewer sheets' }, { param: 'terrain', by: 0.4, up: 'Tighter curves', down: 'Broader curves' }, { param: 'fold', by: 0.7, up: 'More folds', down: 'Smoother' }],
   nacre: [{ param: 'size', by: 0.35, up: 'Broader', down: 'Finer' }, { param: 'swirl', by: 0.6, up: 'More swirl', down: 'Less swirl' }, { param: 'film', by: 0.4, up: 'Thicker film', down: 'Thinner film' }],
   pins: [{ param: 'fine', by: 4, up: 'Finer', down: 'Chunkier' }, { param: 'tall', by: 0.18, up: 'Taller', down: 'Shorter' }, { param: 'swell', by: 0.45, up: 'Busier', down: 'Calmer' }],
   vortex: [{ param: 'arms', by: 2, up: 'More arms', down: 'Fewer arms' }, { param: 'pull', by: 0.9, up: 'Pull deeper', down: 'Open up' }, { param: 'gap', by: 0.35, up: 'Wider gaps', down: 'Close the gaps' }],
   cubes: [{ param: 'count', by: 2, up: 'Smaller cubes', down: 'Bigger cubes' }, { param: 'scatter', by: 0.6, up: 'Scatter', down: 'Settle' }, { param: 'drift', by: 0.6, up: 'Stronger light', down: 'Even light' }],
-  aurora: [{ param: 'curtains', by: 1, up: 'More curtains', down: 'Fewer curtains' }, { param: 'tall', by: 0.7, up: 'Taller', down: 'Shorter' }, { param: 'curl', by: 1, up: 'More curl', down: 'Less curl' }],
 };
 
 /**
@@ -34,11 +34,11 @@ export const MOVES: Record<string, [Move, Move, Move]> = {
  * Heights above 1 step back past the edges of the canvas, where the art simply continues.
  */
 export const PORTRAIT: Record<string, [x: number, y: number, h: number]> = {
-  ribbon: [0.58, 0.53, 1.5], bloom: [0.5, 0.4, 1.35], dunes: [0.54, 0.51, 1.6], reed: [0.61, 0.48, 1.6], chrome: [0.48, 0.5, 1.3],
-  rain: [0.5, 0.5, 1.2], clouds: [0.5, 0.42, 1.5], magma: [0.5, 0.5, 1.3], tide: [0.52, 0.5, 1.4], scales: [0.5, 0.5, 1.2],
-  waves: [0.5, 0.5, 1.2], silk: [0.5, 0.5, 1.3],
-  caustics: [0.46, 0.5, 1.2], horizon: [0.5, 0.5, 1.4], strata: [0.5, 0.5, 1.4], nacre: [0.5, 0.5, 1.4],
-  pins: [0.5, 0.5, 1.3], vortex: [0.64, 0.42, 1.4], cubes: [0.5, 0.5, 1.1], aurora: [0.32, 0.5, 1.5],
+  ribbon: [0.58, 0.53, 1.5], bloom: [0.5, 0.4, 1.35], reed: [0.61, 0.48, 1.6], chrome: [0.48, 0.5, 1.3],
+  veil: [0.52, 0.5, 1.3], arcs: [0.5, 0.5, 1.2], weave: [0.5, 0.5, 1.2], blend: [0.5, 0.5, 1.2], lines: [0.5, 0.5, 1.2],
+  echo: [0.6, 0.55, 1.4], beam: [0.5, 0.5, 1.3], check: [0.5, 0.5, 1.2], dots: [0.5, 0.5, 1.2],
+  waves: [0.5, 0.5, 1.2], silk: [0.5, 0.5, 1.3], strata: [0.5, 0.5, 1.4], nacre: [0.5, 0.5, 1.4],
+  pins: [0.5, 0.5, 1.3], vortex: [0.64, 0.42, 1.4], cubes: [0.5, 0.5, 1.1],
 };
 
 /** What a move would make of this document. Everything but the one property is left exactly as it is. */

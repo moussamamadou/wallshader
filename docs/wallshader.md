@@ -71,56 +71,62 @@ How it carries through:
 - The room colour, accent and lettering come from the artwork's palette and measured brightness, except
   while a palette or crop is being judged, when the room turns a plain, neutral grey.
 
-## The first twelve pieces
+## From the first set
 
 Plasma and Iridescence from the brief were replaced. Plasma tends to become another warped-noise
 gradient, so **Reed** (fluted glass) took its place. Iridescence became **Nacre**, a soap film with
-real thin-film optics. It was first a bubble; the film now fills the screen.
+real thin-film optics. It was first a bubble; the film now fills the screen. Twelve pieces were made first; six remain.
 
 | Piece | Method | Motion |
 |---|---|---|
 | Chrome | Sine-flow height field reflecting an airbrushed studio | Slow pour |
-| Dunes | Ray-marched ridges with slip faces and a low sun, five rays on every edge | Sand creeps, light turns |
 | Reed | Per-flute refraction of a light behind glass | The sun drifts, flutes repeat it |
 | Bloom | Petals placed by the golden angle, with layered shadow | Breathing open |
 | Silk | Folded height field with anisotropic sheen and weave | Cloth settling |
-| Caustics | A mesh of sunbeams refracted onto the floor, per colour channel | Swell |
 | Strata | Quantised terrain as stacked paper with cast shadow | Contours migrate |
 | Nacre | Thin-film interference over seven wavelengths, front and back of the film | Film drains and swirls |
-| Aurora | Marched curtains, reflected in still water | Curtains fold |
 
-## Pieces that fill the screen
+## Abstract, and to every edge
 
-The owner's review on 23 December 2026: one object in the middle of the screen does not work as a wallpaper. **Eclipse, Magnetic, Knot,
-Frost and Gyroid were removed**, Nacre lost its bubble and Bloom was centred and enlarged until its petals reach every edge.
-Five pieces took their place. The rule for new ones: the picture runs past every edge, and no single object holds the middle.
+Two reviews by the owner on 23 December 2026 set the rules for every piece:
+
+1. **The picture runs past every edge, and no single object holds the middle.** An object in the middle does not work as a wallpaper.
+   Eclipse, Magnetic, Knot, Frost and Gyroid were removed, Nacre lost its bubble, and Bloom was centred and enlarged.
+2. **Abstract only. Nothing that depicts nature or a scene.** Dunes, Horizon, Aurora and Caustics were removed, and so were Rain, Clouds, Magma,
+   Tide and Scales, which had been made earlier the same day.
+
+Bloom is the one exception still in the collection: it is a flower, but the owner had asked for it to be centred and not removed.
 
 | Piece | Method | Motion |
 |---|---|---|
-| Rain | Drops as lenses over discs of light, upside down and in focus | Drops run a whole number of repeats per loop |
-| Clouds | Banks of heaped round billows, each lit from one side | Billows roll |
-| Magma | Cells with exact seam distances, on two scales; the seams light the rock | Plates shift, heat wanders |
-| Tide | A coast from above: swell, breaking lines, foam lace, wet sand | Waves come in, the last one runs up and drains |
-| Scales | Overlapping rows painted from the lowest up | One wave tips the scales in turn |
+| Veil | Curved sheets drawn back to front, bright at the edge and clear behind it | Each sheet sways in its own time |
+| Arcs | One square tile of quarter rings, turned at random, so the rings always join up | Colour, weight and light drift; the tiles stand still, or paths would break |
+| Weave | Satin bands, over one and under one | Light passes along the bands |
+| Blend | Five fields share the surface; the strongest at each point mix | Fields drift and swirl |
+| Lines | Evenly spaced lines displaced by a relief that is never shown | One line passes per loop while the relief shifts |
+| Echo | Discs of falling size, slightly off centre, centred past a corner of the screen | Each disc circles its own spot |
+| Beam | Half-planes of light, cut hard on one side, added together | The panes tilt against each other |
+| Check | A grid laid on five crossing waves, with its edges kept one pixel soft | The waves roll and the grid slides one repeat |
+| Dots | A halftone screen large enough to see each dot | A field swells and shrinks the dots |
 
-A saved link or favourite of a removed piece is ignored, and the studio opens on Ribbon.
+A saved link or favourite of a removed piece is ignored, and the studio opens on Ribbon. The pre-pass in `src/engine/piece.ts`, which lets a piece
+prepare a grid before it draws, was used only by Caustics. No piece uses it now.
 
 ## Eight pieces from ShaderPaper
 
 All 54 ShaderPaper posters were reviewed as wallpapers. Eight were rebuilt because they stand up at phone
-size and do not repeat a piece already here. Knot and Gyroid have since been removed. They are new shader code that keeps each poster's
+size and do not repeat a piece already here. Knot, Gyroid and Horizon have since been removed. They are new shader code that keeps each poster's
 construction, with motion, depth and lighting added.
 
 | Piece | Poster | Method | Motion |
 |---|---|---|---|
 | Ribbon | Satin Ribbon | Strip whose tilt sets both its width and its light | Turns full circle |
-| Horizon | Horizon | Ridges on one sky ramp, with mist | Ridges roll past each other |
 | Pins | Pin Field | Isometric columns traced cell by cell | Relief drifts or ripples |
 | Cubes | Isometric Cubes | Tumbling-blocks tiling, four samples per pixel | Pools of light cross the quilt |
 | Waves | Wave Bands | One wave at shifted phase, with two swells | The wave travels |
 | Vortex | Vortex | Logarithmic spiral ribbons with a satin normal | Falls inward forever |
 
-Left out: posters whose subject Wallshader already covered (Chrome, Eclipse, Dunes), posters composed inside
+Left out: posters whose subject Wallshader already covered at the time (Chrome, Eclipse, Dunes), posters composed inside
 a paper margin (Cut Cells, Warp Stripes, Rhythm, Stones), and fine line work that shimmers when it moves
 (Fingerprint, Flow, Engraving). Waves, Pins, Cubes and Vortex are patterns, so a clock sits on them less
 easily than on the others. The Frame panel measures this and offers a quiet zone.
@@ -198,9 +204,9 @@ github.com/wajenaqv/enliven, lockimate.com/tools/live-photo-check.
 
 Tested in Chromium with a software renderer, because no graphics card or phone was available:
 
-- All 80 presets viewed at phone or desktop shape. Tiled and whole renders match, and loops close, for all 20 pieces. The five pieces
-  of 23 December were viewed in all presets at desktop shape and in one preset on the phone.
-- WebGPU and WebGL 2 renders compared off screen for three pieces, with no visible difference; the five new pieces, Nacre, Dunes and Bloom drawn on both. The app
+- All 80 presets viewed at phone or desktop shape. Tiled and whole renders match, and loops close, for all 20 pieces. The nine
+  abstract pieces of 23 December were viewed in all presets at desktop shape and in one preset on the phone.
+- WebGPU and WebGL 2 renders compared off screen for three pieces, with no visible difference; the nine abstract pieces, Nacre and Bloom drawn on both. The app
   also ran live on both.
 - PNG, JPEG and WebP opened outside the app, including 7680 × 4320. MP4 and WebM decoded frame by
   frame: 150 frames at 30 per second, with the seam no larger than an ordinary step.

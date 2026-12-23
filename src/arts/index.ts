@@ -1,27 +1,30 @@
 import type { ArtDef } from '../engine/types';
-import { aurora } from './aurora';
+import { arcs } from './arcs';
+import { beam } from './beam';
+import { blend } from './blend';
 import { bloom } from './bloom';
-import { caustics } from './caustics';
+import { check } from './check';
 import { chrome } from './chrome';
-import { clouds } from './clouds';
-import { dunes } from './dunes';
-import { magma } from './magma';
+import { cubes } from './cubes';
+import { dots } from './dots';
+import { echo } from './echo';
+import { lines } from './lines';
 import { nacre } from './nacre';
-import { rain } from './rain';
+import { pins } from './pins';
 import { reed } from './reed';
-import { scales } from './scales';
+import { ribbon } from './ribbon';
 import { silk } from './silk';
 import { strata } from './strata';
-import { tide } from './tide';
-import { ribbon } from './ribbon';
-import { horizon } from './horizon';
-import { pins } from './pins';
-import { cubes } from './cubes';
-import { waves } from './waves';
+import { veil } from './veil';
 import { vortex } from './vortex';
+import { waves } from './waves';
+import { weave } from './weave';
 
-/** Dial order. Ribbon opens because no two of its moments look alike, which is what the dial is for. Neighbours are chosen to contrast: material, then landscape, then light. */
+/**
+ * Dial order. Everything is abstract and runs past every edge of the screen. Ribbon opens because no two of its moments look alike, which is
+ * what the dial is for. Neighbours are chosen to contrast: soft, then geometric, then material.
+ */
 export const ARTS: ArtDef[] = [
-  ribbon, bloom, dunes, rain, chrome, scales, clouds, silk, magma, waves,
-  caustics, horizon, reed, strata, nacre, tide, vortex, pins, aurora, cubes,
+  ribbon, bloom, veil, arcs, chrome, weave, blend, lines, silk, echo,
+  waves, beam, cubes, nacre, check, strata, dots, vortex, reed, pins,
 ];
