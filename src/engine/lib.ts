@@ -1,6 +1,6 @@
 import {
   Fn, Loop, abs, clamp, cos, dot, exp, float, floor, fract, max, min, mix, mx_noise_float, normalize,
-  pow, select, sin, smoothstep, vec2, vec3, vec4, type N,
+  pow, select, sin, smoothstep, vec2, vec3, type N,
 } from './tsl';
 
 export const rot2 = (p: N, a: N): N => {
@@ -24,11 +24,6 @@ export const hash22 = Fn(([p]: N[]) => {
   const a = fract(vec3(p.x, p.y, p.x).mul(vec3(0.1031, 0.103, 0.0973))).toVar();
   a.addAssign(dot(a, a.yzx.add(33.33)));
   return fract(a.xx.add(a.yz).mul(a.zy));
-});
-export const hash23 = Fn(([p]: N[]) => {
-  const a = fract(vec3(p.x, p.y, p.x).mul(vec3(0.1031, 0.103, 0.0973))).toVar();
-  a.addAssign(dot(a, a.yxz.add(33.33)));
-  return fract(a.xxy.add(a.yzz).mul(a.zyx));
 });
 
 export const noise = (p: N): N => mx_noise_float(p);
@@ -94,26 +89,6 @@ export const shoulder = Fn(([c]: N[]) => {
 
 export const dirFrom = (az: N, el: N): N => normalize(vec3(cos(az).mul(cos(el)), sin(az).mul(cos(el)), sin(el)));
 
-/** Value noise, roughly a quarter of the cost of `noise`. For use inside marching loops. */
-export const softNoise = Fn(([p]: N[]) => {
-  const i = floor(p).toVar();
-  const f = p.sub(i).toVar();
-  const u = f.mul(f).mul(f).mul(f.mul(f.mul(6).sub(15)).add(10)).toVar();
-  const h4 = (z: N): N => {
-    const xs = fract(vec2(i.x, i.x.add(1)).mul(0.1031)), ys = fract(vec2(i.y, i.y.add(1)).mul(0.103)), zz = fract(z.mul(0.0973));
-    const a = vec4(xs.x, xs.y, xs.x, xs.y), b = vec4(ys.x, ys.x, ys.y, ys.y);
-    const d = a.mul(b.add(33.33)).add(b.mul(zz.add(33.33))).add(zz.mul(a.add(33.33)));
-    return fract(a.add(d).add(b.add(d)).mul(zz.add(d)));
-  };
-  const l = mix(h4(i.z), h4(i.z.add(1)), u.z).toVar();
-  return mix(mix(l.x, l.y, u.x), mix(l.z, l.w, u.x), u.y).mul(2).sub(1);
-});
-
 /** An angle that keeps going round instead of swaying. Whole turns only, so the loop still closes. */
 export const travel = (th: N, motion: N): N => th.mul(max(floor(motion.add(0.5)), select(motion.greaterThan(0.05), 1, 0)));
 
-/** Four rotated-grid samples of a hard-edged picture, one pixel wide. */
-export const fourTap = (f: (o: N) => N, px: N): N => {
-  const at = (x: number, y: number) => f(vec2(x, y).mul(px));
-  return at(-0.125, -0.375).add(at(0.375, -0.125)).add(at(0.125, 0.375)).add(at(-0.375, 0.125)).mul(0.25);
-};

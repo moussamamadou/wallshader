@@ -74,15 +74,13 @@ How it carries through:
 ## From the first set
 
 Plasma and Iridescence from the brief were replaced. Plasma tends to become another warped-noise
-gradient, so **Reed** (fluted glass) took its place. Iridescence became **Nacre**, a soap film with
-real thin-film optics. It was first a bubble; the film now fills the screen. Twelve pieces were made first; five remain.
+gradient, so **Reed** (fluted glass) took its place, and has since been removed. Iridescence became **Nacre**, a soap film with
+real thin-film optics. It was first a bubble; the film now fills the screen. Twelve pieces were made first; three remain.
 
 | Piece | Method | Motion |
 |---|---|---|
 | Chrome | Sine-flow height field reflecting an airbrushed studio | Slow pour |
-| Reed | Per-flute refraction of a light behind glass | The sun drifts, flutes repeat it |
 | Silk | Folded height field with anisotropic sheen and weave | Cloth settling |
-| Strata | Quantised terrain as stacked paper with cast shadow | Contours migrate |
 | Nacre | Thin-film interference over seven wavelengths, front and back of the film | Film drains and swirls |
 
 ## Abstract, and to every edge
@@ -96,13 +94,25 @@ Two reviews by the owner on 23 December 2026 set the rules for every piece:
 
 Bloom, a flower, and Arcs, a pattern of quarter rings, were removed at the owner's request on 24 December.
 
+A third rule came the same night:
+
+3. **It has to move, and movement has to suit it.** Each piece was measured with its first palette and no grain, 0.4 seconds apart at three places in its loop,
+   and compared by eye over eight moments of the loop. Two things were counted: how much of the picture changes, and how much of that change is something
+   *travelling* and not a colour changing on the spot.
+
+| Removed | Why |
+|---|---|
+| Exposure, Reed, Lumen | Only 10 to 19% of the picture changes in 0.4 s |
+| Echo, Strata | The change is slight: under 9 of 255 levels in an eighth of a loop, where Fade and Chrome pass 40 |
+| Cubes, Weave, Pins, Drag | Mostly colours changing in place: less than half of the change is anything moving |
+
+Dots also stays in place, but a wave of size visibly passes through it, so it was kept. That is a judgement by eye.
+
 | Piece | Method | Motion |
 |---|---|---|
 | Veil | Curved sheets drawn back to front, bright at the edge and clear behind it | Each sheet sways in its own time |
-| Weave | Satin bands, over one and under one | Light passes along the bands |
 | Blend | Five fields share the surface; the strongest at each point mix | Fields drift and swirl |
 | Lines | Evenly spaced lines displaced by a relief that is never shown | One line passes per loop while the relief shifts |
-| Echo | Discs of falling size, slightly off centre, centred past a corner of the screen | Each disc circles its own spot |
 | Beam | Half-planes of light, cut hard on one side, added together | The panes tilt against each other |
 | Check | A grid laid on five crossing waves, with its edges kept one pixel soft | The waves roll and the grid slides one repeat |
 | Dots | A halftone screen large enough to see each dot | A field swells and shrinks the dots |
@@ -110,41 +120,38 @@ Bloom, a flower, and Arcs, a pattern of quarter rings, were removed at the owner
 A saved link or favourite of a removed piece is ignored, and the studio opens on Ribbon. The pre-pass in `src/engine/piece.ts`, which lets a piece
 prepare a grid before it draws, was used only by Caustics. No piece uses it now.
 
-## Five pieces after fragments.supply
+## Pieces after fragments.supply
 
 The owner named five groups of work on fragments.supply (by Phobon) as food for thought on 24 December, with the instruction not to copy them.
 Only the published thumbnails were looked at, not any shader code. What the groups share, and what was taken from them:
 
 - **Darkness is part of the picture.** Large areas fall to near black, so the light reads as light and a clock has somewhere to stand.
 - **Light burns out.** The brightest places run to white, with strong colour just around them.
-- **Grain belongs to the piece.** Four of the five carry more than the usual amount, Exposure the most.
+- **Grain belongs to the piece.** Fade carries twice the usual amount.
 - **Dense next to empty.** Fine detail sits beside a calm area, never spread evenly.
+
+Five pieces were made. Drag, Exposure and Lumen were removed the same night under the third rule; two remain.
 
 | Piece | Prompted by | What it is instead | Method |
 |---|---|---|---|
 | Fade | Bands | One long gradient cut into curved bands that have slipped past each other | A light profile runs along each band, offset band by band |
 | Enamel | Slate | Thick glossy paints with raised edges, folded thin in places and open in others | Six bends of the plane, then layers whose width is squeezed and opened |
-| Drag | Shift | Wet paint pulled down and then across, with the first pull showing where the blade skipped | Two streaked layers, each sampling its colour from where the blade picked it up |
-| Exposure | Flare | A double exposure with a hard shutter edge, breaking into colour | Two light fields; red, green and blue read slightly apart |
-| Lumen | Raymarching | Folded sheets of light in the dark | 22 steps through the volume; the light between two steps is integrated exactly, so thin sheets do not stripe |
 
 ## Eight pieces from ShaderPaper
 
 All 54 ShaderPaper posters were reviewed as wallpapers. Eight were rebuilt because they stand up at phone
-size and do not repeat a piece already here. Knot, Gyroid and Horizon have since been removed. They are new shader code that keeps each poster's
+size and do not repeat a piece already here. Knot, Gyroid, Horizon, Pins and Cubes have since been removed. They are new shader code that keeps each poster's
 construction, with motion, depth and lighting added.
 
 | Piece | Poster | Method | Motion |
 |---|---|---|---|
 | Ribbon | Satin Ribbon | Strip whose tilt sets both its width and its light | Turns full circle |
-| Pins | Pin Field | Isometric columns traced cell by cell | Relief drifts or ripples |
-| Cubes | Isometric Cubes | Tumbling-blocks tiling, four samples per pixel | Pools of light cross the quilt |
 | Waves | Wave Bands | One wave at shifted phase, with two swells | The wave travels |
 | Vortex | Vortex | Logarithmic spiral ribbons with a satin normal | Falls inward forever |
 
 Left out: posters whose subject Wallshader already covered at the time (Chrome, Eclipse, Dunes), posters composed inside
 a paper margin (Cut Cells, Warp Stripes, Rhythm, Stones), and fine line work that shimmers when it moves
-(Fingerprint, Flow, Engraving). Waves, Pins, Cubes and Vortex are patterns, so a clock sits on them less
+(Fingerprint, Flow, Engraving). Waves and Vortex are patterns, so a clock sits on them less
 easily than on the others. The Frame panel measures this and offers a quiet zone.
 
 ShaderPaper's Vortex was itself made after *Vortex* from Radiant (github.com/pbakaus/radiant), MIT License,
@@ -220,7 +227,7 @@ github.com/wajenaqv/enliven, lockimate.com/tools/live-photo-check.
 
 Tested in Chromium with a software renderer, because no graphics card or phone was available:
 
-- All 92 presets viewed at phone or desktop shape. Tiled and whole renders match, and loops close, for every piece. The eight
+- All 56 presets viewed at phone or desktop shape. Tiled and whole renders match, and loops close, for every piece. The eight
   abstract pieces of 23 December and the five of 24 December were viewed in all presets at desktop shape and in one preset on the phone.
 - WebGPU and WebGL 2 renders compared off screen for three pieces, with no visible difference; the abstract pieces of 23 and 24 December and Nacre drawn on both. The app
   also ran live on both.
