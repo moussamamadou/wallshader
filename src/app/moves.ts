@@ -29,12 +29,15 @@ export const MOVES: Record<string, [Move, Move, Move]> = {
 };
 
 /**
- * Where a phone is first laid over a wide canvas: its centre across, chosen by eye with the clock on.
- * Off-centre pieces show an edge or a crossing rather than their middle, so the piece is still itself on a phone.
+ * How a phone first sees a piece made on a wide canvas: centre across, centre down, and height, all in canvas heights and widths.
+ * Chosen by eye with the clock on: a quiet place behind the time, the subject between the clock and the notification.
+ * Heights above 1 step back past the edges of the canvas, where the art simply continues.
  */
-export const PORTRAIT: Record<string, number> = {
-  chrome: 0.4, dunes: 0.36, ribbon: 0.61, reed: 0.42, bloom: 0.66, eclipse: 0.6, waves: 0.48, silk: 0.36, gyroid: 0.42, magnetic: 0.66,
-  caustics: 0.42, horizon: 0.6, knot: 0.46, strata: 0.36, nacre: 0.4, pins: 0.4, vortex: 0.64, frost: 0.48, cubes: 0.5, aurora: 0.36,
+export const PORTRAIT: Record<string, [x: number, y: number, h: number]> = {
+  ribbon: [0.58, 0.53, 1.5], bloom: [0.66, 0.22, 1.8], dunes: [0.54, 0.51, 1.6], reed: [0.61, 0.48, 1.6], chrome: [0.48, 0.5, 1.3],
+  eclipse: [0.5, 0.41, 1.6], waves: [0.5, 0.5, 1.2], silk: [0.5, 0.5, 1.3], gyroid: [0.64, 0.39, 2], magnetic: [0.5, 0.5, 1.4],
+  caustics: [0.46, 0.5, 1.2], horizon: [0.5, 0.5, 1.4], knot: [0.63, 0.4, 2], strata: [0.5, 0.5, 1.4], nacre: [0.64, 0.4, 2.1],
+  pins: [0.5, 0.5, 1.3], vortex: [0.64, 0.42, 1.4], frost: [0.55, 0.46, 1.6], cubes: [0.5, 0.5, 1.1], aurora: [0.32, 0.5, 1.5],
 };
 
 /** What a move would make of this document. Everything but the one property is left exactly as it is. */

@@ -3,8 +3,8 @@ import '@fontsource-variable/mona-sans/wdth.css';
 import '../styles/app.css';
 
 const menu = [
-  { id: 'kept', label: 'Kept', key: '' }, { id: 'keep', label: 'Keep this one', key: 'K' }, { id: 'shuffle', label: 'Surprise me', key: 'R' },
-  { id: 'link', label: 'Copy link', key: 'L' }, { id: 'sound', label: 'Turn sound on', key: 'M' }, { id: 'hide', label: 'Hide controls', key: 'H' },
+  { id: 'kept', label: 'Favourites', key: '' }, { id: 'keep', label: 'Add to favourites', key: 'K' }, { id: 'shuffle', label: 'Random variation', key: 'R' },
+  { id: 'link', label: 'Copy design link', key: 'L' }, { id: 'sound', label: 'Turn sound on', key: 'M' }, { id: 'hide', label: 'Hide controls', key: 'H' },
 ] as const;
 ---
 <!doctype html>
@@ -55,6 +55,7 @@ const menu = [
       </nav>
       <button type="button" id="browse" hidden>Browse artworks</button>
       <p id="stamp" aria-hidden="true"></p>
+      <button type="button" id="show" hidden>Show controls</button>
       <p id="toast" role="status"></p>
     </main>
     <noscript><p class="stop">Wallshader draws everything live in your browser, so it needs JavaScript.</p></noscript>

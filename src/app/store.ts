@@ -41,8 +41,8 @@ export const lookOf = (d: Doc, aspect: number): Look => ({
 /** Where a crop lands on its canvas, for a screen of the given aspect. */
 export function cutOf(c: Crop, aspect: number): { x: number; y: number; w: number; h: number } {
   const h = c.s * Math.min(1, c.a / aspect), w = (h * aspect) / c.a;
-  const at = (v: number, size: number) => Math.min(1 - size, Math.max(0, v - size / 2));
-  return { x: at(c.x, w), y: at(c.y, h), w, h };
+  // The art goes on past the edges of the canvas, so a crop may be larger than the canvas or hang over its side.
+  return { x: c.x - w / 2, y: c.y - h / 2, w, h };
 }
 /** A wide screen cannot be cut from a tall canvas, so it gets a composition of its own. */
 export const composedApart = (aspect: number, canvas: number) => aspect >= 1 && canvas < 1;
@@ -75,7 +75,7 @@ export function decodeDoc(s: string): { doc: Doc; phase?: number } | null {
     const f = (v: unknown[]): Framing => ({
       x: num(v?.[0], -4, 4, 0), y: num(v?.[1], -4, 4, 0), zoom: num(v?.[2], 0.35, 4, 1), turn: num(v?.[3], -7, 7, 0), quiet: num(v?.[4], 0, 1, 0),
     });
-    const cut = (v: unknown[]): Crop | undefined => (Array.isArray(v) ? { x: num(v[0], 0, 1, 0.5), y: num(v[1], 0, 1, 0.5), s: num(v[2], 0.2, 1, 1), a: num(v[3], 0.2, 5, 1.6) } : undefined);
+    const cut = (v: unknown[]): Crop | undefined => (Array.isArray(v) ? { x: num(v[0], 0, 1, 0.5), y: num(v[1], 0, 1, 0.5), s: num(v[2], 0.2, 2.4, 1), a: num(v[3], 0.2, 5, 1.6) } : undefined);
     const crop: Doc['crop'] = {};
     const tall = cut(b[10]?.[0]), wide = cut(b[10]?.[1]);
     if (tall) crop.tall = tall;

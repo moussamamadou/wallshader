@@ -8,12 +8,12 @@ const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 export const bloom: ArtDef = {
   id: 'bloom', name: 'Bloom', line: 'One flower, grown at the golden angle', loop: 16,
   params: [
-    { id: 'petals', label: 'Petals', min: 24, max: 120, value: 78, step: 1 },
-    { id: 'open', label: 'Open', min: 0.5, max: 1.6, value: 1, ends: ['Bud', 'Full'] },
+    { id: 'petals', label: 'Petal count', min: 24, max: 120, value: 78, step: 1 },
+    { id: 'open', label: 'Openness', min: 0.5, max: 1.6, value: 1, ends: ['Bud', 'Full'] },
     { id: 'width', label: 'Petal width', min: 0.35, max: 1.5, value: 0.92 },
-    { id: 'point', label: 'Tip', min: 0, max: 1, value: 0.4, ends: ['Round', 'Pointed'] },
-    { id: 'cup', label: 'Cup', min: 0, max: 1.4, value: 0.85 },
-    { id: 'vein', label: 'Veins', min: 0, max: 1, value: 0.4 },
+    { id: 'point', label: 'Tip shape', min: 0, max: 1, value: 0.4, ends: ['Round', 'Pointed'] },
+    { id: 'cup', label: 'Curvature', min: 0, max: 1.4, value: 0.85 },
+    { id: 'vein', label: 'Vein detail', min: 0, max: 1, value: 0.4 },
     { id: 'light', label: 'Light angle', min: -3.14, max: 3.14, value: 2.2 },
   ],
   grab: ['light', 'open'],

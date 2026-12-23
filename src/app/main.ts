@@ -6,6 +6,7 @@ import type { ArtDef, Look, Palette } from '../engine/types';
 import { clockOf, DEVICES, overlayHTML, shapeOfDevice, zoneOf, type Device, type Overlay } from './devices';
 import { Dial, type Scale } from './dial';
 import type { Container, Progress, StillType } from './exporter';
+import { groupsOf } from './groups';
 import { PORTRAIT, tryMove } from './moves';
 import { Sound } from './sound';
 import { Stage, toneOf, wrap, type Layout } from './stage';
@@ -156,34 +157,43 @@ async function boot() {
   /* ---------- What each screen is cut from ---------- */
 
   const cropFor = (d: Device): Crop => store.current.crop[shapeOfDevice(d)] ?? { x: 0.5, y: 0.5, s: 1, a: canvas() };
-  /** Keep a crop on the part of the canvas that can be seen while it is placed. */
+  /** Keep a crop somewhere worth being. */
   function settleCrop(c: Crop, d: Device): Crop {
     const asp = aspectOf(d), most = Math.min(1, canvas() / asp);
-    const tall = shapeOfDevice(d) === 'tall' && !small();
-    const top = tall ? 76 / innerHeight : 0, foot = tall ? 1 - (hump() + 14) / innerHeight : 1;
     c.a = canvas();
-    c.s = clamp(c.s, 0.3, Math.min(1, (foot - top) / most));
+    // A phone may step back past the canvas to take in the whole subject. A desktop stays within the picture it was made from.
+    if (shapeOfDevice(d) === 'tall') { c.s = clamp(c.s, 0.3, 2.4); c.x = clamp(c.x, -0.1, 1.1); c.y = clamp(c.y, -0.1, 1.1); return c; }
+    c.s = clamp(c.s, 0.3, 1);
     const h = c.s * most, w = (h * asp) / c.a;
     c.x = clamp(c.x, w / 2, 1 - w / 2);
-    c.y = clamp(c.y, top + h / 2, foot - h / 2);
+    c.y = clamp(c.y, h / 2, 1 - h / 2);
     return c;
   }
   const cropRect = (d: Device): Rect => {
-    const b = cutOf(cropFor(d), aspectOf(d)), W = innerWidth, H = innerHeight;
+    const W = innerWidth, H = innerHeight;
+    if (canvas() >= 1) {
+      // The phone stands still over the dial, as large as fits, and the picture moves behind it.
+      const y = 76, h = H - y - hump() - 14, w = h * aspectOf(d);
+      return { x: Math.max((W - w) / 2, small() ? 0 : 346), y, w, h, r: d.corner * w };
+    }
+    const b = cutOf(cropFor(d), aspectOf(d));
     return { x: b.x * W, y: b.y * H, w: b.w * W, h: b.h * H, r: d.corner * b.w * W };
   };
   /** First time a phone is laid over a wide canvas, start at the place chosen for this piece, moved only as far as the clock needs. */
   async function firstCrop(d: Device) {
     const doc = store.current, shape = shapeOfDevice(d);
     if (doc.crop[shape] || shape === 'wide' || canvas() < 1) return;
-    const z = zoneOf(d, 'lock'), home = PORTRAIT[doc.art] ?? 0.5;
-    let best = { score: -Infinity, c: settleCrop({ x: home, y: 0.5, s: 1, a: canvas() }, d) };
+    const z = zoneOf(d), [x, y, h] = PORTRAIT[doc.art] ?? [0.5, 0.5, 1];
+    let best = { score: -Infinity, c: settleCrop({ x, y, s: h, a: canvas() }, d) };
+    const began = performance.now();
     for (const by of [0, 0.03, -0.03, 0.06, -0.06, 0.1, -0.1]) {
-      const c = settleCrop({ x: home + by, y: 0.5, s: 1, a: canvas() }, d);
+      const c = settleCrop({ x: x + by, y, s: h, a: canvas() }, d);
       const px = await engine.sample({ ...lookOf(doc, canvas()), quiet: 0, cut: cutOf(c, aspectOf(d)) }, stage.phase, d.w, d.h, z);
       const rest = stats(px, 0, 1, 0.34, 0.92);
       const score = Math.min(reading(px, clockOf(d, 'lock')).best, 4.5) + (Math.sqrt(rest.hi) - Math.sqrt(rest.lo)) * 2 - Math.abs(by) * 14;
       if (score > best.score) best = { score, c };
+      // A slow graphics chip gets the chosen place rather than a wait.
+      if (performance.now() - began > 300) break;
     }
     if (store.current !== doc) return;
     store.commit();
@@ -193,6 +203,11 @@ async function boot() {
   /** The part of the canvas shown in the main rectangle: its centre and height. Everything when nothing is framed. */
   const part = { x: 0.5, y: 0.5, h: 1 };
   const partFor = () => {
+    if (onCanvas() && canvas() >= 1) {
+      // Fit the picture to the phone, and let the rest of it fill the window behind.
+      const b = cutOf(cropFor(app.device), aspectOf(app.device)), p = cropRect(app.device), k = b.h / p.h;
+      return { x: b.x + b.w / 2 + ((innerWidth / 2 - p.x - p.w / 2) * k) / canvas(), y: b.y + b.h / 2 + (innerHeight / 2 - p.y - p.h / 2) * k, h: k * innerHeight };
+    }
     if (!framing() || onCanvas() || composedApart(aspectOf(app.device), canvas())) return { x: 0.5, y: 0.5, h: 1 };
     const b = cutOf(cropFor(app.device), aspectOf(app.device));
     return { x: b.x + b.w / 2, y: b.y + b.h / 2, h: b.h };
@@ -205,8 +220,9 @@ async function boot() {
     if (framing() && composedApart(aspectOf(app.device), A)) return { look: lookOf(doc, asp), zone: stage.zones.wide };
     const look = { ...lookOf(doc, A), quiet: quietOf(doc) };
     if (onCanvas()) {
-      const b = cutOf(cropFor(app.device), aspectOf(app.device)), z = stage.zones.tall;
-      return { look, zone: [b.y + z[0] * b.h, z[1] * b.h, 0] };
+      const p = cropRect(app.device), z = stage.zones.tall, H = innerHeight;
+      if (canvas() >= 1) look.cut = { x: part.x - part.h / 2, y: part.y - part.h / 2, w: part.h, h: part.h };
+      return { look, zone: [(p.y + z[0] * p.h) / H, (z[1] * p.h) / H, 0] };
     }
     const w = (part.h * asp) / A;
     if (part.h < 0.9999 || Math.abs(w - 1) > 1e-3) look.cut = { x: part.x - w / 2, y: part.y - part.h / 2, w, h: part.h };
@@ -295,11 +311,11 @@ async function boot() {
     if (pairOn()) {
       list[0].innerHTML = overlayHTML(desk, 'home');
       list[1].innerHTML = overlayHTML(pairPhone(), app.view);
-      stage.zones.wide = zoneOf(desk, 'home'); stage.zones.tall = zoneOf(pairPhone(), app.view);
+      stage.zones.wide = zoneOf(desk); stage.zones.tall = zoneOf(pairPhone());
     } else {
       list[0].innerHTML = framing() ? overlayHTML(d, see(d, app.view)) : '';
       list[1].innerHTML = '';
-      stage.zones[shapeOfDevice(d)] = zoneOf(d, see(d, app.view));
+      stage.zones[shapeOfDevice(d)] = zoneOf(d);
     }
   }
 
@@ -326,16 +342,19 @@ async function boot() {
     const i = (y * 64 + x) * 4;
     return 0.2126 * toLinear(px[i] / 255) + 0.7152 * toLinear(px[i + 1] / 255) + 0.0722 * toLinear(px[i + 2] / 255);
   };
-  const stats = (px: Uint8Array, x0: number, x1: number, y0: number, y1: number) => {
+  const stats = (px: Uint8Array, x0: number, x1: number, y0: number, y1: number, tail = 0.1) => {
     const v: number[] = [];
     for (let y = Math.floor(y0 * 64); y < Math.min(64, y1 * 64); y++) for (let x = Math.floor(x0 * 64); x < Math.min(64, x1 * 64); x++) v.push(lumaAt(px, x, Math.max(0, y)));
     v.sort((a, b) => a - b);
-    return { lo: v[Math.floor(v.length * 0.1)], hi: v[Math.floor(v.length * 0.9)], mid: v[v.length >> 1] };
+    return { lo: v[Math.floor(v.length * tail)], hi: v[Math.floor(v.length * (1 - tail))], mid: v[v.length >> 1] };
   };
-  const reading = (px: Uint8Array, z: readonly number[]) => {
-    const s = stats(px, 0.18, 0.82, Math.max(0, z[0] - z[1]), Math.min(1, z[0] + z[1]));
+  const reading = (px: Uint8Array, z: readonly (number | undefined)[]) => {
+    // One figure lost against a bright fold is enough to spoil a clock, so nearly the brightest and darkest parts count.
+    const [y = 0, half = 0, left = 0.12, right = 0.88] = z;
+    const s = stats(px, left, right, Math.max(0, y - half), Math.min(1, y + half), 0.05);
     const white = contrast(1, s.hi), black = contrast(0, s.lo);
-    return { white, black, best: Math.max(white, black), ink: white * 1.25 >= black ? 'White' : 'Black' };
+    const ink = white * 1.25 >= black ? 'White' : 'Black';
+    return { ink, best: ink === 'White' ? white : black };
   };
   async function judge(early = false) {
     if (stage.hold || (stage.turning && !early)) return judgeSoon();
@@ -370,21 +389,26 @@ async function boot() {
       const r = reading(px, clockOf(d, d.views.some((v) => v.id === app.view) && !(pairOn() && !i) ? app.view : 'home'));
       list[i].classList.toggle('inked', r.ink === 'Black');
       if (d === app.device && app.mode === 'frame' && $('#reading')) {
-        const what = shapeOfDevice(d) === 'tall' ? 'clock' : d.kind === 'wide' ? 'taskbar' : 'menu bar';
+        const tall = shapeOfDevice(d) === 'tall', what = tall ? 'clock' : d.kind === 'wide' ? 'taskbar' : 'menu bar';
         const calm = doc.framing[shapeOfDevice(d)].quiet > 0;
-        $('#reading').textContent = r.best >= 4.5 ? `The ${what} reads clearly here.` : r.best >= 3 ? `The ${what} is readable, only just.` : `The ${what} is hard to read here.`;
-        $('#calm').textContent = calm ? 'Undo the calming' : `Calm the picture behind it`;
-        $('#calm').hidden = r.best >= 4.5 && !calm;
+        // Speak only when there is something to do: under 3 to 1, the least for lettering this large. The Home Screen has no large clock to judge.
+        const mute = (tall && app.view === 'home') || (r.best >= 3 && !calm);
+        $('#reading').textContent = mute ? '' : calm ? `Darkened behind the ${what}.` : `Low contrast behind the ${what}.`;
+        $('#calm').textContent = calm ? 'Undo' : `Darken behind ${what}`;
+        $('#calm').hidden = mute;
       }
     }
   }
 
   /* ---------- What the ring measures ---------- */
 
+  /** The cue under the pointer is for someone who has never turned the ring, and goes for good once they have. */
+  let newcomer = true;
+  try { newcomer = !localStorage.getItem('wallshader.turned'); } catch { /* storage unavailable */ }
   const pieces: Scale = {
     id: 'pieces', name: 'Collection', pitch: 0, min: 0, max: ARTS.length - 1, loop: true, major: 1, minor: 0.1,
     label: (v) => ARTS[wrap(Math.round(v))].name, value: () => stage.x, text: () => ARTS[wrap(Math.round(stage.target))].name,
-    rest: () => (app.turned ? '' : 'Turn to browse'),
+    rest: () => (app.turned || !newcomer ? '' : matchMedia('(pointer: coarse)').matches ? 'Swipe to browse' : 'Drag to browse'),
     begin: () => { stage.dragging = true; },
     input: (v) => { stage.x = v; stage.poke(); },
     end: (vel) => { stage.dragging = false; stage.target = Math.round(stage.x + clamp(vel * 0.16, -1, 1)); stage.settle(); },
@@ -406,7 +430,7 @@ async function boot() {
   let scrubT = 0;
   const afterScrub = () => { judgeSoon(); clearTimeout(scrubT); scrubT = window.setTimeout(() => { if (app.mode === 'create') drawThumbs(); sync(); }, 180); };
   const common = [
-    { id: 'motion', label: 'Movement', min: 0, max: 1.8, value: 1, ends: undefined }, { id: 'grain', label: 'Grain', min: 0, max: 1, value: 0.16, ends: undefined },
+    { id: 'motion', label: 'Movement range', min: 0, max: 1.8, value: 1, ends: undefined }, { id: 'grain', label: 'Grain', min: 0, max: 1, value: 0.16, ends: undefined },
   ];
   const paramOf = (id: string) => [...store.def.params, ...common].find((p) => p.id === id)!;
   const readParam = (id: string) => (id === 'motion' ? store.current.motion : id === 'grain' ? store.current.grain : store.current.params[id]);
@@ -420,6 +444,7 @@ async function boot() {
     const p = paramOf(id) as ArtDef['params'][number];
     if (/light|angle/.test(id)) return `${Math.round((v * 180) / Math.PI)}°`;
     if (p.step) return String(Math.round(v));
+    if (id === 'open') return `${Math.round(((v - p.min) / (p.max - p.min)) * 100)}%`;
     return String(Math.round(((v - p.min) / (p.max - p.min)) * 100));
   };
   const onTime = () => app.mode !== 'explore' || (!stage.playing && !app.browsing);
@@ -537,17 +562,16 @@ async function boot() {
           <section class="g-shape"><h4>Shape</h4><div class="moves">${[0, 1, 2].map((i) => `<button type="button" data-move="${i}"><span class="pic"></span><b></b></button>`).join('')}</div></section>
           <section class="g-colour"><h4>Colour</h4><div class="hues">${def.presets.map((p, i) => `<button type="button" data-hue="${i}"><span class="bar">${p.palette.map((c) => `<i style="background:${c}"></i>`).join('')}</span>${esc(p.name)}</button>`).join('')}</div></section>
           <section class="g-fine"><button type="button" class="reveal" data-do="fine" aria-expanded="${app.group === 'fine'}">Fine-tune</button><div class="fine">
-            <h4>Material <button type="button" data-do="reset">Reset</button></h4>${def.params.map((p) => row(p.id)).join('')}
-            <h4>Finish</h4>${common.map((p) => row(p.id)).join('')}
+            ${groupsOf(def).map(([name, ids], i) => `<h4>${name}${i ? '' : ' <button type="button" data-do="reset">Reset</button>'}</h4>${ids.map(row).join('')}`).join('')}
             <h4>Each colour <button type="button" data-do="hue">Shift all</button></h4>
             <div class="stops">${d.palette.map((c, i) => `<label style="background:${c}"><input type="color" value="${c}" data-stop="${i}" aria-label="${['Shadow', 'Deep', 'Middle', 'Light', 'Highlight'][i]} colour" /></label>`).join('')}</div>
-            <h4>Variation</h4><div class="pairline"><button type="button" class="act" data-seed="-1" aria-label="Previous variation">Back</button><button type="button" class="act" data-seed="0" data-seedno aria-label="Random variation"></button><button type="button" class="act" data-seed="1" aria-label="Next variation">Next</button></div>
+            <div class="vary"><button type="button" class="tool" data-seed="-1" aria-label="Previous variation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><output data-seedno aria-live="polite"></output><button type="button" class="tool" data-seed="1" aria-label="Next variation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
           </div></section>
         </div>`;
       drawThumbs();
     } else if (app.mode === 'export') buildExport();
     else {
-      sheet.innerHTML = `${headOf('Kept', '')}<div class="scroll">${store.favourites.length ? `<div class="moves">${store.favourites.map((f, i) => `<button type="button" data-kept="${i}"><span class="pic"></span><b>${esc(f.name)}</b></button>`).join('')}</div>` : '<p>Nothing kept yet. When a frame feels right, choose “Keep this frame” in the menu and it will wait for you here.</p>'}</div>`;
+      sheet.innerHTML = `${headOf('Favourites', '')}<div class="scroll">${store.favourites.length ? `<div class="moves">${store.favourites.map((f, i) => `<button type="button" data-kept="${i}"><span class="pic"></span><b>${esc(f.name)}</b></button>`).join('')}</div>` : '<p>Nothing kept yet. When a frame feels right, choose “Add to favourites” in the menu and it will wait for you here, with its colours, shape and crop.</p>'}</div>`;
       sheet.querySelectorAll<HTMLElement>('.pic').forEach((el, i) => { const d = decodeDoc(store.favourites[i].code); if (d) thumb(smallLook(adopt(d.doc)), d.phase ?? 0.12, el); });
     }
     const scroll = $('.scroll', sheet);
@@ -566,8 +590,9 @@ async function boot() {
   function frameBar() {
     const d = app.device, tall = shapeOfDevice(d) === 'tall';
     $('#framebar').innerHTML = `<div class="segs">${seg('Aim', [['tall', 'Phone'], ['wide', 'Desktop']], tall ? 'tall' : 'wide')}${tall ? seg('View', [['lock', small() ? 'Lock' : 'Lock Screen'], ['home', small() ? 'Home' : 'Home Screen']], app.view) : ''}</div>
-      <p class="how">${tall && !small() ? 'Drag to choose your crop. Scroll to resize it.' : small() ? 'Drag to move the picture. Pinch to resize it.' : 'Scroll to come closer, then drag to place it.'}</p>
-      <p class="read"><span id="reading"></span> <button type="button" id="calm" data-do="calm" hidden></button></p>`;
+      <p class="how">${small() ? 'Drag to move the picture. Pinch to resize it.' : tall ? 'Drag to move the picture. Scroll to resize it.' : 'Scroll to come closer, then drag to place it.'}</p>
+      <p class="read"><span id="reading"></span> <button type="button" id="calm" data-do="calm" hidden></button></p>
+      <button type="button" id="peek" data-do="peek">Hide controls</button>`;
     judgeSoon(0);
   }
   const dims = () => { const c = app.device; return `<div class="dims"><input type="number" inputmode="numeric" min="64" max="16384" value="${c.w}" data-dim="w" aria-label="Width in pixels" /><span>×</span><input type="number" inputmode="numeric" min="64" max="16384" value="${c.h}" data-dim="h" aria-label="Height in pixels" /></div>`; };
@@ -577,8 +602,8 @@ async function boot() {
     const undo = sheet.querySelector<HTMLButtonElement>('[data-do=undo]'), redo = sheet.querySelector<HTMLButtonElement>('[data-do=redo]');
     if (undo) undo.disabled = !store.canUndo && !pending;
     if (redo) redo.disabled = !store.canRedo;
-    $('#t-keep').textContent = store.isFavourite(heldPhase()) ? 'Remove from kept' : stage.playing ? 'Keep this one' : 'Keep this frame';
-    $('#t-kept').textContent = `Kept${store.favourites.length ? `, ${store.favourites.length}` : ''}`;
+    $('#t-keep').textContent = store.isFavourite(heldPhase()) ? 'Remove from favourites' : 'Add to favourites';
+    $('#t-kept').textContent = `Favourites${store.favourites.length ? `, ${store.favourites.length}` : ''}`;
     if (app.mode === 'create') $('#work').textContent = `${store.def.name} · ${paletteName(d)}`;
     sheet.querySelectorAll<HTMLElement>('[data-hue]').forEach((b, i) => b.setAttribute('aria-pressed', String(samePalette(store.def.presets[i].palette, d.palette))));
     sheet.querySelectorAll<HTMLElement>('[data-param]').forEach((r) => {
@@ -590,7 +615,7 @@ async function boot() {
       r.style.setProperty('--v', String((v - p.min) / (p.max - p.min)));
     });
     sheet.querySelectorAll<HTMLElement>('[data-stop]').forEach((el) => { const h = c.palette[+el.dataset.stop!]; (el as HTMLInputElement).value = h; el.parentElement!.style.background = h; });
-    const no = sheet.querySelector('[data-seedno]'); if (no) no.textContent = `No. ${c.seed}`;
+    const no = sheet.querySelector('[data-seedno]'); if (no) no.textContent = `Variation ${c.seed}`;
   }
   const heldPhase = () => (stage.playing ? undefined : wrap(stage.phase, 1));
 
@@ -619,13 +644,14 @@ async function boot() {
     else if (d.hue) { const n = copyDoc(aim()); n.palette = [...store.def.presets[+d.hue].palette]; sound.tick(); blend(n); drawThumbs(); sync(); }
     else if (d.group) { app.group = d.group as Group; panel.classList.remove('folded'); build(); }
     else if (d.kept) { const k = decodeDoc(store.favourites[+d.kept].code); if (k) open(adopt(k.doc), k.phase); }
-    else if (d.seed) { land(); store.current.seed = d.seed === '0' ? 1 + Math.floor(Math.random() * 998) : clamp(store.current.seed + +d.seed, 1, 999); store.touch(); store.commit(); sound.detent(); landed(); }
+    else if (d.seed) { land(); store.current.seed = clamp(store.current.seed + +d.seed, 1, 999); store.touch(); store.commit(); sound.detent(); landed(); }
     else if (d.aim) { aimAt(d.aim === 'tall' ? (own.kind === 'tablet' ? own : pairPhone()) : shapeOfDevice(own) === 'wide' ? own : device('desktop')); }
     else if (d.view) { app.view = d.view as Overlay; screens(); build(); judgeSoon(0); }
     else if (d.do === 'undo') tools.undo();
     else if (d.do === 'redo') tools.redo();
     else if (d.do === 'fold') { const f = panel.classList.toggle('folded'); b.setAttribute('aria-expanded', String(!f)); }
     else if (d.do === 'close') leave();
+    else if (d.do === 'peek') zen(true);
     else if (d.do === 'fine') { app.group = app.group === 'fine' ? 'shape' : 'fine'; build(); if (app.group === 'fine') {
       // Scroll the panel alone. scrollIntoView would also push the whole studio up.
       const box = $('.scroll', sheet), by = $('.g-fine', sheet).getBoundingClientRect().top - box.getBoundingClientRect().top;
@@ -633,7 +659,7 @@ async function boot() {
     } }
     else if (d.do === 'reset') { const n = copyDoc(aim()), p = docFrom(store.def); n.params = p.params; n.motion = p.motion; n.grain = p.grain; blend(n); }
     else if (d.do === 'hue') { const n = copyDoc(aim()); n.palette = shiftPalette(n.palette, 0.62); blend(n); }
-    else if (d.do === 'calm') { const f = store.current.framing[shapeOfDevice(app.device)]; f.quiet = f.quiet > 0 ? 0 : 0.7; store.touch(); store.commit(); judgeSoon(0); }
+    else if (d.do === 'calm') { const f = store.current.framing[shapeOfDevice(app.device)]; f.quiet = f.quiet > 0 ? 0 : 0.9; store.touch(); store.commit(); judgeSoon(0); }
     else if (d.for) {
       if (job) return;
       if (d.for !== 'both') { const p = d.for === 'phone'; if (app.pair || isPhone(app.device) !== p) void aimAt(p ? pairPhone() : own.kind === 'wide' || own.kind === 'desktop' ? own : device('desktop')); return; }
@@ -867,7 +893,8 @@ async function boot() {
         gsap.killTweensOf(panel);
         gsap.fromTo(panel, small() ? { y: 60, autoAlpha: 0 } : { x: 90, autoAlpha: 0 }, { x: 0, y: 0, autoAlpha: 1, duration: 0.6, ease: 'expo.out' });
       }
-      judgeSoon(stage.reduced ? 0 : 900);
+      // Judged before the clock fades in, so it never appears in the last picture's colour and then changes.
+      judgeSoon(0);
     });
     sound.detent();
   }
@@ -899,7 +926,7 @@ async function boot() {
     const i = indexOf(store.current.art), two = (n: number) => String(n).padStart(2, '0');
     const held = !stage.playing;
     $('#line').innerHTML = held && !app.browsing
-      ? `Turn to rewind<button type="button" class="back">Browse artworks</button>`
+      ? `Turn to find a frame<button type="button" class="back">Browse artworks</button>`
       : `${two(i + 1)} / ${ARTS.length} · Generative wallpaper${held ? `<button type="button" class="back">${stampText()}</button>` : ''}`;
     // On a wide screen the same way out stands beside the timeline in every mode.
     $('#browse').hidden = !held;
@@ -927,7 +954,7 @@ async function boot() {
     }
     sync();
   }
-  stage.onSettle = (i) => { land(); app.turned = true; store.browse(ARTS[i].id); stage.relax(); paintRoom(); title(); if (app.mode !== 'explore') build(); chooseScale(); void judge(true).then(() => judgeSoon(700)); };
+  stage.onSettle = (i) => { land(); app.turned = true; try { localStorage.setItem('wallshader.turned', '1'); } catch { /* storage unavailable */ } store.browse(ARTS[i].id); stage.relax(); paintRoom(); title(); if (app.mode !== 'explore') build(); chooseScale(); void judge(true).then(() => judgeSoon(700)); };
 
   /* ---------- Shutter ---------- */
 
@@ -971,6 +998,8 @@ async function boot() {
 
   /* ---------- Hands on the picture ---------- */
 
+  /** Where a finger came down while the controls were hidden. Lifting it in place brings them back. */
+  let unveil: { x: number; y: number } | null = null;
   const touches = new Map<string | number, { x: number; y: number }>();
   let gesture: null | { mode: 'turn' | 'scrub' | 'place' | 'crop'; rect: Rect; shape: Shape; x0: number; a0: number; sx: number; x: number; y: number; moved: number; t: number; vel: number; dist: number; ang: number; device: Device } = null;
   let lastTap = 0;
@@ -980,7 +1009,7 @@ async function boot() {
       const inB = x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h;
       return { rect: inB ? b : stage.pair.a, shape: inB ? 'tall' : 'wide', device: inB ? pairPhone() : device('desktop') };
     }
-    return { rect: stage.layout, shape: shapeOf(canvas()), device: app.device };
+    return { rect: onCanvas() && canvas() >= 1 ? cropRect(app.device) : stage.layout, shape: shapeOf(canvas()), device: app.device };
   };
   /** A screen cut from a wide canvas is placed by moving the cut; anything else by moving the picture. */
   const cuts = (d: Device) => framing() && canvas() >= 1 && !composedApart(aspectOf(d), canvas());
@@ -1005,7 +1034,7 @@ async function boot() {
   const pinch = () => { const [a, b] = [...touches.values()]; return { dist: Math.hypot(a.x - b.x, a.y - b.y), ang: Math.atan2(b.y - a.y, b.x - a.x), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
   art.addEventListener('contextmenu', (e) => e.preventDefault());
   art.addEventListener('pointerdown', (e) => {
-    if (app.zen) { zen(false); return; }
+    if (app.zen) { gesture = null; unveil = { x: e.clientX, y: e.clientY }; return; }
     if (job) return;
     art.setPointerCapture(e.pointerId);
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -1034,7 +1063,7 @@ async function boot() {
     const unit = 2 / Math.min(g.rect.w, g.rect.h);
     if (touches.size >= 2) {
       const p = pinch();
-      if (g.mode === 'crop') { nudge(g.device, 0, 0, onCanvas() ? p.dist / g.dist : g.dist / p.dist); Object.assign(g, p); return; }
+      if (g.mode === 'crop') { nudge(g.device, 0, 0, g.dist / p.dist); Object.assign(g, p); return; }
       f.zoom = clamp(f.zoom * (p.dist / g.dist), 0.4, 3.2);
       f.turn -= Math.atan2(Math.sin(p.ang - g.ang), Math.cos(p.ang - g.ang));
       f.x = clamp(f.x + (p.x - g.x) * unit, -3, 3); f.y = clamp(f.y - (p.y - g.y) * unit, -3, 3);
@@ -1060,14 +1089,14 @@ async function boot() {
       // The picture follows the finger as the ring would: back to the left edge of time, on to the right.
       stage.phase -= dx / (stage.layout.R * time.pitch) / store.def.loop;
       stage.poke();
-    } else if (onCanvas()) nudge(g.device, dx / innerWidth, dy / innerHeight);
-    else {
+    } else {
       const b = cutOf(cropFor(g.device), aspectOf(g.device));
       nudge(g.device, (-dx / g.rect.w) * b.w, (-dy / g.rect.h) * b.h);
     }
     g.x = e.clientX; g.y = e.clientY;
   });
   const lift = (e: PointerEvent) => {
+    if (app.zen) { if (unveil && e.type === 'pointerup' && Math.hypot(e.clientX - unveil.x, e.clientY - unveil.y) < 10) zen(false); unveil = null; return; }
     if (!touches.delete(e.pointerId)) return;
     const g = gesture;
     if (!g) return;
@@ -1084,8 +1113,9 @@ async function boot() {
       stage.target = from + (far || flick ? Math.sign(far ? d : g.vel) * Math.max(1, Math.round(Math.abs(d))) : 0);
       stage.settle();
     } else if (g.moved < 6) {
-      // Double tap stops or starts time, wherever you are.
-      if (e.timeStamp - lastTap < 320) { shutter(); lastTap = 0; } else lastTap = e.timeStamp;
+      // While a wallpaper is being judged or changed, a tap clears everything else away. Elsewhere a double tap stops or starts time.
+      if (app.mode === 'frame' || app.mode === 'create') zen(true);
+      else if (e.timeStamp - lastTap < 320) { shutter(); lastTap = 0; } else lastTap = e.timeStamp;
     } else if (g.mode === 'scrub') { body.classList.remove('scrubbing'); afterScrub(); }
     else { store.commit(); judgeSoon(0); if (app.mode === 'create') drawThumbs(); }
   };
@@ -1106,7 +1136,7 @@ async function boot() {
       return;
     }
     const k = Math.exp(-e.deltaY * 0.0016);
-    if (cuts(at.device)) nudge(at.device, 0, 0, onCanvas() ? k : 1 / k);
+    if (cuts(at.device)) nudge(at.device, 0, 0, 1 / k);
     if (at.shape === 'wide') apart(true);
     if (!cuts(at.device)) { const f = framingOf(at); f.zoom = clamp(f.zoom * k, 0.4, 3.2); store.touch(); }
     settleWheel();
@@ -1144,7 +1174,7 @@ async function boot() {
       }
       blend(pick);
     },
-    keep: () => { land(); const added = store.toggleFavourite(heldPhase()); sound.detent(); say(added ? 'Kept. Find it in the menu.' : 'Removed from kept'); if (app.mode === 'kept') build(); },
+    keep: () => { land(); const added = store.toggleFavourite(heldPhase()); sound.detent(); say(added ? (stage.playing ? 'Added to favourites, with its colours and shape.' : 'Added to favourites, with this exact frame.') : 'Removed from favourites'); if (app.mode === 'kept') build(); },
     link: async () => {
       if ((window as any).claude?.use) { say('This preview cannot carry a link. Keep the piece from the menu instead.'); return; }
       const url = `${location.origin}${location.pathname}#w=${encodeDoc(store.current, stage.playing ? undefined : wrap(stage.phase, 1))}`;
@@ -1160,10 +1190,19 @@ async function boot() {
   addEventListener('pointerdown', (e) => { if (!menu.hidden && !(e.target as HTMLElement).closest('#menu, #more')) showMenu(false); }, true);
   for (const id of ['kept', 'keep', 'shuffle', 'link', 'sound', 'hide'] as const) $(`#t-${id}`).addEventListener('click', () => { showMenu(false); void tools[id](); });
 
+  let veiled: HTMLElement | null = null, shown1 = false;
+  $('#show').addEventListener('click', () => zen(false));
   function zen(on: boolean) {
+    if (app.zen === on) return;
+    const held = document.activeElement as HTMLElement | null, keys = held?.matches(':focus-visible');
     app.zen = on;
-    if (on && app.mode !== 'explore') go('explore');
+    if (on) { tryOn(null); veiled = held; }
     body.classList.toggle('zen', on);
+    $('#show').hidden = !on;
+    // Keyboard and screen reader users get a button in place of the ones that went.
+    if (on && keys) $('#show').focus({ preventScroll: true });
+    if (!on && document.activeElement === document.body) veiled?.focus?.({ preventScroll: true });
+    if (on && !shown1) { shown1 = true; say(matchMedia('(pointer: coarse)').matches ? 'Tap to bring the controls back.' : 'Click or press Escape to bring the controls back.'); }
     lower();
     if (!on) wake();
   }
@@ -1187,7 +1226,7 @@ async function boot() {
     const arrow = ({ arrowright: [1, 0], arrowleft: [-1, 0], arrowup: [0, -1], arrowdown: [0, 1] } as Record<string, [number, number]>)[k];
     if (arrow && e.shiftKey && framing() && !pairOn() && cuts(app.device)) {
       e.preventDefault();
-      const way = onCanvas() ? 0.01 : -0.01;
+      const way = -0.01;
       nudge(app.device, arrow[0] * way, arrow[1] * way); settleWheel(); return;
     }
     if (arrow?.[0]) { e.preventDefault(); dial.scale.step(arrow[0]); dial.aria(); wake(); return; }

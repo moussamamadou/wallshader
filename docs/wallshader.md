@@ -28,8 +28,16 @@ chosen at the top, the exact files listed under the button, and every other size
 The ring keeps its place in every mode, so the hand never follows Play, and Browse artworks stands beside it
 whenever a moment is held. Pointing at an edit shows it on the whole picture before it is chosen. The first phone
 crop starts at a place picked by eye for each piece (`PORTRAIT` in `src/app/moves.ts`) and shifts only as far as
-the clock needs. Closing any of them returns to exactly the moment and
+the clock needs. A phone crop may be wider than the canvas, because the art continues past it. Closing any of them returns to exactly the moment and
 composition it was opened from.
+
+In Preview a tap on the artwork, H or the Hide controls button clears the interface and leaves the phone, its clock and
+the picture exactly where they were. A drag or pinch never counts as a tap. Darken behind clock changes the saved phone
+file and leaves the desktop alone; the offer appears only when the clock's own colour has less than 3 to 1 contrast.
+
+Ribbon opens the collection and Bloom comes second. Over one loop, eight evenly spaced moments of Bloom differ by 13 to
+20 levels (root mean square, out of 255) and Ribbon's by 53 to 63, so freezing Ribbon gives visibly different frames. That is a measurement of
+change, not of preference: nobody outside the project has yet compared the two.
 
 ## Three directions
 

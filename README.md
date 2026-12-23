@@ -17,8 +17,9 @@ npm run build    # static site in dist/
 ## Keys
 
 Space holds or plays. Left and right turn the dial: the collection while playing, time once held.
-C opens Customise, P opens Preview, S opens Save, Escape closes. R surprise me. K keep this frame.
-L copies a link. M sound. H hides everything. Ctrl or Cmd Z undoes, with Shift to redo. While Preview
+C opens Customise, P opens Preview, S opens Save, Escape closes. R random variation. K adds to or removes
+from favourites. L copies a link. M sound. H hides the controls and brings them back; in Preview and Customise a tap
+on the artwork does the same, and the clock stays. Ctrl or Cmd Z undoes, with Shift to redo. While Preview
 is open, Shift with the arrow keys nudges a crop cut from a wide canvas.
 
 ## Adding a piece

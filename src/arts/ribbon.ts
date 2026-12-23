@@ -1,4 +1,4 @@
-import { Loop, abs, clamp, cos, dot, exp, float, length, max, mix, normalize, pow, sin, smoothstep, sqrt, vec2, vec3, type N } from '../engine/tsl';
+import { Loop, abs, clamp, cos, dot, exp, float, length, mix, normalize, pow, sin, smoothstep, sqrt, vec2, vec3, type N } from '../engine/tsl';
 import { hash11, noise, rot2, travel } from '../engine/lib';
 import type { ArtDef } from '../engine/types';
 
@@ -18,7 +18,8 @@ export const ribbon: ArtDef = {
     { id: 'light', label: 'Light angle', min: -3.14, max: 3.14, value: 2.3 },
   ],
   grab: ['light', 'twist'],
-  poses: { phone: { x: 0, y: 0, zoom: 1 }, desktop: { x: 0.35, y: 0, zoom: 0.95, turn: -0.95 }, ultrawide: { x: 0, y: 0, zoom: 0.95, turn: -1.25 } },
+  // The phone pose is the same picture as the phone cut from the desktop: dark behind the clock, one crossing in the open below it.
+  poses: { phone: { x: 0.14, y: 0.09, zoom: 1.376, turn: -0.95 }, desktop: { x: 0.35, y: 0, zoom: 0.95, turn: -0.95 }, ultrawide: { x: 0, y: 0, zoom: 0.95, turn: -1.25 } },
   presets: [
     { name: 'Lagoon', seed: 59, palette: ['#020817', '#06337a', '#0f8fe0', '#5ce0d8', '#f6f4d2'] },
     { name: 'Flamenco', seed: 13, palette: ['#160208', '#8f0726', '#f52a3c', '#ff8a5c', '#ffe6cf'], params: { count: 1, width: 1.35 } },
@@ -44,17 +45,19 @@ export const ribbon: ArtDef = {
       const d = q.x.sub(mid.mul(0.42)).sub(amp.mul(sin(ph))).div(run).toVar();
       const turn = q.y.mul(k.twist).add(h(5).mul(6.283)).add(go.mul(f.mod(2).mul(-2).add(1))).toVar();
       const ct = cos(turn).toVar(), st = sin(turn).toVar();
-      const half = max(abs(ct), 0.035).mul(k.width.mul(0.42)).div(sqrt(k.count).mul(0.35).add(0.65)).toVar();
+      // Edge-on, the strip narrows to its own thickness through a rounded waist, so the join has no corners.
+      const half = sqrt(ct.mul(ct).add(0.0016)).mul(k.width.mul(0.42)).div(sqrt(k.count).mul(0.35).add(0.65)).toVar();
       const v = d.div(half).toVar();
       const soft = clamp(abs(d.sub(0.06)).sub(half).div(0.2), 0, 1).oneMinus();
       col.mulAssign(soft.mul(soft).mul(0.5).mul(on).oneMinus());
-      const face = ct.greaterThanEqual(0).select(1, -1);
+      // The colour rolls from one side to the other across the waist instead of switching along a line.
+      const face = ct.div(sqrt(ct.mul(ct).add(0.0016))).toVar();
       const n = normalize(vec3(st.mul(face).mul(0.95).add(v.mul(0.42)), dx.mul(-0.25), abs(ct).add(0.12))).toVar();
       const fine = noise(vec3(v.mul(34), q.y.mul(1.6), f)).mul(k.thread).toVar();
       const dif = clamp(dot(n, L).add(fine.mul(0.05)), 0, 1).toVar();
       const spec = pow(clamp(dot(normalize(n.add(vec3(fine.mul(0.05), 0, 0))), H), 0, 1), 22).toVar();
       const along = sin(q.y.mul(0.95).add(h(6).mul(6.283))).mul(0.5).add(0.5);
-      const t = face.greaterThan(0).select(along.mul(0.5).add(0.32), along.mul(0.3).add(0.16));
+      const t = mix(along.mul(0.3).add(0.16), along.mul(0.5).add(0.32), face.mul(0.5).add(0.5));
       const body = ramp(t.add(dif.mul(0.24))).mul(dif.mul(0.95).add(0.2)).toVar();
       body.addAssign(mix(c[4], c[3], 0.35).mul(spec).mul(0.62).mul(k.sheen));
       // Light grazing the hem.

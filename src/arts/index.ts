@@ -20,8 +20,8 @@ import { waves } from './waves';
 import { knot } from './knot';
 import { vortex } from './vortex';
 
-/** Dial order. Neighbours are chosen to contrast: material, then landscape, then light. */
+/** Dial order. Ribbon opens because no two of its moments look alike, which is what the dial is for. Neighbours are chosen to contrast: material, then landscape, then light. */
 export const ARTS: ArtDef[] = [
-  chrome, dunes, ribbon, reed, bloom, eclipse, waves, silk, gyroid, magnetic,
+  ribbon, bloom, dunes, reed, chrome, eclipse, waves, silk, gyroid, magnetic,
   caustics, horizon, knot, strata, nacre, pins, vortex, frost, cubes, aurora,
 ];
