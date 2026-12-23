@@ -1,6 +1,6 @@
 import {
   Fn, Loop, abs, clamp, cos, dot, exp, float, floor, fract, max, min, mix, mx_noise_float, normalize,
-  pow, select, sin, smoothstep, vec2, vec3, vec4, type N,
+  pow, select, sin, smoothstep, sqrt, vec2, vec3, vec4, type N,
 } from './tsl';
 
 export const rot2 = (p: N, a: N): N => {
@@ -129,3 +129,22 @@ export const fourTap = (f: (o: N) => N, px: N): N => {
   const at = (x: number, y: number) => f(vec2(x, y).mul(px));
   return at(-0.125, -0.375).add(at(0.375, -0.125)).add(at(0.125, 0.375)).add(at(-0.375, 0.125)).mul(0.25);
 };
+
+/**
+ * The nearest and second nearest of a jittered grid of points, each circling its own spot so the loop closes.
+ * Returns the way to the nearest point, then both distances.
+ */
+export const cells = Fn(([g, sway]: N[]) => {
+  const id = floor(g).toVar(), f = g.sub(id).toVar();
+  const near = vec4(0, 0, 9, 9).toVar();
+  // Counted out by the graphics chip: written out nine times, a piece that asks often takes far too long to start.
+  Loop(9, ({ i }: N) => {
+    const o = vec2(float(i).mod(3), floor(float(i).div(3))).sub(1).toVar();
+    const h = hash23(id.add(o)).toVar(), a = h.z.mul(6.2832).toVar();
+    const turn = vec2(cos(a), sin(a)).toVar();
+    const r = o.add(h.xy.mul(0.76).add(0.12)).add(vec2(sway.x.mul(turn.x).sub(sway.y.mul(turn.y)), sway.x.mul(turn.y).add(sway.y.mul(turn.x)))).sub(f).toVar();
+    const d = dot(r, r).toVar();
+    near.assign(select(d.lessThan(near.z), vec4(r, d, near.z), vec4(near.xyz, min(near.w, d))));
+  });
+  return vec4(near.xy, sqrt(near.zw));
+}).setLayout({ name: 'cells', type: 'vec4', inputs: [{ name: 'g', type: 'vec2' }, { name: 'sway', type: 'vec2' }] });

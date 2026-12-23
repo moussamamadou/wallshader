@@ -123,8 +123,8 @@ async function boot() {
   const pairPhone = () => (app.device.kind === 'android' ? app.device : phoneFor());
   /** Two screens saved together, the broad one first: the two halves of a folding phone, or a desktop and a phone. */
   const pairOf = (): [Device, Device] => (app.device.kind === 'duo' ? [device('duo-open'), device('duo')] : [device('desktop'), pairPhone()]);
-  /** Previewing a phone happens on the canvas itself. Every other target, or one too broad for this window, is shown as an object in the room. */
-  const onCanvas = () => app.mode === 'frame' && app.device.kind !== 'duo' && shapeOfDevice(app.device) === 'tall' && (canvas() >= 1 || aspectOf(app.device) < canvas() * 1.2);
+  /** Previewing happens on the canvas itself, with the rest of the picture grey around the screen. One too broad for an upright window is shown as an object in the room. */
+  const onCanvas = () => app.mode === 'frame' && (canvas() >= 1 || (app.device.kind !== 'duo' && shapeOfDevice(app.device) === 'tall' && aspectOf(app.device) < canvas() * 1.2));
   /** The free part of the window, between the header and the dial or sheet. */
   const zone = () => {
     const top = small() ? (app.mode === 'frame' ? 76 : 64) : 76;
@@ -147,9 +147,13 @@ async function boot() {
     const R = small() ? Math.max(430, W * 1.05) : clamp(W * 0.62, 640, 1200);
     const cy = H + R - hump();
     if (!framing() || onCanvas()) return { x: 0, y: 0, w: W, h: H, r: 0, l: 0, cx, cy, R };
+    return { ...stood(d), cx, cy, R };
+  }
+  /** A screen as large as the free part of the window allows. */
+  function stood(d: Device): Rect & { l: number } {
     const a = zone(), pad = small() ? 18 : 48;
     const r = fit({ x: a.x + pad, y: a.y, w: a.w - pad * 2, h: a.h }, aspectOf(d), d.kind === 'duo' ? 0.95 : 0.97), side = Math.min(r.w, r.h);
-    return { ...r, r: d.corner * side, l: (d.hinge ?? d.corner) * side, cx, cy, R };
+    return { ...r, r: d.corner * side, l: (d.hinge ?? d.corner) * side };
   }
   function pairRects(): { a: Rect; b: Rect } {
     const a = zone();
@@ -172,21 +176,15 @@ async function boot() {
 
   const cropFor = (d: Device): Crop => store.current.crop[slotOfDevice(d)] ?? startCrop(aspectOf(d), canvas());
   /** Keep a crop somewhere worth being. */
-  function settleCrop(c: Crop, d: Device): Crop {
-    const asp = aspectOf(d), most = Math.min(1, canvas() / asp);
-    c.a = canvas();
-    // A phone may step back past the canvas to take in the whole subject. A desktop stays within the picture it was made from.
-    if (shapeOfDevice(d) === 'tall' || d.kind === 'duo') { c.s = clamp(c.s, 0.3, 2.4); c.x = clamp(c.x, -0.1, 1.1); c.y = clamp(c.y, -0.1, 1.1); return c; }
-    c.s = clamp(c.s, 0.3, 1);
-    const h = c.s * most, w = (h * asp) / c.a;
-    c.x = clamp(c.x, w / 2, 1 - w / 2);
-    c.y = clamp(c.y, h / 2, 1 - h / 2);
-    return c;
+  function settleCrop(c: Crop): Crop {
+    // The art goes on past the edges of the canvas, so any screen may be moved over them, or step back to take in more.
+    return { a: canvas(), s: clamp(c.s, 0.3, 2.4), x: clamp(c.x, -0.1, 1.1), y: clamp(c.y, -0.1, 1.1) };
   }
   const cropRect = (d: Device): Rect => {
     const W = win.w, H = win.h;
     if (canvas() >= 1) {
-      // The phone stands still over the dial, as large as fits, and the picture moves behind it.
+      // The screen stands still, as large as fits, and the picture moves behind it. A phone stands over the dial.
+      if (d.kind === 'duo' || shapeOfDevice(d) === 'wide') return stood(d);
       const y = 76, h = H - y - hump() - 14, w = h * aspectOf(d);
       return { x: Math.max((W - w) / 2, small() ? 0 : 346), y, w, h, r: d.corner * w };
     }
@@ -199,10 +197,10 @@ async function boot() {
     // An opened phone starts at the closed one's framing and only gains width, so the picture stays put as it unfolds.
     if (doc.crop[slot] || (shapeOfDevice(d) === 'wide' && d.kind !== 'duo') || canvas() < 1) return;
     const z = zoneOf(d), [x, y, h] = PORTRAIT[doc.art] ?? [0.5, 0.5, 1];
-    let best = { score: -Infinity, c: settleCrop({ x, y, s: h, a: canvas() }, d) };
+    let best = { score: -Infinity, c: settleCrop({ x, y, s: h, a: canvas() }) };
     const began = performance.now();
     for (const by of [0, 0.03, -0.03, 0.06, -0.06, 0.1, -0.1]) {
-      const c = settleCrop({ x: x + by, y, s: h, a: canvas() }, d);
+      const c = settleCrop({ x: x + by, y, s: h, a: canvas() });
       const px = await engine.sample({ ...lookOf(doc, canvas()), quiet: 0, cut: cutOf(c, aspectOf(d)) }, stage.phase, d.w, d.h, z);
       const rest = stats(px, 0, 1, 0.34, 0.92);
       const score = Math.min(reading(px, clockOf(d, 'lock')).best, 4.5) + (Math.sqrt(rest.hi) - Math.sqrt(rest.lo)) * 2 - Math.abs(by) * 14;
@@ -219,7 +217,7 @@ async function boot() {
   const part = { x: 0.5, y: 0.5, h: 1 };
   const partFor = () => {
     if (onCanvas() && canvas() >= 1) {
-      // Fit the picture to the phone, and let the rest of it fill the window behind.
+      // Fit the picture to the screen, and let the rest of it fill the window behind.
       const b = cutOf(cropFor(app.device), aspectOf(app.device)), p = cropRect(app.device), k = b.h / p.h;
       return { x: b.x + b.w / 2 + ((win.w / 2 - p.x - p.w / 2) * k) / canvas(), y: b.y + b.h / 2 + (win.h / 2 - p.y - p.h / 2) * k, h: k * win.h };
     }
@@ -235,7 +233,7 @@ async function boot() {
     if (framing() && composedApart(aspectOf(app.device), A)) return { look: lookOf(doc, asp, slotOfDevice(app.device)), zone: stage.zones.wide };
     const look = { ...lookOf(doc, A), quiet: quietOf(doc) };
     if (onCanvas()) {
-      const p = cropRect(app.device), z = stage.zones.tall, H = win.h;
+      const p = cropRect(app.device), z = stage.zones[shapeOfDevice(app.device)], H = win.h;
       if (canvas() >= 1) look.cut = { x: part.x - part.h / 2, y: part.y - part.h / 2, w: part.h, h: part.h };
       return { look, zone: [(p.y + z[0] * p.h) / H, (z[1] * p.h) / H, 0] };
     }
@@ -264,6 +262,9 @@ async function boot() {
   let moving: gsap.core.Tween | undefined;
   /** Where the screens will stand once the layout has finished moving. */
   let bound: Rect[] | null = null;
+  /** The previewed screen while it changes from one device to another. */
+  let stand: (Rect & { l: number }) | null = null;
+  const square = (r: Rect) => ({ x: r.x, y: r.y, w: r.w, h: r.h, r: r.r, l: r.l ?? r.r });
   function relayout(animate = true) {
     landFold();
     const t = target();
@@ -290,6 +291,15 @@ async function boot() {
     }
     if (!pair) bound = [onCanvas() ? cropRect(app.device) : t];
     if (!time) bound = null;
+    gsap.killTweensOf(stage.dim);
+    if (stand) gsap.killTweensOf(stand);
+    const goal = onCanvas() ? square(cropRect(app.device)) : null, was = stand ?? (stage.dim.v ? square(stage.focus) : null);
+    stand = null;
+    if (goal && was && time && Object.entries(was).some(([k, v]) => Math.abs(v - goal[k as keyof typeof goal]) > 0.5)) {
+      const s = (stand = was);
+      gsap.to(s, { ...goal, duration: time, ease: 'expo.inOut', onComplete: () => { if (stand === s) stand = null; } });
+    }
+    gsap.to(stage.dim, { v: goal ? 1 : 0, duration: time ? 0.5 : 0, ease: 'power1.inOut', onUpdate: () => stage.poke() });
     moving?.kill();
     gsap.killTweensOf(part);
     gsap.to(part, { ...partFor(), duration: time, ease: 'expo.inOut' });
@@ -323,16 +333,20 @@ async function boot() {
     // The ring lets touches beside it through to the artwork. While it slides there is nothing to clip.
     style(dial.canvas, { 'clip-path': bound ? 'none' : `circle(${l.R + 14}px at ${l.cx}px ${l.cy - (win.h - TALL)}px)` });
     for (const id of ['#hub', '#stamp']) style($(id), { translate: `calc(${l.cx}px - 50%) 0` });
-    const over = onCanvas() ? cropRect(app.device) : null;
+    const over = onCanvas() ? stand ?? cropRect(app.device) : null;
     const rects = stage.pair ? [stage.pair.a, stage.pair.b] : [over ?? l];
-    dimAround(over && { ...over, r: small() ? 0 : over.r });
+    if (over) {
+      const bare = small() && app.device.kind !== 'duo', f = square(over);
+      if (bare) f.r = f.l = 0;
+      if (JSON.stringify(f) !== JSON.stringify(stage.focus)) { stage.focus = f; stage.poke(); }
+    }
     const edges: Edge[] = [];
     document.querySelectorAll<HTMLElement>('.screen').forEach((s, i) => {
       const r = rects[i];
       if (s.hidden !== !r) s.hidden = !r;
       if (!r) return;
       const d = stage.pair ? pairOf()[i] : app.device;
-      const bare = over && small();
+      const bare = over && small() && d.kind !== 'duo';
       const g: Rect & { l?: number } = (held && laid.get(s)) || { ...(bound?.[i] ?? r) }, side = Math.min(g.w, g.h);
       laid.set(s, g);
       style(s, {
@@ -358,21 +372,6 @@ async function boot() {
     poseButton();
     dial.draw();
   }
-  /** Grey out everything but the phone. The sheet is far larger than the window, so moving the phone only moves the sheet. */
-  let hole: Rect | null = null;
-  function dimAround(p: Rect | null) {
-    const el = $('#dim');
-    if (!p) { hole = null; style(el, { 'clip-path': '' }); return; }
-    const x = win.w * 2, y = win.h * 2;
-    if (!hole || Math.abs(Math.log(p.w / hole.w)) > 0.5 || Math.abs(p.w / p.h - hole.w / hole.h) > 1e-3 || hole.r !== p.r) {
-      hole = { x, y, w: p.w, h: p.h, r: p.r };
-      const w = x * 2 + p.w, h = y * 2 + p.h;
-      style(el, { width: `${w}px`, height: `${h}px`, 'clip-path': holeIn({ w, h }, hole, 0) });
-    }
-    const k = p.w / hole.w;
-    style(el, { transform: `translate(${p.x - hole.x * k}px, ${p.y - hole.y * k}px) scale(${k})` });
-  }
-
   /* ---------- Opening and closing a folding phone ---------- */
 
   let endFold: (() => void) | null = null, unfolding = false;
@@ -389,7 +388,7 @@ async function boot() {
   }
   /** Everything on one of its screens, ready to be carried by the moving phone. */
   async function faceOf(d: Device): Promise<Face> {
-    const doc = store.current, l = target(d), side = Math.min(l.w, l.h), z = zoneOf(d), look = lookFor(doc, aspectOf(d), canvas());
+    const doc = store.current, l: Rect = onCanvas() ? cropRect(d) : target(d), side = Math.min(l.w, l.h), z = zoneOf(d), look = lookFor(doc, aspectOf(d), canvas());
     const w = Math.round(l.w * stage.dpr), h = Math.round(l.h * stage.dpr);
     const data = await engine.readRegion(look, stage.phase, { w, h }, { x: 0, y: 0, w, h }, 1, z);
     const seen = await engine.sample(look, stage.phase, d.w, d.h, z);
@@ -411,17 +410,21 @@ async function boot() {
     if (store.current !== doc || app.mode !== mode || app.device !== from) return;
     app.device = to;
     sound.lock();
+    const seen = { ...part };
     relayout(false);
     Object.assign(stage.layout, target());
     Object.assign(part, partFor());
     place();
     judgeSoon(0);
     if (!faces.length) return;
+    // The picture around the phone moves to its new size while the phone opens.
+    if (onCanvas()) { Object.assign(part, seen); gsap.to(part, { ...partFor(), duration: 1.1, ease: 'power2.inOut', onUpdate: () => stage.poke() }); }
     const [shut, open] = opening ? faces : [faces[1], faces[0]];
     stage.away = true; stage.poke();
     $('#screens').hidden = true;
     const mine = (endFold = fold($('#fold'), shut, open, opening, () => {
       // The live picture is back underneath before the moving phone is taken away.
+      gsap.killTweensOf(part); Object.assign(part, partFor());
       stage.away = false; stage.poke(); $('#screens').hidden = false;
       requestAnimationFrame(() => requestAnimationFrame(() => { if (endFold === mine) landFold(); }));
     }));
@@ -719,7 +722,7 @@ async function boot() {
   function frameBar() {
     const d = app.device, tall = shapeOfDevice(d) === 'tall', duo = d.kind === 'duo';
     $('#framebar').innerHTML = `<div class="segs">${seg('Aim', [['tall', 'Phone'], ['duo', small() ? 'Duo' : 'iPhone Duo'], ['wide', 'Desktop']], duo ? 'duo' : tall ? 'tall' : 'wide')}${tall || duo ? seg('View', [['lock', small() ? 'Lock' : 'Lock Screen'], ['home', small() ? 'Home' : 'Home Screen']], app.view) : ''}</div>
-      <p class="how">${small() ? 'Drag to move the picture. Pinch to resize it.' : tall || duo ? 'Drag to move the picture. Scroll to resize it.' : 'Scroll to come closer, then drag to place it.'}</p>
+      <p class="how">Drag to move the picture. ${small() ? 'Pinch' : 'Scroll'} to resize it.</p>
       <p class="read"><span id="reading"></span> <button type="button" id="calm" data-do="calm" hidden></button></p>
       <button type="button" id="peek" data-do="peek">Hide controls</button>`;
     judgeSoon(0);
@@ -1214,7 +1217,7 @@ async function boot() {
   function nudge(d: Device, dx: number, dy: number, zoom = 1) {
     const c = { ...cropFor(d) };
     c.x += dx; c.y += dy; c.s *= zoom;
-    store.current.crop[slotOfDevice(d)] = settleCrop(c, d);
+    store.current.crop[slotOfDevice(d)] = settleCrop(c);
     Object.assign(part, partFor());
     store.touch(); place(true);
   }

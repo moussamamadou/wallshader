@@ -124,8 +124,7 @@ export function randomise(d: Doc): Doc {
   else if (roll < 0.7) out.palette = shiftPalette(preset.palette, (Math.random() - 0.5) * 5.2, 1);
   else {
     // Palettes travel between pieces only when they run shadow-to-light the same way.
-    const pool = ARTS.filter((a) => a.id !== 'magnetic' && d.art !== 'magnetic').flatMap((a) => a.presets)
-      .filter((p) => key(p.palette) === key(preset.palette));
+    const pool = ARTS.flatMap((a) => a.presets).filter((p) => key(p.palette) === key(preset.palette));
     out.palette = [...(pool.length ? pick(pool) : preset).palette];
   }
   return out;

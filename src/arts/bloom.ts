@@ -17,7 +17,7 @@ export const bloom: ArtDef = {
     { id: 'light', label: 'Light angle', min: -3.14, max: 3.14, value: 2.2 },
   ],
   grab: ['light', 'open'],
-  poses: { phone: { x: 0.12, y: -0.86, zoom: 1.06 }, desktop: { x: 0.55, y: -0.12, zoom: 1.1 }, ultrawide: { x: 1.3, y: -0.12, zoom: 1.15 } },
+  poses: { phone: { x: 0, y: -0.3, zoom: 2 }, desktop: { x: 0, y: 0, zoom: 1.75 }, ultrawide: { x: 0, y: 0, zoom: 2.2 } },
   presets: [
     { name: 'Dahlia', seed: 5, palette: ['#3a0420', '#b00e4f', '#ff3f5e', '#ff9a7a', '#ffe9d6'] },
     { name: 'Lotus', seed: 12, palette: ['#1a1250', '#5b3fd0', '#c77dff', '#ffb8e0', '#fff6ee'], params: { petals: 44, width: 1.25, point: 0.8 } },

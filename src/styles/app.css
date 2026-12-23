@@ -59,7 +59,9 @@ body:not([data-mode='explore']) #title { opacity: 0; pointer-events: none; trans
 /* Hub */
 #hub { position: absolute; bottom: max(10px, env(safe-area-inset-bottom)); left: 0; will-change: opacity, transform; display: flex; align-items: center; gap: 0; color: var(--ink); transition: opacity .3s, transform .6s var(--out); }
 #hub { pointer-events: none; } #hub > button { pointer-events: auto; }
-#hub > button[data-go] { width: 104px; height: 56px; font-weight: 600; font-size: 16px; color: var(--ink); }
+/* The words are not equally long, so each is set from the ring outward and the gaps match. */
+#hub > button[data-go] { width: 104px; height: 56px; padding: 0 12px; text-align: left; font-weight: 600; font-size: 16px; color: var(--ink); }
+#hub > button[data-go]:first-child { text-align: right; }
 #hub > button[aria-pressed='true'] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; text-decoration-color: var(--accent); }
 #shutter { position: relative; width: 88px; height: 88px; margin: 0 4px; border-radius: 50%; }
 #shutter :is(#gauge, svg, span) { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -182,8 +184,6 @@ body.pale #panel::before { opacity: 1; }
 /* Devices */
 #screens { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .35s; will-change: opacity; }
 body[data-mode='frame'] #screens, body[data-mode='export'] #screens { opacity: 1; }
-#dim { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform, opacity; pointer-events: none; opacity: 0; background: rgb(16 16 16 / .5); backdrop-filter: grayscale(1) brightness(.6); transition: opacity .5s; visibility: hidden; }
-body[data-mode='frame'] #dim[style*='path'] { opacity: 1; visibility: visible; }
 /* The crop comes first. The clock settles over it, and steps aside while the crop moves. */
 .screen .os { opacity: 0; transition: opacity .45s; will-change: opacity; } .screen .os > * { will-change: scale; }
 body.settled:not(.placing) .screen .os { opacity: 1; }
@@ -307,7 +307,7 @@ body.zen { cursor: none; } body.zen #art { cursor: none; }
   #framebar { left: 0; right: 0; bottom: 176px; width: auto; padding: 0 18px; } #framebar .segs { grid-template-columns: 1fr 1.3fr; gap: 18px; } #framebar p { margin-top: 8px; font-size: 14px; } #framebar p + p { margin-top: 0; }
   #framebar::before { content: ''; position: absolute; z-index: -1; inset: -50px 0 -80px; background: linear-gradient(transparent, rgb(10 10 10 / .82) 45%); }
 }
-@media (max-width: 370px) { #hub > button[data-go] { width: 92px; } #save { padding: 0 11px; font-size: 14px; } }
+@media (max-width: 370px) { #hub > button[data-go] { width: 92px; padding: 0 6px; } #save { padding: 0 11px; font-size: 14px; } }
 @media (max-height: 640px) and (min-width: 821px) { #name { font-size: 48px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
 

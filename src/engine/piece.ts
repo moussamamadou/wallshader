@@ -174,7 +174,7 @@ export class Piece {
     this.pre.rt.samples = 4; // folds in the mesh are hard edges carrying HDR light
   }
 
-  private apply(look: Look, phase: number, view: View, zone: [number, number, number]) {
+  private apply(look: Look, phase: number, view: View, zone: [number, number, number], drawn: number) {
     const u = this.u;
     // A cut is drawn as a tile of the canvas it came from, so every piece shows exactly what was framed.
     const cut = look.cut ?? { x: 0, y: 0, w: 1, h: 1 };
@@ -188,7 +188,8 @@ export class Piece {
     u.focal.value.set(pose.x + look.x, pose.y + look.y);
     u.zoom.value = pose.zoom * look.zoom;
     u.turn.value = pose.turn + look.turn;
-    u.short.value = short;
+    // Edges are softened over the pixels really drawn, which are larger than the screen's when the live view lowers its resolution.
+    u.short.value = short * Math.min(1, drawn / (view.width * part.w));
     u.phase.value = ((phase % 1) + 1) % 1;
     u.motion.value = look.motion;
     if (this.def.pre) {
@@ -213,7 +214,7 @@ export class Piece {
   }
 
   render(renderer: WebGPURenderer, rt: RenderTarget, look: Look, phase: number, view: View, zone: [number, number, number] = [0.2, 0.2, 0]) {
-    this.apply(look, phase, view, zone);
+    this.apply(look, phase, view, zone, rt.width);
     if (this.pre) {
       if (this.pre.rt.width !== rt.width || this.pre.rt.height !== rt.height) this.pre.rt.setSize(rt.width, rt.height);
       renderer.setRenderTarget(this.pre.rt);

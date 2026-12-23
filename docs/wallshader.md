@@ -74,42 +74,53 @@ How it carries through:
 ## The first twelve pieces
 
 Plasma and Iridescence from the brief were replaced. Plasma tends to become another warped-noise
-gradient, so **Reed** (fluted glass) took its place. Iridescence became **Nacre**, a specific object with
-real thin-film optics.
+gradient, so **Reed** (fluted glass) took its place. Iridescence became **Nacre**, a soap film with
+real thin-film optics. It was first a bubble; the film now fills the screen.
 
 | Piece | Method | Motion |
 |---|---|---|
 | Chrome | Sine-flow height field reflecting an airbrushed studio | Slow pour |
-| Dunes | Ray-marched ridges with slip faces and a low sun | Sand creeps, light turns |
+| Dunes | Ray-marched ridges with slip faces and a low sun, five rays on every edge | Sand creeps, light turns |
 | Reed | Per-flute refraction of a light behind glass | The sun drifts, flutes repeat it |
 | Bloom | Petals placed by the golden angle, with layered shadow | Breathing open |
-| Eclipse | Radial corona streamers, chromosphere, diamond ring | Streamers shift |
 | Silk | Folded height field with anisotropic sheen and weave | Cloth settling |
-| Magnetic | Needles aligned to a multi-pole field, lit and shadowed | Poles orbit |
 | Caustics | A mesh of sunbeams refracted onto the floor, per colour channel | Swell |
 | Strata | Quantised terrain as stacked paper with cast shadow | Contours migrate |
-| Nacre | Thin-film interference over seven wavelengths, two walls | Film drains and swirls |
-| Frost | Exact ray intersection of hexagonal prisms, entry and exit | Light passes through |
+| Nacre | Thin-film interference over seven wavelengths, front and back of the film | Film drains and swirls |
 | Aurora | Marched curtains, reflected in still water | Curtains fold |
+
+## Pieces that fill the screen
+
+The owner's review on 23 December 2026: one object in the middle of the screen does not work as a wallpaper. **Eclipse, Magnetic, Knot,
+Frost and Gyroid were removed**, Nacre lost its bubble and Bloom was centred and enlarged until its petals reach every edge.
+Five pieces took their place. The rule for new ones: the picture runs past every edge, and no single object holds the middle.
+
+| Piece | Method | Motion |
+|---|---|---|
+| Rain | Drops as lenses over discs of light, upside down and in focus | Drops run a whole number of repeats per loop |
+| Clouds | Banks of heaped round billows, each lit from one side | Billows roll |
+| Magma | Cells with exact seam distances, on two scales; the seams light the rock | Plates shift, heat wanders |
+| Tide | A coast from above: swell, breaking lines, foam lace, wet sand | Waves come in, the last one runs up and drains |
+| Scales | Overlapping rows painted from the lowest up | One wave tips the scales in turn |
+
+A saved link or favourite of a removed piece is ignored, and the studio opens on Ribbon.
 
 ## Eight pieces from ShaderPaper
 
 All 54 ShaderPaper posters were reviewed as wallpapers. Eight were rebuilt because they stand up at phone
-size and do not repeat a piece already here. They are new shader code that keeps each poster's
+size and do not repeat a piece already here. Knot and Gyroid have since been removed. They are new shader code that keeps each poster's
 construction, with motion, depth and lighting added.
 
 | Piece | Poster | Method | Motion |
 |---|---|---|---|
 | Ribbon | Satin Ribbon | Strip whose tilt sets both its width and its light | Turns full circle |
 | Horizon | Horizon | Ridges on one sky ramp, with mist | Ridges roll past each other |
-| Gyroid | Gyroid | Marched periodic surface cut by a sphere | The surface flows through the sphere |
 | Pins | Pin Field | Isometric columns traced cell by cell | Relief drifts or ripples |
 | Cubes | Isometric Cubes | Tumbling-blocks tiling, four samples per pixel | Pools of light cross the quilt |
 | Waves | Wave Bands | One wave at shifted phase, with two swells | The wave travels |
-| Knot | Torus Knot | Marched tube, nearest point refined by Newton steps | Coils through itself |
 | Vortex | Vortex | Logarithmic spiral ribbons with a satin normal | Falls inward forever |
 
-Left out: posters whose subject Wallshader already covers (Chrome, Eclipse, Dunes), posters composed inside
+Left out: posters whose subject Wallshader already covered (Chrome, Eclipse, Dunes), posters composed inside
 a paper margin (Cut Cells, Warp Stripes, Rhythm, Stones), and fine line work that shimmers when it moves
 (Fingerprint, Flow, Engraving). Waves, Pins, Cubes and Vortex are patterns, so a clock sits on them less
 easily than on the others. The Frame panel measures this and offers a quiet zone.
@@ -119,6 +130,12 @@ Copyright (c) 2025 Paul Bakaus.
 
 Every moving term is a whole-number harmonic of the loop angle, so loops close mathematically.
 
+## Preview
+
+Phone, iPhone Duo and desktop are all previewed on the picture itself: the screen stands still, the rest of the picture goes on around it in
+grey, and dragging or scrolling moves both. Any screen may be moved past the edges of the canvas, because the art goes on there. Only an
+upright window previewing a desktop still shows it as an object in a plain room, since that desktop has a composition of its own.
+
 ## Architecture
 
 - `src/engine/`: renderer, tiling, development (tone, sRGB, grain, dither), read-back. Knows no UI.
@@ -127,7 +144,7 @@ Every moving term is a whole-number harmonic of the loop angle, so loops close m
 
 Live view and export use the same material. Exports are drawn in tiles at the final size with 2 × 2
 supersampling, so they do not depend on the window. Video frames are rendered by index, not by clock.
-The live view lowers its own resolution when frames run long, halves its rate when left alone, stops
+The live view lowers its own resolution when frames run long (edges are then softened over the larger pixels, or they would look like stairs), halves its rate when left alone, stops
 when the tab is hidden and compiles the rest of the collection in the background.
 
 ## Smooth by construction
@@ -144,7 +161,8 @@ that only changes `transform`, `translate`, `scale` or `opacity`. Rules to keep 
   while its proportions change (`rim.ts`).
 - **A device is laid out once, where it will come to rest**, and carried there by a transform. What stands on its screen is scaled back,
   so a clock never stretches on the way.
-- **The grey around a phone is one sheet far larger than the window**, with a hole in it. Moving the phone moves the sheet.
+- **The grey around a previewed screen is part of the drawn picture** (`focus` and `dim` in `stage.ts`), so moving the picture or changing
+  the device costs the page nothing.
 - **No transitions on `color`, `background`, `border`, `padding`, `flex` or `height`.** They paint, and some lay out, on every frame.
 - **A slider's own thumb would be laid out on every step**, so the row handles the pointer. The input underneath still answers the
   keyboard and screen readers.
@@ -180,8 +198,9 @@ github.com/wajenaqv/enliven, lockimate.com/tools/live-photo-check.
 
 Tested in Chromium with a software renderer, because no graphics card or phone was available:
 
-- All 80 presets viewed at phone and desktop shapes. Tiled and whole renders match, and loops close, for all 20 pieces.
-- WebGPU and WebGL 2 renders compared off screen for three pieces, with no visible difference. The app
+- All 80 presets viewed at phone or desktop shape. Tiled and whole renders match, and loops close, for all 20 pieces. The five pieces
+  of 23 December were viewed in all presets at desktop shape and in one preset on the phone.
+- WebGPU and WebGL 2 renders compared off screen for three pieces, with no visible difference; the five new pieces, Nacre, Dunes and Bloom drawn on both. The app
   also ran live on both.
 - PNG, JPEG and WebP opened outside the app, including 7680 × 4320. MP4 and WebM decoded frame by
   frame: 150 frames at 30 per second, with the seam no larger than an ordinary step.

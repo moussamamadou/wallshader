@@ -44,11 +44,14 @@ export class Stage {
   layout: Layout = { x: 0, y: 0, w: 1, h: 1, r: 0, l: 0, cx: 0, cy: 0, R: 100 };
   pair: PairLayout | null = null;
   pairFade = { v: 0 };
+  /** The screen being previewed on the picture itself, and how far the picture around it has gone grey. */
+  focus: Rect = { x: 0, y: 0, w: 1, h: 1, r: 0 };
+  dim = { v: 0 };
   /** What to draw in a rectangle. The app replaces this while a screen is being framed. */
   look: (doc: Doc, r: { w: number; h: number }) => { look: Look; zone: Zone } = (doc, r) => ({ look: { ...lookOf(doc, r.w / r.h), quiet: 0 }, zone: [0.2, 0.2, 0] });
   /** While exporting, the screen holds still and the GPU belongs to the export. */
   hold = false;
-  /** While a phone folds, it is drawn over the stage and the stage itself stays empty. */
+  /** While a phone folds, it is drawn over the stage, which leaves its place empty. */
   away = false;
   /** Legibility zones per shape. */
   zones: Record<'tall' | 'wide', Zone> = { tall: [0.17, 0.13, 0], wide: [0.02, 0.07, 0] };
@@ -258,7 +261,7 @@ export class Stage {
       const f = this.bands.map((b) => b.p - lo);
       if (f.some((v) => v < 0.999)) draw(0, l, A, half);
       if (f.some((v) => v > 0.001)) draw(1, l, B, half);
-      e.present({ ...base, a: this.away ? { x: -9, y: -9, w: 1, h: 1, r: 0 } : l, grain: [A.grain, A.grain] });
+      e.present({ ...base, a: this.away && !this.dim.v ? { x: -9, y: -9, w: 1, h: 1, r: 0 } : l, grain: [A.grain, A.grain], dim: this.dim.v, focus: this.away ? { x: -99, y: -99, w: 1, h: 1, r: 0 } : this.focus });
     }
     if (!this.compiled) { this.compiled = true; void this.warm(); }
   }

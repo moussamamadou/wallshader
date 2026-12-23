@@ -4,7 +4,7 @@ import {
 } from 'three/webgpu';
 import {
   Fn, abs, atan, clamp, cos, exp, float, floor, length, max, min, mix, mod, select, sin, smoothstep, step,
-  texture, uniform, uniformArray, uv, vec2, vec4, type N,
+  texture, uniform, uniformArray, uv, vec2, vec3, vec4, type N,
 } from './tsl';
 import { hash21, linearToSrgb, luma } from './lib';
 import { makeTarget, Piece, type View } from './piece';
@@ -95,6 +95,10 @@ export class Engine {
       /** 1 when slot B is a second rectangle, 0 when it is the neighbour on the dial. */
       pair: uniform(0),
       fadeB: uniform(1),
+      /** The screen being previewed, its corners, and how grey the picture goes around it. */
+      rf: uniform(new Vector4()),
+      cornerF: uniform(new Vector2()),
+      dim: uniform(0),
       ground: uniform(new Vector3()),
       grain: uniform(new Vector2()),
       cell: uniform(1),
@@ -159,7 +163,9 @@ export class Engine {
 
       const da = box(px, u.ra, u.corner.xy);
       const inA = clamp(float(0.5).sub(da), 0, 1);
-      const pa = develop(col, px, u.grain.x, u.cell);
+      const pa = develop(col, px, u.grain.x, u.cell).toVar();
+      const around = clamp(box(px, u.rf, u.cornerF).add(0.5), 0, 1).mul(u.dim);
+      pa.assign(mix(pa, vec3(luma(pa).mul(0.3).add(8 / 255)), around));
       // Second format of a matching pair, laid over the first.
       const qb = px.sub(u.rb.xy).div(u.rb.zw);
       const pb = develop(tb.sample(clamp(qb, 0, 1)).rgb, px, u.grain.y, u.cell);
@@ -176,7 +182,7 @@ export class Engine {
   /** Compose the live pictures onto the page. All lengths in CSS pixels. */
   present(o: {
     a: Rect; b?: Rect; fadeB?: number; ground: [number, number, number]; grain: [number, number];
-    centre: [number, number]; radius: [number, number]; slot: number; angles: number[]; flash: number;
+    centre: [number, number]; radius: [number, number]; slot: number; angles: number[]; flash: number; focus?: Rect; dim?: number;
   }) {
     const { u, angles, tex } = this.screen;
     const dpr = this.renderer.getPixelRatio();
@@ -190,6 +196,8 @@ export class Engine {
     u.corner.value.set((o.a.l ?? o.a.r) * dpr, o.a.r * dpr, (o.b?.l ?? b) * dpr, b * dpr);
     u.pair.value = o.b ? 1 : 0;
     u.fadeB.value = o.fadeB ?? 1;
+    u.dim.value = o.dim ?? 0;
+    if (o.focus) { put(u.rf, o.focus); u.cornerF.value.set((o.focus.l ?? o.focus.r) * dpr, o.focus.r * dpr); }
     u.ground.value.set(...o.ground);
     u.grain.value.set(...o.grain);
     u.cell.value = Math.max(1, dpr * 0.75);
