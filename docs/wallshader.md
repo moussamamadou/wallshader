@@ -35,9 +35,9 @@ In Preview a tap on the artwork, H or the Hide controls button clears the interf
 the picture exactly where they were. A drag or pinch never counts as a tap. Darken behind clock changes the saved phone
 file and leaves the desktop alone; the offer appears only when the clock's own colour has less than 3 to 1 contrast.
 
-Ribbon opens the collection and Bloom comes second. Over one loop, eight evenly spaced moments of Bloom differ by 13 to
-20 levels (root mean square, out of 255) and Ribbon's by 53 to 63, so freezing Ribbon gives visibly different frames. That is a measurement of
-change, not of preference: nobody outside the project has yet compared the two.
+Ribbon opens the collection and Fade comes second. Over one loop, eight evenly spaced moments of Ribbon differ by 53 to 63 levels
+(root mean square, out of 255), so freezing it gives visibly different frames. That is a measurement of change, not of preference: nobody
+outside the project has yet judged it.
 
 iPhone Duo has two screens: 1398 × 2034 closed and 2670 × 1878 open (apple.com/iphone-duo/specs). Both stand 117.8 mm
 tall, so in a wide window the open screen starts at the closed one's framing and only gains width. Each has its own crop and darkening,
@@ -75,13 +75,12 @@ How it carries through:
 
 Plasma and Iridescence from the brief were replaced. Plasma tends to become another warped-noise
 gradient, so **Reed** (fluted glass) took its place. Iridescence became **Nacre**, a soap film with
-real thin-film optics. It was first a bubble; the film now fills the screen. Twelve pieces were made first; six remain.
+real thin-film optics. It was first a bubble; the film now fills the screen. Twelve pieces were made first; five remain.
 
 | Piece | Method | Motion |
 |---|---|---|
 | Chrome | Sine-flow height field reflecting an airbrushed studio | Slow pour |
 | Reed | Per-flute refraction of a light behind glass | The sun drifts, flutes repeat it |
-| Bloom | Petals placed by the golden angle, with layered shadow | Breathing open |
 | Silk | Folded height field with anisotropic sheen and weave | Cloth settling |
 | Strata | Quantised terrain as stacked paper with cast shadow | Contours migrate |
 | Nacre | Thin-film interference over seven wavelengths, front and back of the film | Film drains and swirls |
@@ -91,16 +90,15 @@ real thin-film optics. It was first a bubble; the film now fills the screen. Twe
 Two reviews by the owner on 23 December 2026 set the rules for every piece:
 
 1. **The picture runs past every edge, and no single object holds the middle.** An object in the middle does not work as a wallpaper.
-   Eclipse, Magnetic, Knot, Frost and Gyroid were removed, Nacre lost its bubble, and Bloom was centred and enlarged.
+   Eclipse, Magnetic, Knot, Frost and Gyroid were removed, and Nacre lost its bubble.
 2. **Abstract only. Nothing that depicts nature or a scene.** Dunes, Horizon, Aurora and Caustics were removed, and so were Rain, Clouds, Magma,
    Tide and Scales, which had been made earlier the same day.
 
-Bloom is the one exception still in the collection: it is a flower, but the owner had asked for it to be centred and not removed.
+Bloom, a flower, and Arcs, a pattern of quarter rings, were removed at the owner's request on 24 December.
 
 | Piece | Method | Motion |
 |---|---|---|
 | Veil | Curved sheets drawn back to front, bright at the edge and clear behind it | Each sheet sways in its own time |
-| Arcs | One square tile of quarter rings, turned at random, so the rings always join up | Colour, weight and light drift; the tiles stand still, or paths would break |
 | Weave | Satin bands, over one and under one | Light passes along the bands |
 | Blend | Five fields share the surface; the strongest at each point mix | Fields drift and swirl |
 | Lines | Evenly spaced lines displaced by a relief that is never shown | One line passes per loop while the relief shifts |
@@ -111,6 +109,24 @@ Bloom is the one exception still in the collection: it is a flower, but the owne
 
 A saved link or favourite of a removed piece is ignored, and the studio opens on Ribbon. The pre-pass in `src/engine/piece.ts`, which lets a piece
 prepare a grid before it draws, was used only by Caustics. No piece uses it now.
+
+## Five pieces after fragments.supply
+
+The owner named five groups of work on fragments.supply (by Phobon) as food for thought on 24 December, with the instruction not to copy them.
+Only the published thumbnails were looked at, not any shader code. What the groups share, and what was taken from them:
+
+- **Darkness is part of the picture.** Large areas fall to near black, so the light reads as light and a clock has somewhere to stand.
+- **Light burns out.** The brightest places run to white, with strong colour just around them.
+- **Grain belongs to the piece.** Four of the five carry more than the usual amount, Exposure the most.
+- **Dense next to empty.** Fine detail sits beside a calm area, never spread evenly.
+
+| Piece | Prompted by | What it is instead | Method |
+|---|---|---|---|
+| Fade | Bands | One long gradient cut into curved bands that have slipped past each other | A light profile runs along each band, offset band by band |
+| Enamel | Slate | Thick glossy paints with raised edges, folded thin in places and open in others | Six bends of the plane, then layers whose width is squeezed and opened |
+| Drag | Shift | Wet paint pulled down and then across, with the first pull showing where the blade skipped | Two streaked layers, each sampling its colour from where the blade picked it up |
+| Exposure | Flare | A double exposure with a hard shutter edge, breaking into colour | Two light fields; red, green and blue read slightly apart |
+| Lumen | Raymarching | Folded sheets of light in the dark | 22 steps through the volume; the light between two steps is integrated exactly, so thin sheets do not stripe |
 
 ## Eight pieces from ShaderPaper
 
@@ -204,9 +220,9 @@ github.com/wajenaqv/enliven, lockimate.com/tools/live-photo-check.
 
 Tested in Chromium with a software renderer, because no graphics card or phone was available:
 
-- All 80 presets viewed at phone or desktop shape. Tiled and whole renders match, and loops close, for all 20 pieces. The nine
-  abstract pieces of 23 December were viewed in all presets at desktop shape and in one preset on the phone.
-- WebGPU and WebGL 2 renders compared off screen for three pieces, with no visible difference; the nine abstract pieces, Nacre and Bloom drawn on both. The app
+- All 92 presets viewed at phone or desktop shape. Tiled and whole renders match, and loops close, for every piece. The eight
+  abstract pieces of 23 December and the five of 24 December were viewed in all presets at desktop shape and in one preset on the phone.
+- WebGPU and WebGL 2 renders compared off screen for three pieces, with no visible difference; the abstract pieces of 23 and 24 December and Nacre drawn on both. The app
   also ran live on both.
 - PNG, JPEG and WebP opened outside the app, including 7680 × 4320. MP4 and WebM decoded frame by
   frame: 150 frames at 30 per second, with the seam no larger than an ordinary step.

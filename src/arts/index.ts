@@ -1,14 +1,17 @@
 import type { ArtDef } from '../engine/types';
-import { arcs } from './arcs';
 import { beam } from './beam';
 import { blend } from './blend';
-import { bloom } from './bloom';
 import { check } from './check';
 import { chrome } from './chrome';
 import { cubes } from './cubes';
 import { dots } from './dots';
+import { drag } from './drag';
 import { echo } from './echo';
+import { enamel } from './enamel';
+import { exposure } from './exposure';
+import { fade } from './fade';
 import { lines } from './lines';
+import { lumen } from './lumen';
 import { nacre } from './nacre';
 import { pins } from './pins';
 import { reed } from './reed';
@@ -25,6 +28,6 @@ import { weave } from './weave';
  * what the dial is for. Neighbours are chosen to contrast: soft, then geometric, then material.
  */
 export const ARTS: ArtDef[] = [
-  ribbon, bloom, veil, arcs, chrome, weave, blend, lines, silk, echo,
-  waves, beam, cubes, nacre, check, strata, dots, vortex, reed, pins,
+  ribbon, fade, enamel, lumen, veil, drag, exposure, chrome, lines, blend, weave,
+  silk, echo, waves, beam, cubes, nacre, check, strata, dots, vortex, reed, pins,
 ];
