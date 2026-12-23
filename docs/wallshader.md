@@ -53,7 +53,7 @@ held sideways, is still an **assumption**, as is whether iOS accepts a different
 
 | | Tumbler | Sample book | Lightbox |
 |---|---|---|---|
-| Idea | The screen is a combination lock. A lens ring opens the next artwork in a circle. | Heavy material swatches on a binding post, fanned and pulled forward. | Loops as film strips on a light table, with a loupe. |
+| Idea | The screen is a combination lock. A lens ring turns the artwork in concentric rings. | Heavy material swatches on a binding post, fanned and pulled forward. | Loops as film strips on a light table, with a loupe. |
 | Originality | High | Medium, common in paint and textile sites | Low, a familiar photography device |
 | Visual impact | High: the art fills the screen and does the moving | Medium: the art sits on an object | Medium: the art is small |
 | Usability | One control to learn, reused everywhere | Clear for browsing, weak for editing | Clear for frames, weak for choosing |
@@ -64,9 +64,12 @@ the artwork itself is the interface.
 
 How it carries through:
 
-- Turning the ring opens the next artwork in one circle from under the dial, and turning back closes it into the dial again.
-  Until 24 December 2026 nine concentric rings each slid at their own pace. In motion they cut the picture into jagged
-  blocks with dark seams, and the owner called it ugly. The circle follows the dial with a single spring that does not overshoot.
+- Turning the ring loosens the picture into six rings, opens the next artwork in one circle from under the dial, and locks the rings one
+  after another behind it. Turning back does the same in reverse, and the circle closes into the dial.
+  Two earlier versions led here on 24 December 2026. In the first, nine rings slid the next picture in from the side; the owner liked the idea
+  but not the look, because the straight cut between two pictures broke into nine jagged pieces. The second was the circle alone. The owner
+  asked for the two together. Rings are now cut only along circles, both pictures share the same rings, and each ring is half way round
+  exactly as the circle crosses it, so there is never a straight cut on the screen.
 - One turn of the shutter ring is one loop of the artwork.
 - Holding stops on the exact frame on screen, and the ring becomes a time scale to scrub. Only playing
   resumes time. A held frame can go back to browsing the collection and return to the same moment.

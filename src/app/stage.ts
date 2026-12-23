@@ -1,7 +1,7 @@
 import gsap from 'gsap';
 import { ARTS } from '../arts';
 import { hexToOklab, hexToRgb, oklabToHex, contrast, luminance, type RGB } from '../engine/color';
-import { Engine, type Rect } from '../engine/engine';
+import { Engine, RINGS, ringAt, type Rect } from '../engine/engine';
 import type { Zone } from './exporter';
 import type { Look } from '../engine/types';
 import { lookOf, type Doc, type Store } from './store';
@@ -9,6 +9,12 @@ import type { Sound } from './sound';
 import { win } from './win';
 
 const N = ARTS.length;
+/** Not in strict order, so the rings fall into place one after another like the tumblers of a lock. */
+const LAG = [0, 1.5, 1, 2.6, 2, 3.2];
+/** The rings loosen before the circle comes out and lock after it has left: this much of the movement at either end. */
+const LEAD = 0.1;
+/** A spring sets off slowly and arrives slowly. Undoing most of that makes the circle appear at once and cross the screen at an even pace. */
+const even = (f: number) => f + (0.5 - Math.sin(Math.asin(1 - 2 * f) / 3) - f) * 0.7;
 export const wrap = (i: number, n = N) => ((i % n) + n) % n;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
@@ -61,6 +67,8 @@ export class Stage {
   /** Where the picture itself is between two pieces. It follows the dial a little behind, so the circle glides however the dial is moved. */
   private p: number;
   private vp = 0;
+  /** Each ring's own place between two pieces. They wait for the circle, turn as it passes, and lock behind it. */
+  private rings: { p: number; v: number; due: number }[];
   private vx = 0;
   private flow = 1;
   private ripple = { t: 0, v: 0 };
@@ -79,6 +87,7 @@ export class Stage {
 
   constructor(readonly engine: Engine, private store: Store, private sound: Sound, start: number) {
     this.x = this.target = this.p = this.announced = start;
+    this.rings = Array.from({ length: RINGS }, () => ({ p: start, v: 0, due: start }));
     store.on(() => this.poke());
     if (this.reduced) { this.playing = false; this.flow = 0; }
   }
@@ -88,7 +97,10 @@ export class Stage {
   get dpr() { return Math.min(devicePixelRatio || 1, 2); }
   resize() { this.engine.size(win.w, win.h, this.dpr); this.poke(); }
 
-  get turning() { return this.dragging || Math.abs(this.p - Math.round(this.target)) > 0.0015; }
+  /** The largest distance between a mark and the picture or any of its rings. */
+  private off(mark: number) { return Math.max(Math.abs(this.p - mark), ...this.rings.map((b) => Math.abs(b.p - mark))); }
+  get turning(): boolean { return this.dragging || this.off(Math.round(this.target)) > 0.0015; }
+  private place(at: number) { this.x = this.p = at; this.vx = this.vp = 0; for (const b of this.rings) { b.p = b.due = at; b.v = 0; } }
 
   /** How far the hand turns the dial, in radians, to go from one piece to the next: the width of the picture seen from the hub. */
   get slot() {
@@ -110,14 +122,14 @@ export class Stage {
     // A long way round would flash every piece between, so jump next door first.
     if (Math.abs(d) > 1) {
       const base = at + d - Math.sign(d);
-      this.x = this.p = base; this.vx = this.vp = 0;
+      this.place(base);
       this.target = base + Math.sign(d);
     } else this.target = at + d;
     this.settle();
   }
   settle() {
     this.target = Math.round(this.target);
-    if (this.reduced) { this.x = this.p = this.target; this.vx = this.vp = 0; }
+    if (this.reduced) this.place(this.target);
     if (this.target !== this.announced) { this.announced = this.target; this.onSettle?.(wrap(this.target)); }
     this.poke();
   }
@@ -156,6 +168,15 @@ export class Stage {
     this.send(0.8, 1.3);
   }
 
+  /** How far round ring `i` should be when the change is a share `f` of the way: half way exactly as the circle crosses it. */
+  private due(i: number, f: number) {
+    const mid = LEAD + (1 - 2 * LEAD) * (ringAt(i) + ringAt(i + 1)) / 2;
+    const a = Math.max(0, mid - 0.42), b = Math.min(1, mid + 0.42);
+    if (f <= mid) { const t = clamp((f - a) / (mid - a), 0, 1); return t * t / 2; }
+    const t = clamp((b - f) / (b - mid), 0, 1);
+    return 1 - t * t / 2;
+  }
+
   private dial(dt: number) {
     const steps = Math.max(1, Math.ceil(dt / 0.008));
     const h = dt / steps;
@@ -170,12 +191,18 @@ export class Stage {
       const k = 70;
       this.vp += (k * (this.x - this.p) - 2 * Math.sqrt(k) * this.vp) * h;
       this.p += this.vp * h;
+      const lo = Math.floor(this.p + 1e-6), at = even(clamp(this.p - lo, 0, 1));
+      this.rings.forEach((b, i) => {
+        const k = 420 / (1 + LAG[i] * 0.5), due = lo + this.due(i, at), pace = (due - b.due) / h;
+        b.v += (k * (due - b.p) + 2 * Math.sqrt(k) * 0.8 * (pace * 0.6 - b.v)) * h;
+        b.p += b.v * h; b.due = due;
+      });
     }
     if (this.dragging) this.vx = (this.x - before) / Math.max(dt, 0.004);
     if (Math.floor(before + 0.5) !== Math.floor(this.x + 0.5)) this.sound.detent();
-    if (!this.dragging && Math.abs(this.x - this.target) < 0.0015 && Math.abs(this.vx) < 0.02 && Math.abs(this.p - this.target) < 0.0015 && Math.abs(this.vp) < 0.03) {
-      const was = this.x !== this.target || this.p !== this.target;
-      this.x = this.p = this.target; this.vx = this.vp = 0;
+    if (!this.dragging && Math.abs(this.x - this.target) < 0.0015 && Math.abs(this.vx) < 0.02 && Math.abs(this.vp) < 0.03 && this.off(this.target) < 0.0015 && this.rings.every((b) => Math.abs(b.v) < 0.03)) {
+      const was = this.x !== this.target || this.off(this.target) > 0;
+      this.place(this.target);
       if (was) { this.sound.lock(); this.poke(); }
     }
   }
@@ -203,7 +230,7 @@ export class Stage {
     const art = ARTS[wrap(Math.round(this.target))];
     this.phase += (dt * this.flow) / art.loop;
     // Run until the picture stands exactly on its mark, or it stays a fraction of a pixel aside.
-    if (turning || this.x !== this.target || this.p !== this.target) { this.dial(dt); this.dirty = Math.max(this.dirty, 1); }
+    if (turning || this.x !== this.target || this.off(this.target) > 0) { this.dial(dt); this.dirty = Math.max(this.dirty, 1); }
     const live = this.flow > 0 || busy;
     if (!live && this.dirty <= 0) { this.onFrame?.(false); return; }
     this.dirty--;
@@ -233,12 +260,12 @@ export class Stage {
     const turning = this.turning;
     // The circle belongs to the later of the two pieces: it opens on the way forward and closes back into the dial on the way back.
     const lo = Math.floor(this.p + 1e-6), f = clamp(this.p - lo, 0, 1);
-    /** `k` is the share of full resolution, `over` how much picture to draw past the sides, `rise` past top and bottom, for the turning to use. */
-    const draw = (s: 0 | 1, r: { w: number; h: number }, doc: Doc, k = 1, over = 0, rise = over) => {
+    /** `k` is the share of full resolution, `past` how much more picture to draw left, right, and above and below, for the turning to use. */
+    const draw = (s: 0 | 1, r: { w: number; h: number }, doc: Doc, k = 1, past?: [number, number, number]) => {
       const w = Math.max(2, r.w), h = Math.max(2, r.h);
       const { look, zone } = this.look(doc, { w, h });
       e.draw(s, look, this.phase, w * scale * k, h * scale * k, {
-        width: w * this.dpr, height: h * this.dpr, tile: over ? { x: -over, y: -rise, w: 1 + over * 2, h: 1 + rise * 2 } : undefined,
+        width: w * this.dpr, height: h * this.dpr, tile: past ? { x: -past[0], y: -past[2], w: 1 + past[0] + past[1], h: 1 + past[2] * 2 } : undefined,
       }, zone);
     };
     const ground = this.groundRgb;
@@ -256,17 +283,34 @@ export class Stage {
     } else {
       const A = this.store.docFor(ARTS[wrap(lo)].id), B = this.store.docFor(ARTS[wrap(lo + 1)].id);
       const w = clamp(Math.min(l.w, l.h) * 0.16, 56, 150);
-      const swing = Math.min(0.07, (0.1 * l.w) / far);
       // It starts out of sight under the rim of the dial and ends well past the last corner, so neither end of the movement is ever seen.
-      const r = near - w * 0.2 + (far + w * 1.6 - near) * f;
-      const ring = f > 0 ? { r, w, turnA: f * swing, turnB: (f - 1) * swing, swell: 1 + (1 - f) * 0.07, open: Math.min(1, f / 0.12) } : undefined;
+      const go = clamp((even(f) - LEAD) / (1 - 2 * LEAD), 0, 1);
+      const r = near - w * 0.2 + (far + w * 1.6 - near) * go;
+      const ring = go > 0 ? { r, w, swell: 1 + (1 - go) * 0.05, open: Math.min(1, go / 0.12) } : undefined;
+      // How far a ring goes round from one piece to the next, the way the dial turns. A narrow screen has less picture beside it to turn in.
+      const gap = Math.min(0.34, (0.56 * l.w) / far);
+      const span = far - l.R;
+      const turns = this.rings.map((b) => clamp(b.p - lo, -0.6, 1.6));
+      const lock = turning ? { from: l.R, span, angles: turns.map((v) => v * gap), gap } : undefined;
       // Two pictures at once cost twice as much, so both are drawn smaller. As soon as only one shows, it is sharp again while it still moves.
       const whole = !ring || r < near - 2 ? 0 : r - w > far ? 1 : -1;
-      const share = whole < 0 ? 0.8 : 1, over = !ring ? 0 : whole < 0 ? 0.12 : 0.05;
-      const rise = !ring ? 0 : whole < 0 ? clamp((swing * l.w * 0.5 + w * 0.3) / l.h, 0.04, 0.14) : 0.03;
-      if (whole !== 1) draw(0, l, A, share, over, rise);
-      if (whole !== 0) draw(1, l, B, share, over, rise);
-      e.present({ ...base, ring, a: this.away && !this.dim.v ? { x: -9, y: -9, w: 1, h: 1, r: 0 } : l, grain: [A.grain, B.grain], dim: this.dim.v, focus: this.away ? { x: -99, y: -99, w: 1, h: 1, r: 0 } : this.focus });
+      const share = whole < 0 ? 0.8 : 1;
+      // Real picture is drawn only on the side a ring turns in from, and only as far as the rings now on show need.
+      const past = (on: (i: number) => boolean, off: number): [number, number, number] | undefined => {
+        if (!lock) return undefined;
+        let left = 0.02, right = 0.02, up = 0.02;
+        turns.forEach((v, i) => {
+          if (!on(i)) return;
+          const a = (v - off) * gap, side = (Math.abs(a) * (l.R + span * ringAt(i + 1))) / l.w;
+          if (a > 0) right = Math.max(right, side); else left = Math.max(left, side);
+          up = Math.max(up, (Math.abs(a) * l.w * 0.5) / l.h);
+        });
+        const lens = whole < 0 ? (w * 0.3) / l.h : 0;
+        return [Math.min(left, 0.4), Math.min(right, 0.4), Math.min(up + lens, 0.2)];
+      };
+      if (whole !== 1) draw(0, l, A, share, past((i) => l.R + span * ringAt(i + 1) > r || whole === 0, 0));
+      if (whole !== 0) draw(1, l, B, share, past((i) => l.R + span * ringAt(i) < r, 1));
+      e.present({ ...base, ring, lock, a: this.away && !this.dim.v ? { x: -9, y: -9, w: 1, h: 1, r: 0 } : l, grain: [A.grain, B.grain], dim: this.dim.v, focus: this.away ? { x: -99, y: -99, w: 1, h: 1, r: 0 } : this.focus });
     }
     if (!this.compiled) { this.compiled = true; void this.warm(); }
   }
