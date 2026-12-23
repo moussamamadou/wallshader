@@ -6,6 +6,7 @@ import type { Zone } from './exporter';
 import type { Look } from '../engine/types';
 import { lookOf, type Doc, type Store } from './store';
 import type { Sound } from './sound';
+import { win } from './win';
 
 const N = ARTS.length;
 /** Outer bands are heavier, but not in strict order, so they fall into place like tumblers. */
@@ -82,7 +83,7 @@ export class Stage {
   poke() { this.dirty = 3; this.idleAt = performance.now(); }
   setGround(hex: string) { this.groundRgb = hexToRgb(hex); this.poke(); }
   get dpr() { return Math.min(devicePixelRatio || 1, 2); }
-  resize() { this.engine.size(innerWidth, innerHeight, this.dpr); this.poke(); }
+  resize() { this.engine.size(win.w, win.h, this.dpr); this.poke(); }
 
   get turning() { return this.dragging || this.bands.some((b) => Math.abs(b.p - Math.round(this.target)) > 0.0015); }
 

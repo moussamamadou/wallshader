@@ -23,7 +23,7 @@ const menu = [
       <h1 class="sr">Wallshader, a studio for generative wallpapers</h1>
       <canvas id="art" aria-label="The artwork. Drag to turn to the next piece, or through time when it is frozen." role="img"></canvas>
       <div id="dim" aria-hidden="true"></div>
-      <div id="screens" aria-hidden="true"><div class="screen"></div><div class="screen"></div></div>
+      <div id="screens" aria-hidden="true"><div class="screen"></div><div class="screen"></div><canvas id="rim"></canvas></div>
 
       <header id="top">
         <button id="mark" type="button" aria-label="Wallshader, back to Explore">Wallshader</button>
@@ -49,9 +49,10 @@ const menu = [
       <canvas id="dial" role="slider" tabindex="0"></canvas>
       <nav id="hub" aria-label="Studio">
         <button type="button" data-go="create" aria-pressed="false">Customise</button>
-        <button type="button" id="shutter">
-          <svg viewBox="-44 -44 88 88" aria-hidden="true"><g id="gear"></g><path id="sweep" /><circle r="35" id="cap" /><path id="glyph" /></svg>
-          <span>Freeze</span>
+        <button type="button" id="shutter" aria-label="Freeze">
+          <canvas id="gauge" aria-hidden="true"></canvas><i id="cap"></i>
+          <span class="live"><svg viewBox="-44 -44 88 88" aria-hidden="true"><path d="M-6.5 -19H-2V-5.5H-6.5ZM2 -19H6.5V-5.5H2Z" /></svg><b>Freeze</b></span>
+          <span class="held"><svg viewBox="-44 -44 88 88" aria-hidden="true"><path d="M-5 -20L8 -12L-5 -4Z" /></svg><b>Play</b></span>
         </button>
         <button type="button" data-go="frame" aria-pressed="false">Preview</button>
       </nav>

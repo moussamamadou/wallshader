@@ -1,5 +1,6 @@
 import { mixHex } from '../engine/color';
 import type { Layout, Tone } from './stage';
+import { win } from './win';
 
 /** What the big ring currently measures. One ring, many scales. */
 export interface Scale {
@@ -29,6 +30,8 @@ export interface Scale {
 }
 
 const RING = 58;
+/** How tall the canvas is, in app.css too. */
+export const TALL = 190;
 
 /** The instrument: a disc rising from the bottom edge, engraved on canvas, turned with a finger. */
 export class Dial {
@@ -78,7 +81,7 @@ export class Dial {
   }
 
   private angle(e: PointerEvent) { const l = this.layout(); return Math.atan2(e.clientX - l.cx, l.cy + this.drop() - e.clientY); }
-  private drop() { return (1 - this.rise.v) * 190; }
+  private drop() { return (1 - this.rise.v) * TALL; }
   /** Is a point on the ring? Used so the artwork below still receives touches either side of it. */
   hits(x: number, y: number) { const l = this.layout(); return Math.hypot(x - l.cx, y - l.cy - this.drop()) < l.R + 10; }
 
@@ -120,7 +123,8 @@ export class Dial {
   draw(force = false) {
     const l = this.layout(), s = this.scale;
     if (!s) return;
-    const W = this.canvas.clientWidth, H = this.canvas.clientHeight;
+    // The size is known, never asked for: this runs on every frame, and asking would force a layout.
+    const W = win.w, H = TALL;
     const v = s.value();
     const key = [W, H, l.cx.toFixed(1), l.cy.toFixed(1), l.R.toFixed(1), v.toFixed(4), this.rise.v.toFixed(3), this.swap.v.toFixed(3), this.tone.ground, this.tone.accent, s.id, this.hot, s.rest?.()].join();
     if (!force && key === this.key) return;
@@ -128,13 +132,13 @@ export class Dial {
     const dpr = Math.min(devicePixelRatio || 1, 2.5);
     if (this.canvas.width !== Math.round(W * dpr) || this.canvas.height !== Math.round(H * dpr)) { this.canvas.width = Math.round(W * dpr); this.canvas.height = Math.round(H * dpr); }
     const g = this.g;
-    const top = innerHeight - H;
+    const top = win.h - H;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, W, H);
     if (this.rise.v < 0.01) return;
     const cx = l.cx, cy = l.cy - top + this.drop(), R = l.R;
     const { ground, ink, accent, dark } = this.tone;
-    const half = Math.min(Math.acos(Math.max(-1, Math.min(1, (l.cy + this.drop() - innerHeight) / R))) + 0.03, Math.PI / 2);
+    const half = Math.min(Math.acos(Math.max(-1, Math.min(1, (l.cy + this.drop() - win.h) / R))) + 0.03, Math.PI / 2);
 
     // Body, then a second, slightly raised disc inside the ring.
     g.fillStyle = mixHex(ground, ink, dark ? 0.045 : 0);

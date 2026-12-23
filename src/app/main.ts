@@ -4,23 +4,29 @@ import { contrast, luminance, mixHex, shiftPalette, toLinear } from '../engine/c
 import { Engine, type Rect } from '../engine/engine';
 import type { ArtDef, Look, Palette } from '../engine/types';
 import { clockOf, DEVICES, overlayHTML, shapeOfDevice, slotOfDevice, zoneOf, type Device, type Overlay } from './devices';
-import { Dial, type Scale } from './dial';
+import { Dial, TALL, type Scale } from './dial';
 import type { Container, Progress, StillType } from './exporter';
 import { groupsOf } from './groups';
 import { PORTRAIT, tryMove } from './moves';
+import { reel } from './reel';
+import { Gauge } from './gauge';
+import { Rim, type Edge } from './rim';
 import { Sound } from './sound';
 import { Stage, toneOf, wrap, type Layout } from './stage';
 import { fold, type Face } from './fold';
+import { win } from './win';
 import { composedApart, copyDoc, cutOf, decodeDoc, docFrom, encodeDoc, indexOf, lookFor, lookOf, randomise, shapeOf, Store, type Crop, type Doc, type Shape, SLOTS, startCrop } from './store';
 
 type Mode = 'explore' | 'create' | 'frame' | 'export' | 'kept';
 type Group = 'shape' | 'colour' | 'fine';
 const $ = <T extends Element = HTMLElement>(s: string, root: ParentNode = document) => root.querySelector<T>(s)!;
+/** Writing the same words again would still lay them out again. */
+const write = (el: Element, text: string) => { if (el.textContent !== text) el.textContent = text; };
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const body = document.body;
-const small = () => innerWidth <= 820;
+const small = () => win.w <= 820;
 /** The canvas is always the whole window, whatever is laid over it. */
-const canvas = () => innerWidth / innerHeight;
+const canvas = () => win.w / win.h;
 
 /** Crops belong to the canvas they were cut from. On another canvas they are re-cut around the same centre, or dropped. */
 function adopt(d: Doc): Doc {
@@ -100,6 +106,8 @@ async function boot() {
     location.replace(url);
   };
   const stage = new Stage(engine, store, sound, indexOf(store.current.art));
+  const gauge = new Gauge($<HTMLCanvasElement>('#gauge'));
+  const rim = new Rim($<HTMLCanvasElement>('#rim'));
   const dial = new Dial($<HTMLCanvasElement>('#dial'), () => stage.layout, () => wake());
   if (incoming?.phase !== undefined) { stage.phase = incoming.phase; stage.stop(); app.browsing = false; }
 
@@ -120,11 +128,11 @@ async function boot() {
   /** The free part of the window, between the header and the dial or sheet. */
   const zone = () => {
     const top = small() ? (app.mode === 'frame' ? 76 : 64) : 76;
-    const foot = small() && app.mode === 'export' ? Math.round(innerHeight * 0.5) + 14 : hump() + (small() && app.mode === 'frame' ? 200 : 14);
+    const foot = small() && app.mode === 'export' ? Math.round(win.h * 0.5) + 14 : hump() + (small() && app.mode === 'frame' ? 200 : 14);
     // The preview's own controls stand to the left of a wide screen.
     const left = !small() && app.mode === 'frame' ? 320 : 0;
     // A folding phone keeps room below it for the button that opens and closes it.
-    return { x: left, y: top, w: innerWidth - aside() - left, h: innerHeight - top - foot - (app.device.kind === 'duo' ? 72 : 0) };
+    return { x: left, y: top, w: win.w - aside() - left, h: win.h - top - foot - (app.device.kind === 'duo' ? 72 : 0) };
   };
   const fit = (area: { x: number; y: number; w: number; h: number }, aspect: number, share = 1): Rect => {
     let w = area.w * share, h = w / aspect;
@@ -133,7 +141,7 @@ async function boot() {
   };
 
   function target(d = app.device): Layout {
-    const W = innerWidth, H = innerHeight;
+    const W = win.w, H = win.h;
     // The ring keeps its place when a panel opens, so the hand never has to follow Play. The panel covers the far end of it.
     const cx = Math.min(W / 2, W - aside() - 176);
     const R = small() ? Math.max(430, W * 1.05) : clamp(W * 0.62, 640, 1200);
@@ -176,7 +184,7 @@ async function boot() {
     return c;
   }
   const cropRect = (d: Device): Rect => {
-    const W = innerWidth, H = innerHeight;
+    const W = win.w, H = win.h;
     if (canvas() >= 1) {
       // The phone stands still over the dial, as large as fits, and the picture moves behind it.
       const y = 76, h = H - y - hump() - 14, w = h * aspectOf(d);
@@ -213,7 +221,7 @@ async function boot() {
     if (onCanvas() && canvas() >= 1) {
       // Fit the picture to the phone, and let the rest of it fill the window behind.
       const b = cutOf(cropFor(app.device), aspectOf(app.device)), p = cropRect(app.device), k = b.h / p.h;
-      return { x: b.x + b.w / 2 + ((innerWidth / 2 - p.x - p.w / 2) * k) / canvas(), y: b.y + b.h / 2 + (innerHeight / 2 - p.y - p.h / 2) * k, h: k * innerHeight };
+      return { x: b.x + b.w / 2 + ((win.w / 2 - p.x - p.w / 2) * k) / canvas(), y: b.y + b.h / 2 + (win.h / 2 - p.y - p.h / 2) * k, h: k * win.h };
     }
     if (!framing() || onCanvas() || composedApart(aspectOf(app.device), canvas())) return { x: 0.5, y: 0.5, h: 1 };
     const b = cutOf(cropFor(app.device), aspectOf(app.device));
@@ -227,7 +235,7 @@ async function boot() {
     if (framing() && composedApart(aspectOf(app.device), A)) return { look: lookOf(doc, asp, slotOfDevice(app.device)), zone: stage.zones.wide };
     const look = { ...lookOf(doc, A), quiet: quietOf(doc) };
     if (onCanvas()) {
-      const p = cropRect(app.device), z = stage.zones.tall, H = innerHeight;
+      const p = cropRect(app.device), z = stage.zones.tall, H = win.h;
       if (canvas() >= 1) look.cut = { x: part.x - part.h / 2, y: part.y - part.h / 2, w: part.h, h: part.h };
       return { look, zone: [(p.y + z[0] * p.h) / H, (z[1] * p.h) / H, 0] };
     }
@@ -254,6 +262,8 @@ async function boot() {
   }
 
   let moving: gsap.core.Tween | undefined;
+  /** Where the screens will stand once the layout has finished moving. */
+  let bound: Rect[] | null = null;
   function relayout(animate = true) {
     landFold();
     const t = target();
@@ -272,15 +282,18 @@ async function boot() {
       gsap.to(now.b, { ...p.b, duration: time, delay: time * 0.35, ease: 'expo.out' });
       gsap.to(stage.pairFade, { v: 1, duration: time * 0.5, delay: time * 0.4 });
       Object.assign(t, p.a);
+      bound = [p.a, p.b];
     } else if (stage.pair) {
       gsap.killTweensOf([stage.pair.a, stage.pair.b, stage.pairFade]);
       Object.assign(stage.layout, stage.pair.a);
       stage.pair = null;
     }
+    if (!pair) bound = [onCanvas() ? cropRect(app.device) : t];
+    if (!time) bound = null;
     moving?.kill();
     gsap.killTweensOf(part);
     gsap.to(part, { ...partFor(), duration: time, ease: 'expo.inOut' });
-    moving = gsap.to(stage.layout, { ...t, duration: time, ease: 'expo.inOut', onUpdate: () => { stage.poke(); place(); }, onComplete: () => { stage.poke(); place(); judgeSoon(); if (pair) setTimeout(place, 400); } });
+    moving = gsap.to(stage.layout, { ...t, duration: time, ease: 'expo.inOut', onUpdate: () => { stage.poke(); place(); }, onComplete: () => { stage.poke(); if (!pair) bound = null; place(); judgeSoon(); const mine = bound; if (pair) setTimeout(() => { if (bound === mine) { bound = null; place(); } }, 400); } });
     if (!animate) place();
     screens();
   }
@@ -291,27 +304,73 @@ async function boot() {
     const x = p.x - g, y = p.y - g, w = p.w + g * 2, h = p.h + g * 2, c = p.r + g;
     return `path(evenodd, "M-60 -60H${r.w + 60}V${r.h + 60}H-60ZM${x + c} ${y}h${w - 2 * c}a${c} ${c} 0 0 1 ${c} ${c}v${h - 2 * c}a${c} ${c} 0 0 1 ${-c} ${c}h${2 * c - w}a${c} ${c} 0 0 1 ${-c} ${-c}v${2 * c - h}a${c} ${c} 0 0 1 ${c} ${-c}Z")`;
   };
-  function place() {
+  const wrote = new WeakMap<HTMLElement, Record<string, string>>();
+  /** Set styles, touching only the ones that changed. */
+  function style(el: HTMLElement, css: Record<string, string>) {
+    let was = wrote.get(el);
+    if (!was) wrote.set(el, (was = {}));
+    for (const k in css) if (was[k] !== css[k]) { was[k] = css[k]; el.style.setProperty(k, css[k]); }
+  }
+  const laid = new Map<HTMLElement, Rect>();
+  const carry = (r: Rect, g: Rect) => `translate(${r.x - g.x}px, ${r.y - g.y}px) scale(${r.w / g.w}, ${r.h / g.h})`;
+  /**
+   * Put everything where the layout says. Each screen is laid out once, where it will come to rest, and carried there by a transform.
+   * While a finger holds it (`held`) it keeps the size it had, and is laid out again on letting go.
+   * On the way from one shape to another, each thing on the screen keeps its place and its proportions, and the frame is drawn by hand.
+   */
+  function place(held = false) {
     const l = stage.layout;
-    const el = dial.canvas;
-    el.style.clipPath = `circle(${l.R + 14}px at ${l.cx}px ${l.cy - (innerHeight - 190)}px)`;
-    $('#hub').style.left = $('#stamp').style.left = `${l.cx}px`;
+    // The ring lets touches beside it through to the artwork. While it slides there is nothing to clip.
+    style(dial.canvas, { 'clip-path': bound ? 'none' : `circle(${l.R + 14}px at ${l.cx}px ${l.cy - (win.h - TALL)}px)` });
+    for (const id of ['#hub', '#stamp']) style($(id), { translate: `calc(${l.cx}px - 50%) 0` });
     const over = onCanvas() ? cropRect(app.device) : null;
     const rects = stage.pair ? [stage.pair.a, stage.pair.b] : [over ?? l];
-    $('#dim').style.clipPath = over ? holeIn({ w: innerWidth, h: innerHeight }, { ...over, r: small() ? 0 : over.r }, 0) : '';
+    dimAround(over && { ...over, r: small() ? 0 : over.r });
+    const edges: Edge[] = [];
     document.querySelectorAll<HTMLElement>('.screen').forEach((s, i) => {
       const r = rects[i];
-      s.hidden = !r;
+      if (s.hidden !== !r) s.hidden = !r;
       if (!r) return;
       const d = stage.pair ? pairOf()[i] : app.device;
       const bare = over && small();
-      s.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;--r:${bare ? 0 : r.r}px;--l:${bare ? 0 : r.l ?? r.r}px;--b:${bare ? 0 : d.bezel * Math.min(r.w, r.h)}px;--m:${d.rim ? d.rim * Math.min(r.w, r.h) : 1.5}px`;
-      if (d.kind === 'duo' && framing()) s.dataset.pose = d.id === 'duo' ? 'shut' : 'open'; else delete s.dataset.pose;
-      // The desktop's frame passes behind the phone.
-      if (stage.pair && !i && !aparted) { const p = stage.pair.b; s.style.clipPath = holeIn(r, { ...p, x: p.x - r.x, y: p.y - r.y }, pairOf()[1].bezel * p.w + 2); }
+      const g: Rect & { l?: number } = (held && laid.get(s)) || { ...(bound?.[i] ?? r) }, side = Math.min(g.w, g.h);
+      laid.set(s, g);
+      style(s, {
+        left: `${g.x}px`, top: `${g.y}px`, width: `${g.w}px`, height: `${g.h}px`, transform: carry(r, g),
+        '--r': `${bare ? 0 : g.r}px`, '--l': `${bare ? 0 : g.l ?? g.r}px`, '--b': `${bare ? 0 : d.bezel * side}px`, '--m': `${d.rim ? d.rim * side : 1.5}px`,
+      });
+      const pose = d.kind === 'duo' && framing() ? (d.id === 'duo' ? 'shut' : 'open') : undefined;
+      if (s.dataset.pose !== pose) { if (pose) s.dataset.pose = pose; else delete s.dataset.pose; }
+      const sx = r.w / g.w, sy = r.h / g.h, odd = Math.abs(sx / sy - 1) > 0.005;
+      s.classList.toggle('odd', odd);
+      // A phone's furniture is measured in widths, a folding phone's and a computer's in heights.
+      const k = d.kind === 'duo' || d.kind === 'desktop' || d.kind === 'wide' ? sy : d.kind === 'tablet' ? Math.min(sx, sy) : sx;
+      for (const it of s.firstElementChild?.children ?? []) style(it as HTMLElement, { scale: odd ? `${k / sx} ${k / sy}` : 'none' });
+      if (odd && !bare) {
+        const short = Math.min(r.w, r.h);
+        edges.push({ rect: r, bezel: d.bezel * short, rim: d.rim ? d.rim * short : 1.5, metal: pose ? '#9b9da2' : mixHex('#08080a', tone.ink, 0.34), spine: pose === 'shut' });
+      }
+      // The desktop's frame passes behind the phone. It is cut once, for where the two will stand.
+      const p = stage.pair && !i && !aparted ? bound?.[1] ?? stage.pair.b : null;
+      style(s, { 'clip-path': p ? holeIn(g, { ...p, x: p.x - g.x, y: p.y - g.y }, pairOf()[1].bezel * p.w + 2) : 'none' });
     });
+    rim.draw(edges);
     poseButton();
     dial.draw();
+  }
+  /** Grey out everything but the phone. The sheet is far larger than the window, so moving the phone only moves the sheet. */
+  let hole: Rect | null = null;
+  function dimAround(p: Rect | null) {
+    const el = $('#dim');
+    if (!p) { hole = null; style(el, { 'clip-path': '' }); return; }
+    const x = win.w * 2, y = win.h * 2;
+    if (!hole || Math.abs(Math.log(p.w / hole.w)) > 0.5 || Math.abs(p.w / p.h - hole.w / hole.h) > 1e-3 || hole.r !== p.r) {
+      hole = { x, y, w: p.w, h: p.h, r: p.r };
+      const w = x * 2 + p.w, h = y * 2 + p.h;
+      style(el, { width: `${w}px`, height: `${h}px`, 'clip-path': holeIn({ w, h }, hole, 0) });
+    }
+    const k = p.w / hole.w;
+    style(el, { transform: `translate(${p.x - hole.x * k}px, ${p.y - hole.y * k}px) scale(${k})` });
   }
 
   /* ---------- Opening and closing a folding phone ---------- */
@@ -323,7 +382,7 @@ async function boot() {
     b.hidden = !on;
     if (!on) return;
     const a = zone(), shut = app.device.id === 'duo';
-    b.style.left = `${a.x + a.w / 2}px`; b.style.top = `${a.y + a.h + 18}px`;
+    style(b, { left: `${a.x + a.w / 2}px`, top: `${a.y + a.h + 18}px` });
     if (b.dataset.pose === app.device.id) return;
     b.dataset.pose = app.device.id;
     b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${shut ? 'M12 5v14M12 5l-8 2v10l8 2M12 5h8v14h-8' : 'M7 4h7a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H7zM4.500 5v14'}"/></svg><span>${shut ? 'Open iPhone Duo' : 'Close iPhone Duo'}</span>`;
@@ -388,6 +447,8 @@ async function boot() {
   /* ---------- Colour of the room ---------- */
 
   let tone = toneOf(store.current);
+  /** How far round the arc on Freeze has gone: the place in the loop of a held frame, or the progress of a save. */
+  let sweepAt = 0;
   function paintRoom() {
     tone = toneOf(store.current);
     // A tinted wall changes how a palette looks, so the room goes grey while colours are being judged.
@@ -396,7 +457,9 @@ async function boot() {
     s.setProperty('--ground', tone.ground); s.setProperty('--ink', tone.ink); s.setProperty('--accent', tone.accent);
     s.setProperty('--act', tone.dark ? '#f6f2ea' : '#17150f'); s.setProperty('--onact', tone.dark ? '#15130f' : '#ffffff');
     s.setProperty('--onaccent', contrast(luminance(tone.accent), luminance('#0c0a10')) > 5 ? '#0c0a10' : '#ffffff');
+    body.classList.toggle('pale', !tone.dark);
     dial.tone = tone;
+    gauge.draw(wrap(stage.phase, 1), sweepAt, tone);
     stage.setGround(tone.ground);
     dial.draw(true);
   }
@@ -424,7 +487,7 @@ async function boot() {
   };
   async function judge(early = false) {
     if (stage.hold || (stage.turning && !early)) return judgeSoon();
-    const doc = store.current, W = innerWidth, H = innerHeight;
+    const doc = store.current, W = win.w, H = win.h;
     const set = (el: HTMLElement, white: boolean) => { el.style.setProperty('--on', white ? '#fff' : '#100e0a'); el.style.setProperty('--halo', white ? 'rgb(0 0 0 / .4)' : 'rgb(255 255 255 / .5)'); el.style.setProperty('--pool', white === tone.dark ? tone.ground : white ? '#0c0a10' : '#f6f2ea'); };
     if (!framing()) {
       // A moving piece is judged over its whole loop, so the lettering survives the highlight that is still to come.
@@ -459,8 +522,8 @@ async function boot() {
         const calm = doc.framing[slotOfDevice(d)].quiet > 0;
         // Speak only when there is something to do: under 3 to 1, the least for lettering this large. The Home Screen has no large clock to judge.
         const mute = (tall && app.view === 'home') || (r.best >= 3 && !calm);
-        $('#reading').textContent = mute ? '' : calm ? `Darkened behind the ${what}.` : `Low contrast behind the ${what}.`;
-        $('#calm').textContent = calm ? 'Undo' : `Darken behind ${what}`;
+        write($('#reading'), mute ? '' : calm ? `Darkened behind the ${what}.` : `Low contrast behind the ${what}.`);
+        write($('#calm'), calm ? 'Undo' : `Darken behind ${what}`);
         $('#calm').hidden = mute;
       }
     }
@@ -517,7 +580,7 @@ async function boot() {
   function chooseScale() {
     const half = Math.acos(clamp(1 - hump() / stage.layout.R, -1, 1));
     // Close enough that both neighbours can always be read and tapped.
-    pieces.pitch = small() ? Math.min(half * 0.82, Math.asin(Math.min(0.9, (innerWidth * 0.36) / (stage.layout.R - 37)))) : Math.min(half * 0.62, 0.3);
+    pieces.pitch = small() ? Math.min(half * 0.82, Math.asin(Math.min(0.9, (win.w * 0.36) / (stage.layout.R - 37)))) : Math.min(half * 0.62, 0.3);
     time.pitch = small() ? 0.2 : 0.115;
     dial.set(onTime() ? time : pieces);
     gsap.killTweensOf(dial.swap);
@@ -649,7 +712,7 @@ async function boot() {
     if (app.mode !== 'create') return;
     sheet.querySelectorAll<HTMLElement>('[data-move]').forEach((b, i) => {
       const t = tryMove(aim(), i);
-      $('b', b).textContent = t.label;
+      write($('b', b), t.label);
       thumb(smallLook(t.doc), stage.phase, $('.pic', b));
     });
   }
@@ -668,27 +731,79 @@ async function boot() {
     const undo = sheet.querySelector<HTMLButtonElement>('[data-do=undo]'), redo = sheet.querySelector<HTMLButtonElement>('[data-do=redo]');
     if (undo) undo.disabled = !store.canUndo && !pending;
     if (redo) redo.disabled = !store.canRedo;
-    $('#t-keep').textContent = store.isFavourite(heldPhase()) ? 'Remove from favourites' : 'Add to favourites';
-    $('#t-kept').textContent = `Favourites${store.favourites.length ? `, ${store.favourites.length}` : ''}`;
-    if (app.mode === 'create') $('#work').textContent = `${store.def.name} · ${paletteName(d)}`;
-    sheet.querySelectorAll<HTMLElement>('[data-hue]').forEach((b, i) => b.setAttribute('aria-pressed', String(samePalette(store.def.presets[i].palette, d.palette))));
+    write($('#t-keep'), store.isFavourite(heldPhase()) ? 'Remove from favourites' : 'Add to favourites');
+    write($('#t-kept'), `Favourites${store.favourites.length ? `, ${store.favourites.length}` : ''}`);
+    if (app.mode === 'create') write($('#work'), `${store.def.name} · ${paletteName(d)}`);
+    sheet.querySelectorAll<HTMLElement>('[data-hue]').forEach((b, i) => attr(b, 'aria-pressed', String(samePalette(store.def.presets[i].palette, d.palette))));
     sheet.querySelectorAll<HTMLElement>('[data-param]').forEach((r) => {
       const id = r.dataset.param!, p = paramOf(id), v = readParam(id);
-      const i = $<HTMLInputElement>('input', r);
-      if (document.activeElement !== i || !pressed) i.value = String(v);
-      i.setAttribute('aria-valuetext', show(id));
-      $('output', r).textContent = show(id);
-      r.style.setProperty('--v', String((v - p.min) / (p.max - p.min)));
+      const i = $<HTMLInputElement>('input', r), text = show(id);
+      if (r !== pulled && i.value !== String(v)) i.value = String(v);
+      attr(i, 'aria-valuetext', text);
+      tell($('output', r), id, text);
+      style(r, { '--v': String(Math.max(0.001, (v - p.min) / (p.max - p.min))) });
     });
-    sheet.querySelectorAll<HTMLElement>('[data-stop]').forEach((el) => { const h = c.palette[+el.dataset.stop!]; (el as HTMLInputElement).value = h; el.parentElement!.style.background = h; });
-    const no = sheet.querySelector('[data-seedno]'); if (no) no.textContent = `Variation ${c.seed}`;
+    // The swatches go straight to the colours the picture is travelling to.
+    sheet.querySelectorAll<HTMLInputElement>('[data-stop]').forEach((el) => { const h = d.palette[+el.dataset.stop!]; if (el.value !== h) el.value = h; style(el.parentElement!, { background: h }); });
+    const no = sheet.querySelector('[data-seedno]'); if (no) write(no, `Variation ${c.seed}`);
+  }
+  const attr = (el: Element, k: string, v: string) => { if (el.getAttribute(k) !== v) el.setAttribute(k, v); };
+  /** The number beside a slider starts as plain text. Once it moves, every value it can take is written on a strip that slides. */
+  const strips = new WeakMap<HTMLElement, { text: string; at?: Map<string, number>; to?: (i: number) => void }>();
+  function tell(el: HTMLElement, id: string, text: string) {
+    const s = strips.get(el);
+    if (s?.text === text) return;
+    if (!s) { el.textContent = text; strips.set(el, { text }); return; }
+    s.text = text;
+    if (!s.to) {
+      const p = paramOf(id), all = new Set(Array.from({ length: 1201 }, (_, i) => show(id, p.min + ((p.max - p.min) * i) / 1200)));
+      s.at = new Map([...all.add(text)].map((v, i) => [v, i]));
+      s.to = reel(el, [...s.at.keys()]);
+    }
+    const i = s.at!.get(text);
+    if (i === undefined) { el.textContent = text; s.to = undefined; } else s.to(i);
   }
   const heldPhase = () => (stage.playing ? undefined : wrap(stage.phase, 1));
 
-  let pressed = false;
-  addEventListener('pointerdown', () => { pressed = true; }, true);
-  addEventListener('pointerup', () => { pressed = false; }, true);
-  addEventListener('pointercancel', () => { pressed = false; }, true);
+  /**
+   * Dragging a slider. The whole row is the handle and its line ends under the pointer. The browser's own thumb would be laid out on
+   * every step, so the input is only told where it ended up; it still answers the keyboard and screen readers.
+   */
+  let pulled: HTMLElement | null = null;
+  sheet.addEventListener('pointerdown', (e) => {
+    const r = (e.target as HTMLElement).closest<HTMLElement>('[data-param]');
+    if (!r || e.button || pulled) return;
+    const i = $<HTMLInputElement>('input', r), box = r.getBoundingClientRect(), min = +i.min, max = +i.max, step = +i.step, from = e.clientX;
+    let going = e.pointerType === 'mouse', last = '';
+    const to = (x: number) => {
+      const v = min + Math.round((clamp((x - box.x) / box.width, 0, 1) * (max - min)) / step) * step, now = String(v);
+      if (now === last) return;
+      last = now; land(); writeParam(r.dataset.param!, v);
+    };
+    const drag = (n: PointerEvent) => {
+      if (n.pointerId !== e.pointerId) return;
+      // A finger may be about to scroll the panel instead.
+      if (!going && Math.abs(n.clientX - from) > 4) going = true;
+      if (going) to(n.clientX);
+    };
+    const drop = (n: PointerEvent) => {
+      if (n.pointerId !== e.pointerId) return;
+      if (n.type === 'pointerup' && !going) to(n.clientX);
+      pulled = null;
+      for (const [t, f] of [['pointermove', drag], ['pointerup', drop], ['pointercancel', drop]] as const) r.removeEventListener(t, f);
+      if (last) { store.commit(); landed(); }
+    };
+    pulled = r;
+    r.setPointerCapture(e.pointerId);
+    for (const [t, f] of [['pointermove', drag], ['pointerup', drop], ['pointercancel', drop]] as const) r.addEventListener(t, f);
+    if (going) to(from);
+  });
+
+  // Pressing a row gives its input the focus, so the arrow keys carry on from there.
+  sheet.addEventListener('mousedown', (e) => {
+    const r = (e.target as HTMLElement).closest<HTMLElement>('[data-param]');
+    if (r) { e.preventDefault(); $('input', r).focus({ preventScroll: true }); }
+  });
 
   sheet.addEventListener('input', (e) => {
     const el = e.target as HTMLInputElement;
@@ -873,7 +988,8 @@ async function boot() {
       whole = (n + done) / list.length;
       const left = whole > 0.04 ? ((performance.now() - t0) / whole) * (1 - whole) / 1000 : 0;
       bar.style.transform = `scaleX(${1 - whole})`;
-      label.textContent = `${Math.floor(whole * 100)}%  ${note}${left > 3 ? `, ${left > 90 ? `${Math.round(left / 60)} min` : `${Math.ceil(left)} s`} left` : ''}. Cancel`;
+      const words = `${Math.floor(whole * 100)}%  ${note}${left > 3 ? `, ${left > 90 ? `${Math.round(left / 60)} min` : `${Math.ceil(left)} s`} left` : ''}. Cancel`;
+      write(label, words);
       sweep(whole);
     };
     try {
@@ -946,7 +1062,7 @@ async function boot() {
     body.classList.remove('settled');
     panel.classList.remove('folded');
     document.querySelectorAll('[data-go]').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.go === mode)));
-    $('#hub [data-go=frame]').textContent = mode === 'frame' ? 'Close' : 'Preview';
+    write($('#hub [data-go=frame]'), mode === 'frame' ? 'Close' : 'Preview');
     const seen: Promise<unknown> = framing() ? Promise.all((app.pair && mode === 'export' ? pairOf() : [app.device]).map(firstCrop)) : Promise.resolve();
     void seen.then(() => {
       if (app.mode !== mode) return;
@@ -959,7 +1075,7 @@ async function boot() {
       setTimeout(() => body.classList.add('settled'), stage.reduced ? 0 : 620);
       if (!panel.hidden && !stage.reduced) {
         gsap.killTweensOf(panel);
-        gsap.fromTo(panel, small() ? { y: 60, autoAlpha: 0 } : { x: 90, autoAlpha: 0 }, { x: 0, y: 0, autoAlpha: 1, duration: 0.6, ease: 'expo.out' });
+        gsap.fromTo(panel, small() ? { y: 60, autoAlpha: 0 } : { x: 90, autoAlpha: 0 }, { x: 0, y: 0, autoAlpha: 1, duration: 0.6, ease: 'expo.out', clearProps: 'transform' });
       }
       // Judged before the clock fades in, so it never appears in the last picture's colour and then changes.
       judgeSoon(0);
@@ -990,15 +1106,17 @@ async function boot() {
   $('#mark').addEventListener('click', () => { if (app.mode !== 'explore') go('explore'); });
 
   /** The line under the title: where this piece sits, or what the ring does now that time has stopped. */
+  let said = '';
   function caption() {
     const i = indexOf(store.current.art), two = (n: number) => String(n).padStart(2, '0');
     const held = !stage.playing;
-    $('#line').innerHTML = held && !app.browsing
+    const line = held && !app.browsing
       ? `Turn to find a frame<button type="button" class="back">Browse artworks</button>`
       : `${two(i + 1)} / ${ARTS.length} · Generative wallpaper${held ? `<button type="button" class="back">${stampText()}</button>` : ''}`;
+    if (line !== said) { said = line; $('#line').innerHTML = line; }
     // On a wide screen the same way out stands beside the timeline in every mode.
     $('#browse').hidden = !held;
-    $('#browse').textContent = app.mode === 'explore' && app.browsing ? stampText() : 'Browse artworks';
+    write($('#browse'), app.mode === 'explore' && app.browsing ? stampText() : 'Browse artworks');
   }
   const stampText = () => `Back to ${(wrap(stage.phase, 1) * store.def.loop).toFixed(1)} s`;
   const browse = () => {
@@ -1013,11 +1131,12 @@ async function boot() {
 
   function title(animate = true) {
     const nm = $('#name');
-    nm.textContent = store.def.name;
+    write(nm, store.def.name);
     document.title = `${store.def.name}, Wallshader`;
     caption();
     if (animate && !stage.reduced) {
-      gsap.fromTo(nm, { opacity: 0, x: 46, fontStretch: '80%' }, { opacity: 1, x: 0, fontStretch: '125%', duration: 0.9, ease: 'expo.out', overwrite: true });
+      // The letters open out as they arrive. Scaling them looks the same at this speed as widening the type, which would lay it out on every frame.
+      gsap.fromTo(nm, { opacity: 0, x: 46, scaleX: 0.76 }, { opacity: 1, x: 0, scaleX: 1, duration: 0.9, ease: 'expo.out', overwrite: true });
       gsap.fromTo('#line', { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.6, delay: 0.16, ease: 'power3.out', overwrite: true });
     }
     sync();
@@ -1026,12 +1145,20 @@ async function boot() {
 
   /* ---------- Shutter ---------- */
 
-  $('#gear').innerHTML = Array.from({ length: 60 }, (_, i) => { const a = (i / 60) * Math.PI * 2, r0 = i % 5 ? 40.5 : 38.5; return `<path d="M${(Math.sin(a) * r0).toFixed(2)} ${(-Math.cos(a) * r0).toFixed(2)}L${(Math.sin(a) * 43).toFixed(2)} ${(-Math.cos(a) * 43).toFixed(2)}"/>`; }).join('');
-  let sweepAt = 0;
-  function sweep(v: number) {
-    sweepAt = v;
-    const a = Math.min(v, 0.9999) * Math.PI * 2, r = 41;
-    $('#sweep').setAttribute('d', v <= 0 ? '' : `M0 ${-r}A${r} ${r} 0 ${a > Math.PI ? 1 : 0} 1 ${(Math.sin(a) * r).toFixed(2)} ${(-Math.cos(a) * r).toFixed(2)}`);
+  function sweep(v: number) { sweepAt = v; gauge.draw(wrap(stage.phase, 1), v, tone); }
+  /** The moment under the finger, on digits that slide. One label for times under ten seconds and a wider one for the rest. */
+  const stamps = ['', '12'].map((tens) => {
+    const el = $('#stamp').appendChild(document.createElement('span'));
+    const digits = [tens, '0123456789', '.', '0123456789', '0123456789', ' s'].map((d) => {
+      if (d.length < 2 || d === ' s') { el.append(d); return () => {}; }
+      return reel(el.appendChild(document.createElement('span')), d.split(''));
+    });
+    return (hundredths: number) => { digits[0](Math.floor(hundredths / 1000) - 1); digits[1](Math.floor(hundredths / 100) % 10); digits[3](Math.floor(hundredths / 10) % 10); digits[4](hundredths % 10); };
+  });
+  function stamp(seconds: number) {
+    const n = Math.round(seconds * 100), long = n >= 1000;
+    $('#stamp').classList.toggle('long', long);
+    stamps[+long](n);
   }
   function shutter() {
     if (job) return;
@@ -1044,9 +1171,8 @@ async function boot() {
   function faceplate() {
     const live = stage.playing;
     body.classList.toggle('frozen', !live);
-    $('#shutter span').textContent = live ? 'Freeze' : 'Play';
+    $('#shutter').setAttribute('aria-label', live ? 'Freeze' : 'Play');
     $('#shutter').title = live ? 'Hold this frame (Space)' : 'Let it move again (Space)';
-    $('#glyph').setAttribute('d', live ? 'M-6.5 -19H-2V-5.500H-6.500ZM2 -19H6.500V-5.500H2Z' : 'M-5 -20L8 -12L-5 -4Z');
   }
   // Freeze on the way down, so the frame that is kept is the frame that was seen.
   let pressedAt = -1e9;
@@ -1056,11 +1182,13 @@ async function boot() {
 
   stage.onFrame = () => {
     const L = store.def.loop, ph = wrap(stage.phase, 1);
-    $('#gear').setAttribute('transform', `rotate(${(-ph * 360).toFixed(2)})`);
-    body.classList.toggle('scrubbing', (dial.hot && onTime()) || (gesture?.mode === 'scrub' && gesture.moved > 6));
-    $('#stamp').textContent = `${(ph * L).toFixed(2)} s`;
+    const scrubbing = (dial.hot && onTime()) || (gesture?.mode === 'scrub' && gesture.moved > 6);
+    if (body.classList.contains('scrubbing') !== scrubbing) body.classList.toggle('scrubbing', scrubbing);
+    // Only while it can be seen.
+    if (scrubbing) stamp(ph * L);
     if (!stage.playing && !job && sweepAt !== ph) sweep(ph);
     else if (stage.playing && sweepAt && !job) sweep(0);
+    gauge.draw(ph, sweepAt, tone);
     dial.draw();
   };
 
@@ -1088,7 +1216,7 @@ async function boot() {
     c.x += dx; c.y += dy; c.s *= zoom;
     store.current.crop[slotOfDevice(d)] = settleCrop(c, d);
     Object.assign(part, partFor());
-    store.touch(); place();
+    store.touch(); place(true);
   }
   /** While the desktop of a pair is being placed, the phone steps out of its way. */
   function apart(on: boolean) {
@@ -1177,7 +1305,7 @@ async function boot() {
       const from = Math.round(g.x0), d = stage.x - from;
       const flick = Math.abs(g.vel) > 0.12 && e.timeStamp - g.t < 80;
       // High on the picture a long swipe is a small angle, so distance across the screen counts too.
-      const far = Math.abs(d) > 0.3 || Math.abs(e.clientX - g.sx) > innerWidth * 0.22;
+      const far = Math.abs(d) > 0.3 || Math.abs(e.clientX - g.sx) > win.w * 0.22;
       stage.target = from + (far || flick ? Math.sign(far ? d : g.vel) * Math.max(1, Math.round(Math.abs(d))) : 0);
       stage.settle();
     } else if (g.moved < 6) {
@@ -1185,7 +1313,7 @@ async function boot() {
       if (app.mode === 'frame' || app.mode === 'create') zen(true);
       else if (e.timeStamp - lastTap < 320) { shutter(); lastTap = 0; } else lastTap = e.timeStamp;
     } else if (g.mode === 'scrub') { body.classList.remove('scrubbing'); afterScrub(); }
-    else { store.commit(); judgeSoon(0); if (app.mode === 'create') drawThumbs(); }
+    else { store.commit(); place(); judgeSoon(0); if (app.mode === 'create') drawThumbs(); }
   };
   art.addEventListener('pointerup', lift);
   art.addEventListener('pointercancel', lift);
@@ -1210,7 +1338,7 @@ async function boot() {
     settleWheel();
   }, { passive: false });
   let wheelEnd = 0;
-  const settleWheel = () => { clearTimeout(wheelEnd); wheelEnd = window.setTimeout(() => { apart(false); store.commit(); judgeSoon(0); }, 300); };
+  const settleWheel = () => { clearTimeout(wheelEnd); wheelEnd = window.setTimeout(() => { apart(false); store.commit(); place(); judgeSoon(0); }, 300); };
 
   /* ---------- Tools ---------- */
 
@@ -1234,7 +1362,7 @@ async function boot() {
       // Roll a few, look at each, keep the first that is neither flat nor blown out.
       let pick = randomise(aim());
       for (let i = 0; i < 5; i++) {
-        const px = await engine.sample(lookOf(pick, canvas()), stage.phase, innerWidth, innerHeight, [0.2, 0.2, 0]);
+        const px = await engine.sample(lookOf(pick, canvas()), stage.phase, win.w, win.h, [0.2, 0.2, 0]);
         const s = stats(px, 0, 1, 0, 1);
         const range = Math.sqrt(s.hi) - Math.sqrt(s.lo);
         if (range > 0.16 && s.mid < 0.86) break;

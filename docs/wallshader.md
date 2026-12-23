@@ -130,6 +130,38 @@ supersampling, so they do not depend on the window. Video frames are rendered by
 The live view lowers its own resolution when frames run long, halves its rate when left alone, stops
 when the tab is hidden and compiles the rest of the collection in the background.
 
+## Smooth by construction
+
+Nothing that moves may lay out the page (a reflow) or paint it again (a repaint). Everything that moves is a composited layer
+that only changes `transform`, `translate`, `scale` or `opacity`. Rules to keep when adding to the studio:
+
+- **Never write the page for something nobody can see.** The hidden time label was rewritten on every frame, and the ring asked for its
+  own size right after, which forced a layout each time. Together they caused about nine reflows in ten.
+- **Never ask the page for a size while it moves.** The window's size is kept in `src/app/win.ts` and read when it changes.
+- **Write only what changed.** `write()`, `attr()` and `style()` in `main.ts` compare first, because Chrome lays out identical text again.
+- **Numbers that run are strips that slide** (`src/app/reel.ts`): the time under the finger, and the value beside a slider.
+- **What changes on every frame is drawn on a canvas:** the ring, the marks and arc round Freeze (`gauge.ts`), and a device's frame
+  while its proportions change (`rim.ts`).
+- **A device is laid out once, where it will come to rest**, and carried there by a transform. What stands on its screen is scaled back,
+  so a clock never stretches on the way.
+- **The grey around a phone is one sheet far larger than the window**, with a hole in it. Moving the phone moves the sheet.
+- **No transitions on `color`, `background`, `border`, `padding`, `flex` or `height`.** They paint, and some lay out, on every frame.
+- **A slider's own thumb would be laid out on every step**, so the row handles the pointer. The input underneath still answers the
+  keyboard and screen readers.
+
+Chrome timeline traces of the same thirteen scripted actions before and after, twelve of them on the phone, which has no hover:
+
+| | Reflows | Of those, forced by script | Repaints | Layout shifts | Style, layout and paint time |
+|---|---|---|---|---|---|
+| Desktop, 1280 × 720 | 1,029 → 38 | 970 → 10 | 2,520 → 352 | 0 → 0 | 1,057 → 425 ms |
+| Phone, 390 × 844 | 1,384 → 40 | 1,338 → 11 | 3,157 → 242 | 0 → 0 | 1,659 → 599 ms |
+
+Leaving the studio alone while the artwork plays went from 16 and 35 reflows in three seconds to none, with no repaints. Moving a
+crop on the desktop went from 123 to none. The times come from a slow software renderer, so only their ratio means anything.
+
+What is left happens once per action, never once per frame, and is there on purpose: a new title, a panel being filled, a device being
+laid out at its new size, new swatches after a colour is chosen, and the words on the Save button while a file is being written.
+
 ## Live Photos: what is possible
 
 - A Live Photo is a JPEG or HEIC and a MOV that share one identifier, plus a marker for the still's

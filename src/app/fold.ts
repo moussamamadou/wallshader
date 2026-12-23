@@ -45,8 +45,8 @@ export function fold(host: HTMLElement, shut: Face, open: Face, opening: boolean
   const turn = box('turn', { left: px(-W), width: px(W) }, inside('left', over), out);
   const thick = c.h * 0.019 * s;
   const spine = box('spine', { left: px(-thick), width: px(thick), top: px(lip * s), bottom: px(lip * s), borderRadius: `${thick * 0.7}px 0 0 ${thick * 0.7}px` });
-  const rest = inside('right', under);
-  const phone = box('phone', { top: px(o.y - edge), height: px(H), left: '0' }, rest, spine, turn);
+  const rest = inside('right', under), tuck = box('tuck', { width: px(W) }, rest);
+  const phone = box('phone', { top: px(o.y - edge), height: px(H), left: '0' }, tuck, spine, turn);
   host.replaceChildren(phone);
   host.style.perspectiveOrigin = `${o.x + half}px ${o.y + o.h / 2}px`;
   host.hidden = false;
@@ -58,7 +58,8 @@ export function fold(host: HTMLElement, shut: Face, open: Face, opening: boolean
     turn.style.transform = `rotateY(${deg}deg)`;
     spine.style.opacity = String(Math.max(0, 1 - k * 3));
     // Shut, the lower half's square corners stay tucked behind the rounded ones in front.
-    rest.style.clipPath = `inset(0 0 0 ${Math.max(0, 1 - k * 12) * (hinge + lip * s)}px)`;
+    const hid = Math.max(0, 1 - k * 12) * (hinge + lip * s);
+    tuck.style.transform = `translateX(${hid}px)`; rest.style.transform = `translateX(${-hid}px)`;
     over.style.opacity = String(Math.min(0.6, deg / 150));
     under.style.opacity = String(0.5 * (1 - k));
     front.style.opacity = String(Math.min(0.6, k * 1.2));
