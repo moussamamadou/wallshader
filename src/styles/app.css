@@ -217,6 +217,16 @@ body.light #framebar .seg button { color: rgb(0 0 0 / .72); } body.light #frameb
 .mac .dockrow { left: 50%; right: auto; translate: -50% 0; bottom: 1.2cqh; display: flex; gap: .9cqh; padding: .8cqh; border-radius: 2cqh; } .mac .app { width: 5cqh; }
 .files { position: absolute; top: 6cqh; right: 2cqh; display: grid; gap: 3.4cqh; } .file { width: 5cqh; height: 5.4cqh; background: rgb(246 244 240 / .9); clip-path: polygon(0 0, 70% 0, 100% 26%, 100% 100%, 0 100%); } .pc .files { right: auto; left: 2cqh; top: 3cqh; }
 .taskbar { position: absolute; inset: auto 0 0; height: 5.4cqh; background: rgb(24 24 28 / .8); display: flex; justify-content: center; align-items: center; gap: 1.1cqh; font-size: 1.7cqh; } .taskbar .app { width: 3.3cqh; } .taskbar em { position: absolute; right: 2cqh; }
+/* Both halves of a folding phone are the same height in the hand, so its furniture is measured in heights. */
+.duo .side { position: absolute; top: 3.4cqh; right: 4.4cqh; width: 6cqh; display: grid; justify-items: center; gap: 1.7cqh; font-size: 2.3cqh; } .duo .side b { font-weight: 600; } .duo .cam { width: 5cqh; height: 5cqh; border-radius: 50%; background: #000; }
+.duo .dots { width: 3.6cqh; height: .8cqh; background: radial-gradient(circle at .4cqh 50%, #fff .38cqh, transparent .42cqh) 0 0 / .93cqh 100%; } .duo .batt { width: 3.6cqh; height: 1.7cqh; border-radius: .5cqh; } .inked .duo .batt { background: #14120e; } .inked .duo .side { color: #14120e; }
+.duo .day { top: 8cqh; font-size: 3.1cqh; } .duo .time { top: 11.4cqh; font-size: 17cqh; } .duo .homebar { height: .8cqh; left: 50%; right: auto; width: 26cqh; margin-left: -13cqh; }
+.duo .mini { left: 0; right: 0; margin-inline: auto; bottom: 5cqh; width: 40cqh; padding: 2cqh 2.4cqh; border-radius: 3.6cqh; gap: 1.8cqh; font-size: 2.3cqh; } .duo.shut .mini { margin-left: 5cqh; } .duo .mini .ring { width: 5.6cqh; height: 5.6cqh; border-radius: 1.4cqh; }
+.duo .corner { left: auto; right: 3.4cqh; bottom: 5cqh; flex-direction: column; gap: 2cqh; } .duo .knob { width: 8cqh; height: 8cqh; }
+.duo .app span { font-size: 1.9cqh; } .duo .dockrow { left: auto; right: 2.4cqh; bottom: 4cqh; width: 10.4cqh; padding: 1.5cqh; border-radius: 3.6cqh; grid-template-columns: 1fr; gap: 2cqh; }
+.duo .widgets { top: 4.6cqh; left: 4.6cqh; right: 16cqh; gap: 3.4cqh; } .duo .wd { border-radius: 3.6cqh; padding: 2.4cqh; font-size: 2.2cqh; } .duo .wd b { font-size: 7.4cqh; }
+.duo .grid { top: 32cqh; left: 4.6cqh; right: 16cqh; gap: 5.2cqh; }
+.duo.opened .widgets { right: auto; width: 26cqh; grid-template-columns: 1fr; } .duo.opened .grid { top: 5.4cqh; left: 42cqh; right: 22cqh; grid-template-columns: repeat(5, 1fr); gap: 8cqh; }
 /* Quiet states */
 body.boot #top, body.boot #title, body.boot #hub, body.boot #dial { opacity: 0; }
 body.idle #title { opacity: 0; transform: translateY(8px); }
@@ -246,9 +256,11 @@ body.zen { cursor: none; } body.zen #art { cursor: none; }
   .g-fine h4:first-child { display: flex; margin-top: 0; }
   .moves .pic { aspect-ratio: 1 / 1.12; } .hues .bar { height: 48px; }
   /* The phone in the hand is already a phone: no second bezel, no second island. */
-  body[data-mode='frame'] .screen::before, body[data-mode='frame'] .island, body[data-mode='frame'] .punch, body[data-mode='frame'] :is(.corner, .homebar, .os-status) { display: none; }
-  body[data-mode='frame'] .mini { bottom: 33%; transition: bottom .4s var(--out); }
-  body.zen[data-mode='frame'] .mini { bottom: 14%; } body.zen[data-mode='frame'] .corner { display: flex; } body.zen[data-mode='frame'] .homebar { display: block; }
+  body[data-mode='frame']:not(.duo) :is(.island, .punch, .corner, .homebar, .os-status) { display: none; }
+  body[data-mode='frame']:not(.duo) .screen::before { display: none; }
+  body[data-mode='frame']:not(.duo) .mini { bottom: 33%; transition: bottom .4s var(--out); }
+  body.zen[data-mode='frame']:not(.duo) .mini { bottom: 14%; } body.zen[data-mode='frame']:not(.duo) .corner { display: flex; } body.zen[data-mode='frame']:not(.duo) .homebar { display: block; }
+  #framebar .segs.three { row-gap: 2px; } #framebar .segs.three .seg:first-child { grid-column: 1 / -1; }
   #framebar { left: 0; right: 0; bottom: 176px; width: auto; padding: 0 18px; } #framebar .segs { grid-template-columns: 1fr 1.3fr; gap: 18px; } #framebar p { margin-top: 8px; font-size: 14px; } #framebar p + p { margin-top: 0; }
   #framebar::before { content: ''; position: absolute; z-index: -1; inset: -50px 0 -80px; background: linear-gradient(transparent, rgb(10 10 10 / .82) 45%); }
 }

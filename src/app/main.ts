@@ -3,14 +3,14 @@ import { ARTS } from '../arts';
 import { contrast, luminance, mixHex, shiftPalette, toLinear } from '../engine/color';
 import { Engine, type Rect } from '../engine/engine';
 import type { ArtDef, Look, Palette } from '../engine/types';
-import { clockOf, DEVICES, overlayHTML, shapeOfDevice, zoneOf, type Device, type Overlay } from './devices';
+import { clockOf, DEVICES, overlayHTML, shapeOfDevice, slotOfDevice, zoneOf, type Device, type Overlay } from './devices';
 import { Dial, type Scale } from './dial';
 import type { Container, Progress, StillType } from './exporter';
 import { groupsOf } from './groups';
 import { PORTRAIT, tryMove } from './moves';
 import { Sound } from './sound';
 import { Stage, toneOf, wrap, type Layout } from './stage';
-import { composedApart, copyDoc, cutOf, decodeDoc, docFrom, encodeDoc, indexOf, lookFor, lookOf, randomise, shapeOf, Store, type Crop, type Doc, type Shape } from './store';
+import { composedApart, copyDoc, cutOf, decodeDoc, docFrom, encodeDoc, indexOf, lookFor, lookOf, randomise, shapeOf, Store, type Crop, type Doc, type Shape, SLOTS, startCrop } from './store';
 
 type Mode = 'explore' | 'create' | 'frame' | 'export' | 'kept';
 type Group = 'shape' | 'colour' | 'fine';
@@ -23,10 +23,10 @@ const canvas = () => innerWidth / innerHeight;
 
 /** Crops belong to the canvas they were cut from. On another canvas they are re-cut around the same centre, or dropped. */
 function adopt(d: Doc): Doc {
-  for (const shape of ['tall', 'wide'] as const) {
-    const c = d.crop[shape];
+  for (const slot of SLOTS) {
+    const c = d.crop[slot];
     if (!c) continue;
-    if (shapeOf(c.a) === shapeOf(canvas())) c.a = canvas(); else delete d.crop[shape];
+    if (shapeOf(c.a) === shapeOf(canvas())) c.a = canvas(); else delete d.crop[slot];
   }
   return d;
 }
@@ -41,7 +41,9 @@ const device = (id: string) => DEVICES.find((d) => d.id === id)!;
 /** The screen in front of the person, so the first size offered is the one they need. */
 function ownScreen(): Device {
   const dpr = devicePixelRatio || 1, w = screen.width * dpr, h = screen.height * dpr;
-  const touch = matchMedia('(pointer: coarse)').matches, short = Math.min(screen.width, screen.height);
+  const touch = matchMedia('(pointer: coarse)').matches, short = Math.min(screen.width, screen.height), long = Math.max(screen.width, screen.height);
+  // No other iPhone has a screen this broad. Which of its two is showing is told by the size.
+  if (touch && /iPhone/.test(navigator.userAgent) && short / long > 0.62) return device(short > 550 ? 'duo-open' : 'duo');
   const d = device(touch && short < 600 ? (/iPhone/.test(navigator.userAgent) ? 'iphone' : 'android') : touch ? 'tablet' : w / h > 2 ? 'wide' : 'desktop');
   const miss = (s: { w: number; h: number }) => Math.abs(Math.log((s.w * s.h) / (w * h))) + Math.abs(Math.log(s.w / s.h / (w / h))) * 4;
   const best = [...d.sizes].sort((a, b) => miss(a) - miss(b))[0];
@@ -109,12 +111,14 @@ async function boot() {
   const framing = () => app.mode === 'frame' || app.mode === 'export';
   const pairOn = () => app.pair && app.mode === 'export';
   const pairPhone = () => (app.device.kind === 'android' ? app.device : phoneFor());
-  /** Previewing a phone happens on the canvas itself. Every other target is shown as an object in the room. */
-  const onCanvas = () => app.mode === 'frame' && shapeOfDevice(app.device) === 'tall';
+  /** Two screens saved together, the broad one first: the two halves of a folding phone, or a desktop and a phone. */
+  const pairOf = (): [Device, Device] => (app.device.kind === 'duo' ? [device('duo-open'), device('duo')] : [device('desktop'), pairPhone()]);
+  /** Previewing a phone happens on the canvas itself. Every other target, or one too broad for this window, is shown as an object in the room. */
+  const onCanvas = () => app.mode === 'frame' && shapeOfDevice(app.device) === 'tall' && (canvas() >= 1 || aspectOf(app.device) < canvas() * 1.2);
   /** The free part of the window, between the header and the dial or sheet. */
   const zone = () => {
-    const top = small() ? 64 : 76;
-    const foot = small() && app.mode === 'export' ? Math.round(innerHeight * 0.5) + 14 : hump() + 14;
+    const top = small() ? (app.mode === 'frame' ? 76 : 64) : 76;
+    const foot = small() && app.mode === 'export' ? Math.round(innerHeight * 0.5) + 14 : hump() + (small() && app.mode === 'frame' ? 200 : 14);
     // The preview's own controls stand to the left of a wide screen.
     const left = !small() && app.mode === 'frame' ? 320 : 0;
     return { x: left, y: top, w: innerWidth - aside() - left, h: innerHeight - top - foot };
@@ -141,7 +145,7 @@ async function boot() {
     const a = zone();
     const pad = small() ? 14 : 48;
     const area = { x: a.x + pad, y: a.y, w: a.w - pad * 2, h: a.h };
-    const desk = device('desktop'), phone = pairPhone();
+    const [desk, phone] = pairOf();
     const d = fit(area, aspectOf(desk), 0.96);
     const ph = Math.min(area.h * 0.94, d.h * (small() ? 1.02 : 0.9)), pw = ph * aspectOf(phone);
     // The phone stands in front, overlapping the corner of the desktop.
@@ -150,19 +154,19 @@ async function boot() {
     d.w *= k; d.h *= k;
     const w2 = pw * k, h2 = ph * k;
     d.x = area.x + (area.w - (d.w + w2 * 0.42)) / 2; d.y = area.y + (area.h - d.h) / 2 - h2 * 0.03;
-    d.r = desk.corner * d.h;
+    d.r = desk.corner * Math.min(d.w, d.h);
     return { a: d, b: { x: d.x + d.w - w2 * 0.58, y: d.y + d.h - h2 * 0.94, w: w2, h: h2, r: phone.corner * w2 } };
   }
 
   /* ---------- What each screen is cut from ---------- */
 
-  const cropFor = (d: Device): Crop => store.current.crop[shapeOfDevice(d)] ?? { x: 0.5, y: 0.5, s: 1, a: canvas() };
+  const cropFor = (d: Device): Crop => store.current.crop[slotOfDevice(d)] ?? startCrop(aspectOf(d), canvas());
   /** Keep a crop somewhere worth being. */
   function settleCrop(c: Crop, d: Device): Crop {
     const asp = aspectOf(d), most = Math.min(1, canvas() / asp);
     c.a = canvas();
     // A phone may step back past the canvas to take in the whole subject. A desktop stays within the picture it was made from.
-    if (shapeOfDevice(d) === 'tall') { c.s = clamp(c.s, 0.3, 2.4); c.x = clamp(c.x, -0.1, 1.1); c.y = clamp(c.y, -0.1, 1.1); return c; }
+    if (shapeOfDevice(d) === 'tall' || d.kind === 'duo') { c.s = clamp(c.s, 0.3, 2.4); c.x = clamp(c.x, -0.1, 1.1); c.y = clamp(c.y, -0.1, 1.1); return c; }
     c.s = clamp(c.s, 0.3, 1);
     const h = c.s * most, w = (h * asp) / c.a;
     c.x = clamp(c.x, w / 2, 1 - w / 2);
@@ -181,8 +185,9 @@ async function boot() {
   };
   /** First time a phone is laid over a wide canvas, start at the place chosen for this piece, moved only as far as the clock needs. */
   async function firstCrop(d: Device) {
-    const doc = store.current, shape = shapeOfDevice(d);
-    if (doc.crop[shape] || shape === 'wide' || canvas() < 1) return;
+    const doc = store.current, slot = slotOfDevice(d);
+    // An opened phone starts at the closed one's framing and only gains width, so the picture stays put as it unfolds.
+    if (doc.crop[slot] || (shapeOfDevice(d) === 'wide' && d.kind !== 'duo') || canvas() < 1) return;
     const z = zoneOf(d), [x, y, h] = PORTRAIT[doc.art] ?? [0.5, 0.5, 1];
     let best = { score: -Infinity, c: settleCrop({ x, y, s: h, a: canvas() }, d) };
     const began = performance.now();
@@ -197,7 +202,7 @@ async function boot() {
     }
     if (store.current !== doc) return;
     store.commit();
-    doc.crop[shape] = best.c;
+    doc.crop[slot] = best.c;
     store.absorb();
   }
   /** The part of the canvas shown in the main rectangle: its centre and height. Everything when nothing is framed. */
@@ -212,12 +217,12 @@ async function boot() {
     const b = cutOf(cropFor(app.device), aspectOf(app.device));
     return { x: b.x + b.w / 2, y: b.y + b.h / 2, h: b.h };
   };
-  const quietOf = (d: Doc) => (framing() ? d.framing[shapeOfDevice(app.device)].quiet : 0);
+  const quietOf = (d: Doc) => (framing() ? d.framing[slotOfDevice(app.device)].quiet : 0);
   stage.look = (doc, r): { look: Look; zone: [number, number, number] } => {
     doc = shown(doc);
     const asp = r.w / r.h, A = canvas();
     if (stage.pair) return { look: lookFor(doc, asp, A), zone: stage.zones[shapeOf(asp)] };
-    if (framing() && composedApart(aspectOf(app.device), A)) return { look: lookOf(doc, asp), zone: stage.zones.wide };
+    if (framing() && composedApart(aspectOf(app.device), A)) return { look: lookOf(doc, asp, slotOfDevice(app.device)), zone: stage.zones.wide };
     const look = { ...lookOf(doc, A), quiet: quietOf(doc) };
     if (onCanvas()) {
       const p = cropRect(app.device), z = stage.zones.tall, H = innerHeight;
@@ -295,23 +300,24 @@ async function boot() {
       const r = rects[i];
       s.hidden = !r;
       if (!r) return;
-      const d = stage.pair ? (i ? pairPhone() : device('desktop')) : app.device;
+      const d = stage.pair ? pairOf()[i] : app.device;
       const bare = over && small();
       s.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;--r:${bare ? 0 : r.r}px;--b:${bare ? 0 : d.bezel * Math.min(r.w, r.h)}px`;
       // The desktop's frame passes behind the phone.
-      if (stage.pair && !i && !aparted) { const p = stage.pair.b; s.style.clipPath = holeIn(r, { ...p, x: p.x - r.x, y: p.y - r.y }, pairPhone().bezel * p.w + 2); }
+      if (stage.pair && !i && !aparted) { const p = stage.pair.b; s.style.clipPath = holeIn(r, { ...p, x: p.x - r.x, y: p.y - r.y }, pairOf()[1].bezel * p.w + 2); }
     });
     dial.draw();
   }
 
   function screens() {
     const list = document.querySelectorAll<HTMLElement>('.screen');
-    const desk = device('desktop'), d = app.device;
+    const [desk, phone] = pairOf(), d = app.device;
+    body.classList.toggle('duo', d.kind === 'duo');
     const see = (x: Device, v: Overlay): Overlay => (x.views.some((q) => q.id === v) ? v : x.views[0].id);
     if (pairOn()) {
-      list[0].innerHTML = overlayHTML(desk, 'home');
-      list[1].innerHTML = overlayHTML(pairPhone(), app.view);
-      stage.zones.wide = zoneOf(desk); stage.zones.tall = zoneOf(pairPhone());
+      list[0].innerHTML = overlayHTML(desk, see(desk, app.view));
+      list[1].innerHTML = overlayHTML(phone, app.view);
+      stage.zones.wide = zoneOf(desk); stage.zones.tall = zoneOf(phone);
     } else {
       list[0].innerHTML = framing() ? overlayHTML(d, see(d, app.view)) : '';
       list[1].innerHTML = '';
@@ -382,15 +388,15 @@ async function boot() {
     set($('#top'), onCanvas() || tone.dark);
     $('#top').classList.toggle('pooled', onCanvas() && small());
     const list = document.querySelectorAll<HTMLElement>('.screen');
-    const shown = pairOn() ? [device('desktop'), pairPhone()] : [app.device];
+    const shown = pairOn() ? pairOf() : [app.device];
     for (const [i, d] of shown.entries()) {
       const z = stage.zones[shapeOfDevice(d)];
       const px = await engine.sample(lookFor(doc, aspectOf(d), canvas()), stage.phase, d.w, d.h, z);
-      const r = reading(px, clockOf(d, d.views.some((v) => v.id === app.view) && !(pairOn() && !i) ? app.view : 'home'));
+      const r = reading(px, clockOf(d, d.views.some((v) => v.id === app.view) ? app.view : 'home'));
       list[i].classList.toggle('inked', r.ink === 'Black');
       if (d === app.device && app.mode === 'frame' && $('#reading')) {
-        const tall = shapeOfDevice(d) === 'tall', what = tall ? 'clock' : d.kind === 'wide' ? 'taskbar' : 'menu bar';
-        const calm = doc.framing[shapeOfDevice(d)].quiet > 0;
+        const tall = shapeOfDevice(d) === 'tall' || d.kind === 'duo', what = tall ? 'clock' : d.kind === 'wide' ? 'taskbar' : 'menu bar';
+        const calm = doc.framing[slotOfDevice(d)].quiet > 0;
         // Speak only when there is something to do: under 3 to 1, the least for lettering this large. The Home Screen has no large clock to judge.
         const mute = (tall && app.view === 'home') || (r.best >= 3 && !calm);
         $('#reading').textContent = mute ? '' : calm ? `Darkened behind the ${what}.` : `Low contrast behind the ${what}.`;
@@ -588,9 +594,9 @@ async function boot() {
     });
   }
   function frameBar() {
-    const d = app.device, tall = shapeOfDevice(d) === 'tall';
-    $('#framebar').innerHTML = `<div class="segs">${seg('Aim', [['tall', 'Phone'], ['wide', 'Desktop']], tall ? 'tall' : 'wide')}${tall ? seg('View', [['lock', small() ? 'Lock' : 'Lock Screen'], ['home', small() ? 'Home' : 'Home Screen']], app.view) : ''}</div>
-      <p class="how">${small() ? 'Drag to move the picture. Pinch to resize it.' : tall ? 'Drag to move the picture. Scroll to resize it.' : 'Scroll to come closer, then drag to place it.'}</p>
+    const d = app.device, tall = shapeOfDevice(d) === 'tall', duo = d.kind === 'duo';
+    $('#framebar').innerHTML = `<div class="segs${duo ? ' three' : ''}">${seg('Aim', [['tall', 'Phone'], ['duo', small() ? 'Duo' : 'iPhone Duo'], ['wide', 'Desktop']], duo ? 'duo' : tall ? 'tall' : 'wide')}${duo ? seg('Fold', [['duo', 'Closed'], ['duo-open', 'Open']], d.id) : ''}${tall || duo ? seg('View', [['lock', small() ? 'Lock' : 'Lock Screen'], ['home', small() ? 'Home' : 'Home Screen']], app.view) : ''}</div>
+      <p class="how">${small() ? 'Drag to move the picture. Pinch to resize it.' : tall || duo ? 'Drag to move the picture. Scroll to resize it.' : 'Scroll to come closer, then drag to place it.'}</p>
       <p class="read"><span id="reading"></span> <button type="button" id="calm" data-do="calm" hidden></button></p>
       <button type="button" id="peek" data-do="peek">Hide controls</button>`;
     judgeSoon(0);
@@ -645,7 +651,8 @@ async function boot() {
     else if (d.group) { app.group = d.group as Group; panel.classList.remove('folded'); build(); }
     else if (d.kept) { const k = decodeDoc(store.favourites[+d.kept].code); if (k) open(adopt(k.doc), k.phase); }
     else if (d.seed) { land(); store.current.seed = clamp(store.current.seed + +d.seed, 1, 999); store.touch(); store.commit(); sound.detent(); landed(); }
-    else if (d.aim) { aimAt(d.aim === 'tall' ? (own.kind === 'tablet' ? own : pairPhone()) : shapeOfDevice(own) === 'wide' ? own : device('desktop')); }
+    else if (d.aim) { aimAt(d.aim === 'duo' ? (own.kind === 'duo' ? own : device('duo')) : d.aim === 'tall' ? (own.kind === 'tablet' ? own : pairPhone()) : shapeOfDevice(own) === 'wide' && own.kind !== 'duo' ? own : device('desktop')); }
+    else if (d.fold) void aimAt(device(d.fold));
     else if (d.view) { app.view = d.view as Overlay; screens(); build(); judgeSoon(0); }
     else if (d.do === 'undo') tools.undo();
     else if (d.do === 'redo') tools.redo();
@@ -659,13 +666,14 @@ async function boot() {
     } }
     else if (d.do === 'reset') { const n = copyDoc(aim()), p = docFrom(store.def); n.params = p.params; n.motion = p.motion; n.grain = p.grain; blend(n); }
     else if (d.do === 'hue') { const n = copyDoc(aim()); n.palette = shiftPalette(n.palette, 0.62); blend(n); }
-    else if (d.do === 'calm') { const f = store.current.framing[shapeOfDevice(app.device)]; f.quiet = f.quiet > 0 ? 0 : 0.9; store.touch(); store.commit(); judgeSoon(0); }
+    else if (d.do === 'calm') { const f = store.current.framing[slotOfDevice(app.device)]; f.quiet = f.quiet > 0 ? 0 : 0.9; store.touch(); store.commit(); judgeSoon(0); }
     else if (d.for) {
       if (job) return;
-      if (d.for !== 'both') { const p = d.for === 'phone'; if (app.pair || isPhone(app.device) !== p) void aimAt(p ? pairPhone() : own.kind === 'wide' || own.kind === 'desktop' ? own : device('desktop')); return; }
-      if (app.pair) return;
-      app.pair = true; app.saved = null; app.view = 'lock'; sound.lock();
-      void firstCrop(pairPhone()).then(() => { relayout(); build(); });
+      if (d.for !== 'both' && d.for !== 'duo') { const p = d.for === 'phone'; if (app.pair || isPhone(app.device) !== p) void aimAt(p ? pairPhone() : own.kind === 'wide' || own.kind === 'desktop' ? own : device('desktop')); return; }
+      if (app.pair && (d.for === 'duo') === (app.device.kind === 'duo')) return;
+      if (d.for === 'duo') { if (app.device.kind !== 'duo') app.device = device('duo'); } else if (app.device.kind === 'duo') app.device = phoneFor();
+      app.aimed = true; app.pair = true; app.saved = null; app.view = 'lock'; sound.lock();
+      void Promise.all(pairOf().map(firstCrop)).then(() => { relayout(); build(); });
     }
     else exportClick(b);
   };
@@ -701,8 +709,8 @@ async function boot() {
     return { w: Math.round((s.w * k) / 2) * 2, h: Math.round((s.h * k) / 2) * 2 };
   }
   function targets(): { w: number; h: number; name: string }[] {
-    const p = pairPhone(), k = device('desktop');
-    return app.pair ? [{ name: 'phone', w: p.w, h: p.h }, { name: 'desktop', w: k.w, h: k.h }] : [{ name: sizeName(app.device), w: app.device.w, h: app.device.h }];
+    const [k, p] = pairOf(), duo = p.kind === 'duo';
+    return app.pair ? [{ name: duo ? 'duo-closed' : 'phone', w: p.w, h: p.h }, { name: duo ? 'duo-open' : 'desktop', w: k.w, h: k.h }] : [{ name: sizeName(app.device), w: app.device.w, h: app.device.h }];
   }
   const isPhone = (d: Device) => d.kind === 'iphone' || d.kind === 'android';
   let more = false;
@@ -711,7 +719,7 @@ async function boot() {
     if (app.kind === 'live' && !tall && !app.pair) app.kind = 'still';
     const list = DEVICES.map((x) => `<li><button type="button" data-device="${x.id}" aria-pressed="${x === d}"><span>${x.name}</span><span>${x.w} × ${x.h}</span></button></li>`).join('');
     sheet.innerHTML = `${headOf('Save wallpaper', '')}<div class="scroll">
-      ${seg('For', [['phone', 'Phone'], ['desktop', 'Desktop'], ['both', 'Both']], app.pair ? 'both' : isPhone(d) ? 'phone' : d.kind === 'desktop' || d.kind === 'wide' ? 'desktop' : '')}
+      ${seg('For', [['phone', 'Phone'], ['duo', 'Duo'], ['desktop', 'Desktop'], ['both', 'Both']], app.pair ? (d.kind === 'duo' ? 'duo' : 'both') : isPhone(d) ? 'phone' : d.kind === 'desktop' || d.kind === 'wide' ? 'desktop' : '')}
       ${seg('Kind', [['still', 'Still'], ['loop', 'Loop'], ...(tall || app.pair ? [['live', 'Live Photo'] as [string, string]] : [])], app.kind)}
       <div class="note before"></div>
       <button type="button" class="go" data-do="export"><i></i><b></b></button>
@@ -737,7 +745,7 @@ async function boot() {
     const kind = app.kind, s = t[0];
     go.disabled = false;
     const form = kind === 'still' ? { 'image/png': 'PNG', 'image/jpeg': 'JPEG', 'image/webp': 'WebP' }[app.still] : kind === 'loop' ? `${app.container.toUpperCase()}, ${app.seconds} s` : 'Zip';
-    const of = app.pair ? [pairPhone(), device('desktop')] : [app.device];
+    const of = app.pair ? pairOf().reverse() : [app.device];
     $('.takes', sheet).innerHTML = (kind === 'live' ? t.slice(0, 1) : t).map((x, i) => {
       const n = of[i], c = kind === 'loop' ? clipSize(x) : x;
       return `<li><span>${n.id === 'custom' || n.name === sizeName(n) ? n.name : /iPhone/.test(sizeName(n)) ? sizeName(n) : `${n.name}, ${sizeName(n)}`}</span><span>${c.w} × ${c.h} ${form}</span></li>`;
@@ -830,7 +838,8 @@ async function boot() {
       const size = `${mb < 10 ? mb.toFixed(1) : Math.round(mb)} MB`;
       const next = app.kind === 'live' ? 'Next: unzip it on a Mac and drag both files into Photos.'
         : app.kind === 'loop' ? 'Next: open it in your wallpaper app.'
-          : app.pair ? 'Next: set each one from the settings of its own device.'
+          : app.device.kind === 'duo' ? 'Next: open on your iPhone Duo and save to Photos, then Settings, Wallpaper, Add New Wallpaper.'
+            : app.pair ? 'Next: set each one from the settings of its own device.'
             : app.device.kind === 'iphone' ? 'Next: open it on your iPhone, save it to Photos, then Share, Use as Wallpaper.'
               : app.device.kind === 'android' ? 'Next: open it in your gallery and choose Set as wallpaper.' : 'Next: choose it in your wallpaper settings.';
       app.saved = `<p class="ok"><b>${out.length > 1 ? 'Both saved' : 'Saved'}, ${size}</b><br/>${next}</p>`;
@@ -870,8 +879,8 @@ async function boot() {
     moment = null;
     // Preview and Save are looked into from somewhere, and closing them leads back there.
     if ((mode === 'frame' || mode === 'export') && !(was === 'frame' && mode === 'export')) app.from = was === 'export' ? app.from : was;
-    if (mode === 'frame' && !app.aimed) { app.aimed = true; if (shapeOfDevice(app.device) === 'wide') app.device = phoneFor(); }
-    if (mode === 'export') { app.saved = null; if (was !== 'export') app.pair = false; }
+    if (mode === 'frame' && !app.aimed) { app.aimed = true; if (shapeOfDevice(app.device) === 'wide' && app.device.kind !== 'duo') app.device = phoneFor(); }
+    if (mode === 'export') { app.saved = null; if (was !== 'export') app.pair = app.device.kind === 'duo'; }
     if (trial) { gsap.killTweensOf(trial); trial = null; }
     app.mode = mode;
     body.dataset.mode = mode;
@@ -879,7 +888,7 @@ async function boot() {
     panel.classList.remove('folded');
     document.querySelectorAll('[data-go]').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.go === mode)));
     $('#hub [data-go=frame]').textContent = mode === 'frame' ? 'Close' : 'Preview';
-    const seen = framing() ? firstCrop(app.device) : Promise.resolve();
+    const seen: Promise<unknown> = framing() ? Promise.all((pairOn() ? pairOf() : [app.device]).map(firstCrop)) : Promise.resolve();
     void seen.then(() => {
       if (app.mode !== mode) return;
       paintRoom();
@@ -1007,18 +1016,18 @@ async function boot() {
     if (stage.pair) {
       const b = stage.pair.b;
       const inB = x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h;
-      return { rect: inB ? b : stage.pair.a, shape: inB ? 'tall' : 'wide', device: inB ? pairPhone() : device('desktop') };
+      return { rect: inB ? b : stage.pair.a, shape: inB ? 'tall' : 'wide', device: pairOf()[inB ? 1 : 0] };
     }
     return { rect: onCanvas() && canvas() >= 1 ? cropRect(app.device) : stage.layout, shape: shapeOf(canvas()), device: app.device };
   };
   /** A screen cut from a wide canvas is placed by moving the cut; anything else by moving the picture. */
   const cuts = (d: Device) => framing() && canvas() >= 1 && !composedApart(aspectOf(d), canvas());
-  const framingOf = (at: { shape: Shape; device: Device }) => store.current.framing[framing() && composedApart(aspectOf(at.device), canvas()) ? 'wide' : shapeOf(canvas())];
+  const framingOf = (at: { shape: Shape; device: Device }) => store.current.framing[framing() && composedApart(aspectOf(at.device), canvas()) ? slotOfDevice(at.device) : shapeOf(canvas())];
   /** Move or resize a cut, in shares of the canvas. */
   function nudge(d: Device, dx: number, dy: number, zoom = 1) {
-    const shape = shapeOfDevice(d), c = { ...cropFor(d) };
+    const c = { ...cropFor(d) };
     c.x += dx; c.y += dy; c.s *= zoom;
-    store.current.crop[shape] = settleCrop(c, d);
+    store.current.crop[slotOfDevice(d)] = settleCrop(c, d);
     Object.assign(part, partFor());
     store.touch(); place();
   }

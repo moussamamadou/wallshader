@@ -1,10 +1,10 @@
-import type { Shape } from './store';
+import { slotOf, type Shape, type Slot } from './store';
 
 export type Overlay = 'lock' | 'home' | 'none';
 export interface Device {
   id: string;
   name: string;
-  kind: 'iphone' | 'android' | 'tablet' | 'desktop' | 'wide' | 'custom';
+  kind: 'iphone' | 'duo' | 'android' | 'tablet' | 'desktop' | 'wide' | 'custom';
   w: number;
   h: number;
   /** Corner radius and bezel, as a share of the short side. */
@@ -23,6 +23,15 @@ export const DEVICES: Device[] = [
       { name: 'iPhone 6.3″', w: 1206, h: 2622 }, { name: 'iPhone 6.9″', w: 1320, h: 2868 }, { name: 'iPhone 6.5″', w: 1260, h: 2736 },
       { name: 'iPhone 6.1″', w: 1179, h: 2556 }, { name: 'iPhone 6.7″', w: 1290, h: 2796 },
     ],
+  },
+  // Two screens in one phone, each with a wallpaper of its own size. The same height in the hand, so both are drawn to one scale.
+  {
+    id: 'duo', name: 'iPhone Duo, closed', kind: 'duo', w: 1398, h: 2034, corner: 0.13, bezel: 0.022, views: VIEWS,
+    sizes: [{ name: 'iPhone Duo, closed', w: 1398, h: 2034 }],
+  },
+  {
+    id: 'duo-open', name: 'iPhone Duo, open', kind: 'duo', w: 2670, h: 1878, corner: 0.09, bezel: 0.018, views: VIEWS,
+    sizes: [{ name: 'iPhone Duo, open', w: 2670, h: 1878 }],
   },
   {
     id: 'android', name: 'Android', kind: 'android', w: 1080, h: 2400, corner: 0.085, bezel: 0.02, views: VIEWS,
@@ -57,6 +66,7 @@ export const zoneOf = (d: Device): [number, number, number] => {
   if (d.kind === 'wide') return [0.98, 0.07, 0];
   if (d.kind === 'tablet') return [0.16, 0.12, 0];
   if (d.kind === 'custom') return [0.2, 0.2, 0];
+  if (d.kind === 'duo') return [0.19, 0.17, 0];
   // The same picture sits behind the Lock and Home Screens, so what is darkened never depends on which one is being looked at.
   return d.kind === 'android' ? [0.225, 0.19, 0] : [0.165, 0.13, 0];
 };
@@ -66,8 +76,10 @@ export const clockOf = (d: Device, view: Overlay): [y: number, half: number, lef
   if (d.kind === 'wide') return [0.975, 0.02];
   if (d.kind === 'custom') return [0.2, 0.2];
   if (view === 'home') return [0.035, 0.02];
+  if (d.kind === 'duo') return d.w < d.h ? [0.19, 0.1, 0.2, 0.8] : [0.19, 0.1, 0.34, 0.66];
   return d.kind === 'android' ? [0.23, 0.115, 0.07, 0.48] : [0.155, 0.07, 0.2, 0.8];
 };
+export const slotOfDevice = (d: Device): Slot => slotOf(d.w / d.h);
 export const shapeOfDevice = (d: Device): Shape => (d.w < d.h ? 'tall' : 'wide');
 
 const span = (cls: string, n: number) => Array.from({ length: n }, () => `<i class="${cls}"></i>`).join('');
@@ -117,6 +129,16 @@ export function overlayHTML(d: Device, view: Overlay): string {
            <div class="corner">${knobs}</div><i class="homebar"></i></div>`
         : `<div class="os ios home"><i class="island"></i>${status}<div class="widgets"><div class="wd"><b>${now().getDate()}</b><span>${now().toLocaleDateString(undefined, { weekday: 'long' })}</span></div><div class="wd tone"><b>21°</b><span>Clear until ten</span></div></div>
            <div class="grid">${apps(16, 0, true)}</div><div class="dockrow">${apps(4, 16)}</div><i class="homebar"></i></div>`;
+    case 'duo': {
+      // The camera, status and dock stand along the right edge. Apple does not document the Lock Screen clock, so it is kept top centre as on other iPhones.
+      const shut = d.w < d.h, cam = shut ? '<i class="cam"></i>' : '', bits = '<i class="dots"></i><i class="batt"></i>', fold = shut ? 'shut' : 'opened';
+      return view === 'lock'
+        ? `<div class="os duo ${fold}"><div class="side">${cam}${bits}</div><div class="day">${day()}</div><div class="time">${clock()}</div>
+           <div class="mini"><i class="ring">${mark(6)}</i><p><b>Morning walk</b><br/>8:30, by the river</p></div>
+           <div class="corner">${knobs}</div><i class="homebar"></i></div>`
+        : `<div class="os duo home ${fold}"><div class="side">${cam}<b>${clock()}</b>${bits}</div><div class="widgets"><div class="wd"><b>${now().getDate()}</b><span>${now().toLocaleDateString(undefined, { weekday: 'long' })}</span></div><div class="wd tone"><b>21°</b><span>Clear until ten</span></div></div>
+           <div class="grid">${apps(shut ? 16 : 15, 0, true)}</div><div class="dockrow">${apps(4, 16)}</div><i class="homebar"></i></div>`;
+    }
     case 'android':
       return view === 'lock'
         ? `<div class="os droid"><i class="punch"></i>${status}<div class="stack">${clock().split(':').map((p) => `<span>${p.padStart(2, '0')}</span>`).join('')}</div><div class="day">${day()}</div><i class="homebar"></i></div>`

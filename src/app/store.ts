@@ -5,6 +5,9 @@ import type { ArtDef, Look, Palette } from '../engine/types';
 /** Framing is kept per shape of screen, so a phone and a desktop can be composed separately. */
 export interface Framing { x: number; y: number; zoom: number; turn: number; quiet: number }
 export type Shape = 'tall' | 'wide';
+/** What a target is composed as: a phone, a folded phone or upright tablet, an opened one, or a desktop. Each keeps its own crop. */
+export type Slot = 'tall' | 'cover' | 'open' | 'wide';
+export const SLOTS: Slot[] = ['tall', 'wide', 'cover', 'open'];
 
 /** A screen-shaped piece of the canvas: its centre, its size as a share of the largest that fits, and the canvas aspect it was cut from. */
 export interface Crop { x: number; y: number; s: number; a: number }
@@ -16,8 +19,8 @@ export interface Doc {
   params: Record<string, number>;
   motion: number;
   grain: number;
-  framing: Record<Shape, Framing>;
-  crop: Partial<Record<Shape, Crop>>;
+  framing: Record<Slot, Framing>;
+  crop: Partial<Record<Slot, Crop>>;
 }
 
 export const NEUTRAL: Framing = { x: 0, y: 0, zoom: 1, turn: 0, quiet: 0 };
@@ -29,13 +32,14 @@ export const docFrom = (def: ArtDef, preset = 0): Doc => {
   return {
     art: def.id, seed: p.seed, palette: [...p.palette],
     params: Object.fromEntries(def.params.map((d) => [d.id, p.params?.[d.id] ?? d.value])),
-    motion: 1, grain: p.grain ?? 0.16, framing: { tall: { ...NEUTRAL }, wide: { ...NEUTRAL } }, crop: {},
+    motion: 1, grain: p.grain ?? 0.16, framing: { tall: { ...NEUTRAL }, wide: { ...NEUTRAL }, cover: { ...NEUTRAL }, open: { ...NEUTRAL } }, crop: {},
   };
 };
 export const copyDoc = (d: Doc): Doc => structuredClone(d);
 export const shapeOf = (aspect: number): Shape => (aspect < 1 ? 'tall' : 'wide');
-export const lookOf = (d: Doc, aspect: number): Look => ({
-  art: d.art, seed: d.seed, palette: d.palette, params: d.params, motion: d.motion, grain: d.grain, ...d.framing[shapeOf(aspect)],
+export const slotOf = (aspect: number): Slot => (aspect < 0.6 ? 'tall' : aspect < 1 ? 'cover' : aspect < 1.5 ? 'open' : 'wide');
+export const lookOf = (d: Doc, aspect: number, slot: Slot = shapeOf(aspect)): Look => ({
+  art: d.art, seed: d.seed, palette: d.palette, params: d.params, motion: d.motion, grain: d.grain, ...d.framing[slot],
 });
 
 /** Where a crop lands on its canvas, for a screen of the given aspect. */
@@ -46,22 +50,29 @@ export function cutOf(c: Crop, aspect: number): { x: number; y: number; w: numbe
 }
 /** A wide screen cannot be cut from a tall canvas, so it gets a composition of its own. */
 export const composedApart = (aspect: number, canvas: number) => aspect >= 1 && canvas < 1;
+/** Where a screen starts before anyone has placed it. One much broader than a tall canvas keeps its full height and takes in more at the sides. */
+export const startCrop = (aspect: number, canvas: number): Crop => ({ x: 0.5, y: 0.5, s: aspect < 1 && aspect > canvas * 1.2 ? aspect / canvas : 1, a: canvas });
 /** The look that fills a screen: what was framed on the canvas, or the separate composition. */
 export function lookFor(d: Doc, aspect: number, canvas: number): Look {
-  const shape = shapeOf(aspect);
-  const c = d.crop[shape] ?? { x: 0.5, y: 0.5, s: 1, a: canvas };
-  if (composedApart(aspect, c.a)) return lookOf(d, aspect);
-  return { ...lookOf(d, c.a), quiet: d.framing[shape].quiet, cut: cutOf(c, aspect) };
+  const slot = slotOf(aspect);
+  const c = d.crop[slot] ?? startCrop(aspect, canvas);
+  if (composedApart(aspect, c.a)) return lookOf(d, aspect, slot);
+  return { ...lookOf(d, c.a), quiet: d.framing[slot].quiet, cut: cutOf(c, aspect) };
 }
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
+
+const trim = <T,>(a: (T | null)[]) => { while (a.length && a[a.length - 1] === null) a.pop(); return a; };
+const SAME = (f: Framing) => JSON.stringify(f) === JSON.stringify(NEUTRAL);
 
 /** Compact, versioned, URL-safe. Unknown or damaged links fall back to null, never throw. */
 export function encodeDoc(d: Doc, phase?: number): string {
   const f = (v: Framing) => [v.x, v.y, v.zoom, v.turn, v.quiet].map(r3);
   const body = [1, d.art, d.seed, d.palette.map((c) => c.slice(1)).join(''), defOf(d.art).params.map((p) => r3(d.params[p.id])),
     r3(d.motion), r3(d.grain), f(d.framing.tall), f(d.framing.wide), phase === undefined ? null : Math.round(phase * 1e5) / 1e5,
-    ...(d.crop.tall || d.crop.wide ? [[d.crop.tall, d.crop.wide].map((c) => (c ? [c.x, c.y, c.s, c.a].map((n) => Math.round(n * 1e4) / 1e4) : null))] : [])];
+    trim(SLOTS.map((s) => d.crop[s]).map((c) => (c ? [c.x, c.y, c.s, c.a].map((n) => Math.round(n * 1e4) / 1e4) : null))),
+    trim(SLOTS.slice(2).map((s) => (SAME(d.framing[s]) ? null : f(d.framing[s]))))];
+  while (Array.isArray(body[body.length - 1]) && !(body[body.length - 1] as unknown[]).length) body.pop();
   return btoa(JSON.stringify(body)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 export function decodeDoc(s: string): { doc: Doc; phase?: number } | null {
@@ -75,16 +86,14 @@ export function decodeDoc(s: string): { doc: Doc; phase?: number } | null {
     const f = (v: unknown[]): Framing => ({
       x: num(v?.[0], -4, 4, 0), y: num(v?.[1], -4, 4, 0), zoom: num(v?.[2], 0.35, 4, 1), turn: num(v?.[3], -7, 7, 0), quiet: num(v?.[4], 0, 1, 0),
     });
-    const cut = (v: unknown[]): Crop | undefined => (Array.isArray(v) ? { x: num(v[0], 0, 1, 0.5), y: num(v[1], 0, 1, 0.5), s: num(v[2], 0.2, 2.4, 1), a: num(v[3], 0.2, 5, 1.6) } : undefined);
+    const cut = (v: unknown[]): Crop | undefined => (Array.isArray(v) ? { x: num(v[0], -0.1, 1.1, 0.5), y: num(v[1], -0.1, 1.1, 0.5), s: num(v[2], 0.2, 2.4, 1), a: num(v[3], 0.2, 5, 1.6) } : undefined);
     const crop: Doc['crop'] = {};
-    const tall = cut(b[10]?.[0]), wide = cut(b[10]?.[1]);
-    if (tall) crop.tall = tall;
-    if (wide) crop.wide = wide;
+    SLOTS.forEach((s, i) => { const c = cut(b[10]?.[i]); if (c) crop[s] = c; });
     return {
       doc: {
         art: def.id, seed: Math.round(num(b[2], 0, 9999, 1)), palette: pal.map((c) => '#' + c.toLowerCase()) as Palette,
         params: Object.fromEntries(def.params.map((p, i) => [p.id, num(b[4]?.[i], p.min, p.max, p.value)])),
-        motion: num(b[5], 0, 2, 1), grain: num(b[6], 0, 1, 0.16), framing: { tall: f(b[7]), wide: f(b[8]) }, crop,
+        motion: num(b[5], 0, 2, 1), grain: num(b[6], 0, 1, 0.16), framing: { tall: f(b[7]), wide: f(b[8]), cover: f(b[11]?.[0]), open: f(b[11]?.[1]) }, crop,
       },
       phase: typeof b[9] === 'number' ? num(b[9], 0, 1, 0) : undefined,
     };
@@ -167,7 +176,7 @@ export class Store {
     const c = this.current;
     for (const id in c.params) c.params[id] = r3(c.params[id]);
     c.motion = r3(c.motion); c.grain = r3(c.grain);
-    for (const f of [c.framing.tall, c.framing.wide]) for (const id of ['x', 'y', 'zoom', 'turn', 'quiet'] as const) f[id] = r3(f[id]);
+    for (const f of SLOTS.map((s) => c.framing[s])) for (const id of ['x', 'y', 'zoom', 'turn', 'quiet'] as const) f[id] = r3(f[id]);
     if (JSON.stringify(this.committed) === JSON.stringify(this.current)) return;
     this.past.push(this.committed);
     if (this.past.length > 120) this.past.shift();

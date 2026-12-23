@@ -39,6 +39,12 @@ Ribbon opens the collection and Bloom comes second. Over one loop, eight evenly 
 20 levels (root mean square, out of 255) and Ribbon's by 53 to 63, so freezing Ribbon gives visibly different frames. That is a measurement of
 change, not of preference: nobody outside the project has yet compared the two.
 
+iPhone Duo has two screens: 1398 × 2034 closed and 2670 × 1878 open (apple.com/iphone-duo/specs). Both stand 117.8 mm
+tall, so in a wide window the open screen starts at the closed one's framing and only gains width. Each has its own crop and darkening,
+and Save writes both files. The camera, status and dock follow Apple's Human Interface Guidelines, on the right edge.
+Two things are not documented there: where the Lock Screen clock stands, drawn here at top centre as an
+**assumption**, and whether iOS accepts a different photo for each screen.
+
 ## Three directions
 
 | | Tumbler | Sample book | Lightbox |
