@@ -19,7 +19,7 @@ export const fade: ArtDef = {
     { name: 'Ultraviolet', seed: 7, palette: ['#06040f', '#3512b8', '#a426e8', '#ff5fa8', '#ffe3cf'], grain: 0.34 },
     { name: 'Signal red', seed: 15, palette: ['#080304', '#7a0d1c', '#f0312c', '#ff9150', '#ffefd0'], params: { count: 3.2 }, grain: 0.34 },
     { name: 'Cold light', seed: 26, palette: ['#02060c', '#0a3f86', '#2f9de0', '#a9e4ea', '#fbfdf4'], params: { angle: -0.6, count: 5.6 }, grain: 0.34 },
-    { name: 'Daylight', seed: 34, palette: ['#4a6fe8', '#8fb4ff', '#d9d4ff', '#ffd3d6', '#fff8ea'], params: { bend: 0.5, depth: 0.45 }, grain: 0.3 },
+    { name: 'Acid', seed: 34, palette: ['#02080a', '#00594f', '#12c46b', '#c8f531', '#fbffd6'], params: { bend: 0.5 }, grain: 0.34 },
   ],
   build: ({ p, px, th, motion, seed, k, ramp, c }) => {
     const q = rot2(p, k.angle.negate()).toVar();

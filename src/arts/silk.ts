@@ -20,7 +20,7 @@ export const silk: ArtDef = {
     { name: 'Vermilion', seed: 113, palette: ['#2a0210', '#9c0a24', '#f0341f', '#ff8a4c', '#ffe3c8'] },
     { name: 'Ultramarine', seed: 102, palette: ['#03041c', '#0d1c86', '#2b4bff', '#79a6ff', '#f0f4ff'], params: { folds: 1.2, depth: 1.1 } },
     { name: 'Orchid', seed: 2, palette: ['#1c0424', '#7a1a8c', '#e24bb4', '#ffa3c4', '#fff0ec'], params: { twist: 1.4 } },
-    { name: 'Bone', seed: 33, palette: ['#4a4038', '#9d8d7c', '#d3c5b2', '#efe6d8', '#fffdf8'], params: { sheen: 0.5, weave: 0.5, depth: 0.7 } },
+    { name: 'Emerald', seed: 33, palette: ['#01140f', '#00613f', '#00c27a', '#8dffb0', '#f3ffe0'], params: { folds: 1.1, depth: 1.1 } },
   ],
   build: ({ p, th, orbit, motion, seed, k, ramp, c }) => {
     const height = Fn(([q0]: N[]) => {

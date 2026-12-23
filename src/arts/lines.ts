@@ -19,7 +19,7 @@ export const lines: ArtDef = {
     { name: 'Current', seed: 9, palette: ['#0a0a3c', '#3a22d8', '#f2387f', '#ff9a52', '#fff0d2'] },
     { name: 'Black and cream', seed: 16, palette: ['#0c0c0e', '#29282b', '#8d8983', '#e3dccf', '#faf5ea'], params: { tint: 0.1, weight: 0.5, swell: 0.5, push: 0.55, angle: 0, count: 10 } },
     { name: 'Electric', seed: 28, palette: ['#02102e', '#0647c9', '#17b1f2', '#8af0d8', '#fbffe8'], params: { angle: -0.5 } },
-    { name: 'Terracotta', seed: 33, palette: ['#f4e3d0', '#efc3a0', '#dd7a4e', '#a83a2a', '#541616'], params: { count: 5.5 } },
+    { name: 'Chilli', seed: 33, palette: ['#ffe9c7', '#ffc06b', '#ff5a2b', '#c4002f', '#3d0016'], params: { count: 5.5 } },
   ],
   build: ({ p, px, th, orbit, motion, seed, k, ramp }) => {
     const shape = Fn(([v]: N[]) => noise(vec3(v.mul(0.95).add(seed.xy), seed.z.add(orbit.x.mul(0.4)))).add(noise(vec3(v.mul(1.7).add(seed.yz), orbit.y.mul(0.4))).mul(0.28)));

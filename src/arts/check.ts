@@ -19,8 +19,8 @@ export const check: ArtDef = {
   presets: [
     { name: 'Flag', seed: 5, palette: ['#0b0f3a', '#2b2fd6', '#ff4f6d', '#ffb0a0', '#fff4e4'] },
     { name: 'Op', seed: 12, palette: ['#0b0b0d', '#1c1c1f', '#b9b5ad', '#e4dfd5', '#fbf8f0'], params: { tint: 0.15, push: 1.15 } },
-    { name: 'Lime', seed: 24, palette: ['#06302c', '#0a7a63', '#9fd84a', '#e4f28a', '#fffde0'], params: { count: 2.8 } },
-    { name: 'Rose', seed: 31, palette: ['#4a0d3a', '#b3246e', '#ff8fb0', '#ffc9cf', '#fff3ee'], params: { angle: 0, count: 4.4 } },
+    { name: 'Lime', seed: 24, palette: ['#041f1a', '#007a52', '#b6f52b', '#d8ff3d', '#f4ffa8'], params: { count: 2.8 } },
+    { name: 'Hot pink', seed: 31, palette: ['#1a0430', '#7a0ad6', '#ff1f8f', '#ff6fb5', '#ffd0e6'], params: { angle: 0, count: 4.4 } },
   ],
   build: ({ p, px, th, orbit, motion, seed, k, ramp }) => {
     // Five long waves crossing: height in z, slope in xy. Sines, so the slope is exact and the whole cloth is cheap to draw.

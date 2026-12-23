@@ -18,9 +18,9 @@ export const dots: ArtDef = {
   poses: { phone: { x: 0, y: 0, zoom: 1 }, desktop: { x: 0, y: 0, zoom: 1 } },
   presets: [
     { name: 'Press', seed: 6, palette: ['#17103f', '#4b2be0', '#ff4d5e', '#ffa14a', '#ffeecb'] },
-    { name: 'Ink', seed: 13, palette: ['#0c0c0f', '#2a2a30', '#77757a', '#cbc7c0', '#f7f3ea'], params: { round: 0.15 } },
+    { name: 'Acid', seed: 13, palette: ['#050807', '#0c3b22', '#1fbf4f', '#c6f52e', '#fbffd0'], params: { round: 0.15 } },
     { name: 'Pool', seed: 22, palette: ['#04263f', '#0a6f9e', '#22c0c9', '#a5ecd0', '#fffbe0'], params: { count: 3.4, round: 0.9 } },
-    { name: 'Candy', seed: 34, palette: ['#7a2fb0', '#e055b8', '#ff9bb3', '#ffd3c2', '#fffaf0'], params: { count: 5.4 } },
+    { name: 'Arcade', seed: 34, palette: ['#2a0550', '#8a12d9', '#ff2e93', '#ffb000', '#fff4c9'], params: { count: 5.4 } },
   ],
   build: ({ p, px, th, orbit, motion, seed, k, ramp, c }) => {
     const n = k.count.toVar(), go = travel(th, motion).toVar();

@@ -17,9 +17,9 @@ export const blend: ArtDef = {
   poses: { phone: { x: 0, y: 0, zoom: 1 }, desktop: { x: 0, y: 0, zoom: 1 } },
   presets: [
     { name: 'Neon', seed: 5, palette: ['#120a3e', '#4b24e6', '#ff2f92', '#ff8f3f', '#ffe6b8'] },
-    { name: 'Lagoon', seed: 14, palette: ['#021c33', '#075fae', '#12b7c4', '#9fe8b6', '#f8fbd2'], params: { angle: -0.7 } },
-    { name: 'Brick', seed: 23, palette: ['#2a0610', '#a11b2b', '#f2543a', '#f7a98d', '#fbeadb'], params: { size: 1.2, define: 1.8 } },
-    { name: 'Pastel', seed: 38, palette: ['#8f9bf0', '#c3a8f5', '#ffb3cf', '#ffd6b5', '#fdfbe8'], params: { define: 1 } },
+    { name: 'Lagoon', seed: 14, palette: ['#03104a', '#0050ff', '#00c8d7', '#5dffa8', '#f4ff9a'], params: { angle: -0.7, define: 1.7 } },
+    { name: 'Furnace', seed: 23, palette: ['#1d0010', '#c2002f', '#ff4a12', '#ffb000', '#fff2b0'], params: { size: 1.2, define: 1.8 } },
+    { name: 'Acid', seed: 38, palette: ['#0b0033', '#6a00ff', '#00c2ff', '#3dff8f', '#f6ff4d'], params: { define: 1.6 } },
   ],
   build: ({ p, orbit, seed, k, c }) => {
     const q = rot2(p, k.angle.negate()).div(k.size).mul(0.72).toVar();

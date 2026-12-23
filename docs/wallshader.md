@@ -53,7 +53,7 @@ held sideways, is still an **assumption**, as is whether iOS accepts a different
 
 | | Tumbler | Sample book | Lightbox |
 |---|---|---|---|
-| Idea | The screen is a combination lock. A lens ring turns the artwork in nine concentric bands. | Heavy material swatches on a binding post, fanned and pulled forward. | Loops as film strips on a light table, with a loupe. |
+| Idea | The screen is a combination lock. A lens ring opens the next artwork in a circle. | Heavy material swatches on a binding post, fanned and pulled forward. | Loops as film strips on a light table, with a loupe. |
 | Originality | High | Medium, common in paint and textile sites | Low, a familiar photography device |
 | Visual impact | High: the art fills the screen and does the moving | Medium: the art sits on an object | Medium: the art is small |
 | Usability | One control to learn, reused everywhere | Clear for browsing, weak for editing | Clear for frames, weak for choosing |
@@ -64,7 +64,9 @@ the artwork itself is the interface.
 
 How it carries through:
 
-- Turning the ring slides in the next artwork. The bands lag, overshoot and lock.
+- Turning the ring opens the next artwork in one circle from under the dial, and turning back closes it into the dial again.
+  Until 24 December 2026 nine concentric rings each slid at their own pace. In motion they cut the picture into jagged
+  blocks with dark seams, and the owner called it ugly. The circle follows the dial with a single spring that does not overshoot.
 - One turn of the shutter ring is one loop of the artwork.
 - Holding stops on the exact frame on screen, and the ring becomes a time scale to scrub. Only playing
   resumes time. A held frame can go back to browsing the collection and return to the same moment.
@@ -107,6 +109,13 @@ A third rule came the same night:
 | Cubes, Weave, Pins, Drag | Mostly colours changing in place: less than half of the change is anything moving |
 
 Dots also stays in place, but a wave of size visibly passes through it, so it was kept. That is a judgement by eye.
+
+The fourth is about colour:
+
+4. **High saturation, high contrast.** The owner's stated preference, 24 December 2026. All 56 palettes were rendered and measured for
+   saturation and tonal range, and 21 that were pale, greyish or flat were replaced or strengthened, among them Milk, Pastel, Bone (twice),
+   Meringue, Daylight and Lilac. Four black-and-white palettes stay (Lines, Waves, Check and Chrome): they have no colour, but their contrast
+   is among the highest in the set. Keeping them is a judgement, not something the owner asked for.
 
 | Piece | Method | Motion |
 |---|---|---|
@@ -169,7 +178,7 @@ upright window previewing a desktop still shows it as an object in a plain room,
 
 - `src/engine/`: renderer, tiling, development (tone, sRGB, grain, dither), read-back. Knows no UI.
 - `src/arts/`: one file per piece, with its parameters, presets, framing per screen shape and shader.
-- `src/app/`: document and history, stage and tumbler physics, dial, devices, export, sound, wiring.
+- `src/app/`: document and history, stage and transition physics, dial, devices, export, sound, wiring.
 
 Live view and export use the same material. Exports are drawn in tiles at the final size with 2 × 2
 supersampling, so they do not depend on the window. Video frames are rendered by index, not by clock.

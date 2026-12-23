@@ -24,7 +24,7 @@ export const ribbon: ArtDef = {
     { name: 'Lagoon', seed: 59, palette: ['#020817', '#06337a', '#0f8fe0', '#5ce0d8', '#f6f4d2'] },
     { name: 'Flamenco', seed: 13, palette: ['#160208', '#8f0726', '#f52a3c', '#ff8a5c', '#ffe6cf'], params: { count: 1, width: 1.35 } },
     { name: 'Neon silk', seed: 28, palette: ['#0a0224', '#5312d6', '#f22fb0', '#ff9a4d', '#fff1c4'], params: { count: 3, width: 0.8, twist: 1.4 } },
-    { name: 'Peppermint', seed: 11, palette: ['#0b5a4c', '#18a583', '#5fdcae', '#c2f5d6', '#fffdf2'], params: { sheen: 0.8 } },
+    { name: 'Lime', seed: 11, palette: ['#00231c', '#007a55', '#00d68f', '#b6ff5c', '#fbffd9'], params: { sheen: 0.8 } },
   ],
   build: ({ p, px, th, motion, seed, k, ramp, c }) => {
     const L = normalize(vec3(cos(k.light), sin(k.light), 0.95)).toVar();

@@ -16,10 +16,10 @@ export const beam: ArtDef = {
   grab: ['angle', 'fan'],
   poses: { phone: { x: 0, y: 0, zoom: 1 }, desktop: { x: 0, y: 0, zoom: 1 } },
   presets: [
-    { name: 'Spectrum', seed: 9, palette: ['#05030f', '#2a18c9', '#e02a86', '#ff8b3d', '#fff0cf'] },
+    { name: 'Spectrum', seed: 9, palette: ['#04020f', '#2a10ff', '#ff1f8f', '#ff8b1f', '#fff0cf'], params: { glow: 1.15 } },
     { name: 'Laser', seed: 19, palette: ['#00060f', '#003fb8', '#00a6ff', '#7ef0e6', '#ffffff'], params: { fan: 1.1 } },
     { name: 'Furnace', seed: 27, palette: ['#0c0202', '#7d0f12', '#f0401f', '#ffa23a', '#fff1c8'], params: { width: 1.2 } },
-    { name: 'Acid', seed: 42, palette: ['#020a08', '#0a5a45', '#3ecb5f', '#d6f04a', '#fdffe4'], params: { count: 5, width: 1.3 } },
+    { name: 'Acid', seed: 42, palette: ['#010a06', '#008a4a', '#2bff6a', '#e6ff1f', '#fbffd0'], params: { count: 5, width: 1.3, glow: 1.15 } },
   ],
   build: ({ p, px, th, motion, seed, k, ramp, c }) => {
     const col = c[0].mul(noise(vec3(p.mul(0.5), seed.x)).mul(0.3).add(1)).toVar();

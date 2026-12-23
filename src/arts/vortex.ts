@@ -20,7 +20,7 @@ export const vortex: ArtDef = {
     { name: 'Ultraviolet', seed: 48, palette: ['#07021c', '#3a14b8', '#a63bf2', '#ff8ae6', '#ffeefb'] },
     { name: 'Sun drain', seed: 46, palette: ['#1f0306', '#a3140f', '#ff5a1c', '#ffb53a', '#fff3c4'], params: { arms: 7, pull: 1.1 } },
     { name: 'Tide pool', seed: 69, palette: ['#021526', '#045a8c', '#0bb3b8', '#7ef0b4', '#f7ffe0'], params: { arms: 2, pull: 2.3 } },
-    { name: 'Meringue', seed: 55, palette: ['#d99a86', '#ecbba6', '#f7d8c6', '#fdefe4', '#ffffff'], params: { arms: 5, pull: 1.3, eye: 0.3, deep: 0.5 } },
+    { name: 'Red alert', seed: 55, palette: ['#0d0208', '#7a0022', '#ff0f3c', '#ff4a4a', '#ffd0b8'], params: { arms: 5, pull: 1.3 } },
   ],
   build: ({ p, px, th, motion, seed, k, ramp, c }) => {
     const go = travel(th, motion).div(Math.PI * 2).toVar();

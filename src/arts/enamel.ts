@@ -17,9 +17,9 @@ export const enamel: ArtDef = {
   poses: { phone: { x: 0, y: 0, zoom: 1 }, desktop: { x: 0, y: 0, zoom: 1 } },
   presets: [
     { name: 'Oxblood', seed: 6, palette: ['#14060a', '#6d0f22', '#e2452f', '#f2b9a0', '#f6efe4'] },
-    { name: 'Petrol', seed: 13, palette: ['#04121a', '#0c4a5e', '#e8703a', '#9fd0cf', '#f4f1e6'], params: { layers: 5 } },
-    { name: 'Violet ink', seed: 24, palette: ['#0b0716', '#3f1d8c', '#9a6be0', '#e9d8f5', '#fdfaf4'], params: { layers: 8 } },
-    { name: 'Bone', seed: 39, palette: ['#1b1a1a', '#8f8478', '#cfc4b2', '#ece4d6', '#fbf8f1'], params: { calm: 0.9, layers: 5 } },
+    { name: 'Petrol', seed: 13, palette: ['#03101c', '#005f7a', '#ff6a1f', '#0fc2c0', '#c9f7ea'], params: { layers: 5 } },
+    { name: 'Arcade', seed: 24, palette: ['#090314', '#4a12d6', '#ff3d9a', '#ffb23e', '#fdf6e8'], params: { layers: 8 } },
+    { name: 'Cobalt', seed: 39, palette: ['#04061c', '#0a1fb8', '#1f5bff', '#19c8ff', '#fff3df'], params: { calm: 0.9, layers: 5 } },
   ],
   build: ({ p, px, th, motion, seed, k, ramp }) => {
     const flow = Fn(([q0]: N[]) => {

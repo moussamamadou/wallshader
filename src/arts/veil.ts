@@ -18,8 +18,8 @@ export const veil: ArtDef = {
   presets: [
     { name: 'Signal', seed: 7, palette: ['#0b0630', '#3a1fd1', '#e0348f', '#ff8a4c', '#ffe9c9'] },
     { name: 'Cobalt', seed: 18, palette: ['#030a24', '#0b3bbd', '#2f8dff', '#8fd3ff', '#f4fbff'], params: { sheets: 5, curve: 1.15 } },
-    { name: 'Verdigris', seed: 26, palette: ['#04211f', '#0a6b5e', '#22b58f', '#b4e39a', '#fdf8d6'], params: { angle: 0.6 } },
-    { name: 'Milk', seed: 35, palette: ['#c9b8e8', '#e3c9e6', '#f6d6d8', '#fde8dc', '#ffffff'], params: { lift: 0.4, clear: 0.35 } },
+    { name: 'Verdigris', seed: 26, palette: ['#021f1c', '#007a62', '#10cf95', '#c3f56b', '#fdf8c6'], params: { angle: 0.6 } },
+    { name: 'Afterburn', seed: 35, palette: ['#1a0118', '#8a0a5e', '#ff2d55', '#ff9a1f', '#fff0a8'], params: { lift: 0.9 } },
   ],
   build: ({ p, px, th, motion, seed, k, ramp, c }) => {
     const q = rot2(p, k.angle.negate()).toVar();

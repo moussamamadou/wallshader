@@ -34,9 +34,9 @@ export const nacre: ArtDef = {
   poses: { phone: { x: 0, y: 0, zoom: 1 }, desktop: { x: 0, y: 0, zoom: 0.95 } },
   presets: [
     { name: 'Midnight', seed: 9, palette: ['#04030a', '#141034', '#4a2f9e', '#b7a4ff', '#ffffff'] },
-    { name: 'Peach room', seed: 14, palette: ['#ff8a5c', '#ffae86', '#ffcfae', '#ffe6d2', '#fffaf3'], params: { film: 0.72, vivid: 1.6 } },
+    { name: 'Petrol', seed: 14, palette: ['#02040f', '#06205a', '#0a5bd6', '#7fd0ff', '#ffffff'], params: { film: 0.72, vivid: 1.6 } },
     { name: 'Oil', seed: 24, palette: ['#020203', '#101418', '#39424c', '#aab4c0', '#ffffff'], params: { size: 1.3, swirl: 1.4, film: 1.15 } },
-    { name: 'Lilac', seed: 37, palette: ['#7d6bd6', '#a794ea', '#cdbdf6', '#ebe2ff', '#ffffff'], params: { film: 0.8, swirl: 1.1, vivid: 1.6 } },
+    { name: 'Ultraviolet', seed: 37, palette: ['#0a0118', '#3d0a7a', '#b01fd6', '#ff9ad6', '#ffffff'], params: { film: 1.3, swirl: 1.1, vivid: 1.6 } },
   ],
   build: ({ p, s, ext, orbit, seed, k, ramp, c }) => {
     const bright = smoothstep(0.12, 0.6, dot(c[1], vec3(0.33))).toVar();
