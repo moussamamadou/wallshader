@@ -10,6 +10,7 @@ import { groupsOf } from './groups';
 import { PORTRAIT, tryMove } from './moves';
 import { Sound } from './sound';
 import { Stage, toneOf, wrap, type Layout } from './stage';
+import { fold, type Face } from './fold';
 import { composedApart, copyDoc, cutOf, decodeDoc, docFrom, encodeDoc, indexOf, lookFor, lookOf, randomise, shapeOf, Store, type Crop, type Doc, type Shape, SLOTS, startCrop } from './store';
 
 type Mode = 'explore' | 'create' | 'frame' | 'export' | 'kept';
@@ -109,19 +110,21 @@ async function boot() {
   const aside = () => (small() || app.mode === 'explore' || app.mode === 'frame' ? 0 : PANEL);
   const aspectOf = (d: Device) => d.w / d.h;
   const framing = () => app.mode === 'frame' || app.mode === 'export';
-  const pairOn = () => app.pair && app.mode === 'export';
+  /** A folding phone also saves two files, but it is one object: it is shown closed or open, never as two phones. */
+  const pairOn = () => app.pair && app.mode === 'export' && app.device.kind !== 'duo';
   const pairPhone = () => (app.device.kind === 'android' ? app.device : phoneFor());
   /** Two screens saved together, the broad one first: the two halves of a folding phone, or a desktop and a phone. */
   const pairOf = (): [Device, Device] => (app.device.kind === 'duo' ? [device('duo-open'), device('duo')] : [device('desktop'), pairPhone()]);
   /** Previewing a phone happens on the canvas itself. Every other target, or one too broad for this window, is shown as an object in the room. */
-  const onCanvas = () => app.mode === 'frame' && shapeOfDevice(app.device) === 'tall' && (canvas() >= 1 || aspectOf(app.device) < canvas() * 1.2);
+  const onCanvas = () => app.mode === 'frame' && app.device.kind !== 'duo' && shapeOfDevice(app.device) === 'tall' && (canvas() >= 1 || aspectOf(app.device) < canvas() * 1.2);
   /** The free part of the window, between the header and the dial or sheet. */
   const zone = () => {
     const top = small() ? (app.mode === 'frame' ? 76 : 64) : 76;
     const foot = small() && app.mode === 'export' ? Math.round(innerHeight * 0.5) + 14 : hump() + (small() && app.mode === 'frame' ? 200 : 14);
     // The preview's own controls stand to the left of a wide screen.
     const left = !small() && app.mode === 'frame' ? 320 : 0;
-    return { x: left, y: top, w: innerWidth - aside() - left, h: innerHeight - top - foot };
+    // A folding phone keeps room below it for the button that opens and closes it.
+    return { x: left, y: top, w: innerWidth - aside() - left, h: innerHeight - top - foot - (app.device.kind === 'duo' ? 72 : 0) };
   };
   const fit = (area: { x: number; y: number; w: number; h: number }, aspect: number, share = 1): Rect => {
     let w = area.w * share, h = w / aspect;
@@ -129,17 +132,16 @@ async function boot() {
     return { x: area.x + (area.w - w) / 2, y: area.y + (area.h - h) / 2, w, h, r: 0 };
   };
 
-  function target(): Layout {
+  function target(d = app.device): Layout {
     const W = innerWidth, H = innerHeight;
     // The ring keeps its place when a panel opens, so the hand never has to follow Play. The panel covers the far end of it.
     const cx = Math.min(W / 2, W - aside() - 176);
     const R = small() ? Math.max(430, W * 1.05) : clamp(W * 0.62, 640, 1200);
     const cy = H + R - hump();
-    if (!framing() || onCanvas()) return { x: 0, y: 0, w: W, h: H, r: 0, cx, cy, R };
+    if (!framing() || onCanvas()) return { x: 0, y: 0, w: W, h: H, r: 0, l: 0, cx, cy, R };
     const a = zone(), pad = small() ? 18 : 48;
-    const r = fit({ x: a.x + pad, y: a.y, w: a.w - pad * 2, h: a.h }, aspectOf(app.device), 0.97);
-    r.r = app.device.corner * Math.min(r.w, r.h);
-    return { ...r, cx, cy, R };
+    const r = fit({ x: a.x + pad, y: a.y, w: a.w - pad * 2, h: a.h }, aspectOf(d), d.kind === 'duo' ? 0.95 : 0.97), side = Math.min(r.w, r.h);
+    return { ...r, r: d.corner * side, l: (d.hinge ?? d.corner) * side, cx, cy, R };
   }
   function pairRects(): { a: Rect; b: Rect } {
     const a = zone();
@@ -253,6 +255,7 @@ async function boot() {
 
   let moving: gsap.core.Tween | undefined;
   function relayout(animate = true) {
+    landFold();
     const t = target();
     const pair = pairOn();
     const time = animate && !stage.reduced ? 0.85 : 0;
@@ -302,12 +305,69 @@ async function boot() {
       if (!r) return;
       const d = stage.pair ? pairOf()[i] : app.device;
       const bare = over && small();
-      s.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;--r:${bare ? 0 : r.r}px;--b:${bare ? 0 : d.bezel * Math.min(r.w, r.h)}px`;
+      s.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;--r:${bare ? 0 : r.r}px;--l:${bare ? 0 : r.l ?? r.r}px;--b:${bare ? 0 : d.bezel * Math.min(r.w, r.h)}px;--m:${d.rim ? d.rim * Math.min(r.w, r.h) : 1.5}px`;
+      if (d.kind === 'duo' && framing()) s.dataset.pose = d.id === 'duo' ? 'shut' : 'open'; else delete s.dataset.pose;
       // The desktop's frame passes behind the phone.
       if (stage.pair && !i && !aparted) { const p = stage.pair.b; s.style.clipPath = holeIn(r, { ...p, x: p.x - r.x, y: p.y - r.y }, pairOf()[1].bezel * p.w + 2); }
     });
+    poseButton();
     dial.draw();
   }
+
+  /* ---------- Opening and closing a folding phone ---------- */
+
+  let endFold: (() => void) | null = null, unfolding = false;
+  const landFold = () => { endFold?.(); endFold = null; stage.away = false; $('#screens').hidden = false; };
+  function poseButton() {
+    const b = $<HTMLButtonElement>('#pose'), on = framing() && app.device.kind === 'duo';
+    b.hidden = !on;
+    if (!on) return;
+    const a = zone(), shut = app.device.id === 'duo';
+    b.style.left = `${a.x + a.w / 2}px`; b.style.top = `${a.y + a.h + 18}px`;
+    if (b.dataset.pose === app.device.id) return;
+    b.dataset.pose = app.device.id;
+    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${shut ? 'M12 5v14M12 5l-8 2v10l8 2M12 5h8v14h-8' : 'M7 4h7a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H7zM4.500 5v14'}"/></svg><span>${shut ? 'Open iPhone Duo' : 'Close iPhone Duo'}</span>`;
+  }
+  /** Everything on one of its screens, ready to be carried by the moving phone. */
+  async function faceOf(d: Device): Promise<Face> {
+    const doc = store.current, l = target(d), side = Math.min(l.w, l.h), z = zoneOf(d), look = lookFor(doc, aspectOf(d), canvas());
+    const w = Math.round(l.w * stage.dpr), h = Math.round(l.h * stage.dpr);
+    const data = await engine.readRegion(look, stage.phase, { w, h }, { x: 0, y: 0, w, h }, 1, z);
+    const seen = await engine.sample(look, stage.phase, d.w, d.h, z);
+    const picture = document.createElement('canvas');
+    picture.width = w; picture.height = h;
+    picture.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(data as Uint8Array<ArrayBuffer>), w, h), 0, 0);
+    return { rect: { x: l.x, y: l.y, w: l.w, h: l.h, r: l.r, l: l.l }, bezel: d.bezel * side, rim: (d.rim ?? 0) * side, picture, html: overlayHTML(d, app.view), inked: reading(seen, clockOf(d, app.view)).ink === 'Black' };
+  }
+  async function pose() {
+    if (unfolding || job || app.device.kind !== 'duo' || !framing()) return;
+    if (endFold) relayout(false);
+    unfolding = true;
+    const from = app.device, opening = from.id === 'duo', to = device(opening ? 'duo-open' : 'duo'), doc = store.current, mode = app.mode;
+    let faces: Face[] = [];
+    try {
+      await firstCrop(to);
+      if (!stage.reduced) faces = await Promise.all([faceOf(from), faceOf(to)]);
+    } finally { unfolding = false; }
+    if (store.current !== doc || app.mode !== mode || app.device !== from) return;
+    app.device = to;
+    sound.lock();
+    relayout(false);
+    Object.assign(stage.layout, target());
+    Object.assign(part, partFor());
+    place();
+    judgeSoon(0);
+    if (!faces.length) return;
+    const [shut, open] = opening ? faces : [faces[1], faces[0]];
+    stage.away = true; stage.poke();
+    $('#screens').hidden = true;
+    const mine = (endFold = fold($('#fold'), shut, open, opening, () => {
+      // The live picture is back underneath before the moving phone is taken away.
+      stage.away = false; stage.poke(); $('#screens').hidden = false;
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (endFold === mine) landFold(); }));
+    }));
+  }
+  $('#pose').addEventListener('click', () => void pose());
 
   function screens() {
     const list = document.querySelectorAll<HTMLElement>('.screen');
@@ -595,7 +655,7 @@ async function boot() {
   }
   function frameBar() {
     const d = app.device, tall = shapeOfDevice(d) === 'tall', duo = d.kind === 'duo';
-    $('#framebar').innerHTML = `<div class="segs${duo ? ' three' : ''}">${seg('Aim', [['tall', 'Phone'], ['duo', small() ? 'Duo' : 'iPhone Duo'], ['wide', 'Desktop']], duo ? 'duo' : tall ? 'tall' : 'wide')}${duo ? seg('Fold', [['duo', 'Closed'], ['duo-open', 'Open']], d.id) : ''}${tall || duo ? seg('View', [['lock', small() ? 'Lock' : 'Lock Screen'], ['home', small() ? 'Home' : 'Home Screen']], app.view) : ''}</div>
+    $('#framebar').innerHTML = `<div class="segs">${seg('Aim', [['tall', 'Phone'], ['duo', small() ? 'Duo' : 'iPhone Duo'], ['wide', 'Desktop']], duo ? 'duo' : tall ? 'tall' : 'wide')}${tall || duo ? seg('View', [['lock', small() ? 'Lock' : 'Lock Screen'], ['home', small() ? 'Home' : 'Home Screen']], app.view) : ''}</div>
       <p class="how">${small() ? 'Drag to move the picture. Pinch to resize it.' : tall || duo ? 'Drag to move the picture. Scroll to resize it.' : 'Scroll to come closer, then drag to place it.'}</p>
       <p class="read"><span id="reading"></span> <button type="button" id="calm" data-do="calm" hidden></button></p>
       <button type="button" id="peek" data-do="peek">Hide controls</button>`;
@@ -652,7 +712,6 @@ async function boot() {
     else if (d.kept) { const k = decodeDoc(store.favourites[+d.kept].code); if (k) open(adopt(k.doc), k.phase); }
     else if (d.seed) { land(); store.current.seed = clamp(store.current.seed + +d.seed, 1, 999); store.touch(); store.commit(); sound.detent(); landed(); }
     else if (d.aim) { aimAt(d.aim === 'duo' ? (own.kind === 'duo' ? own : device('duo')) : d.aim === 'tall' ? (own.kind === 'tablet' ? own : pairPhone()) : shapeOfDevice(own) === 'wide' && own.kind !== 'duo' ? own : device('desktop')); }
-    else if (d.fold) void aimAt(device(d.fold));
     else if (d.view) { app.view = d.view as Overlay; screens(); build(); judgeSoon(0); }
     else if (d.do === 'undo') tools.undo();
     else if (d.do === 'redo') tools.redo();
@@ -888,7 +947,7 @@ async function boot() {
     panel.classList.remove('folded');
     document.querySelectorAll('[data-go]').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.go === mode)));
     $('#hub [data-go=frame]').textContent = mode === 'frame' ? 'Close' : 'Preview';
-    const seen: Promise<unknown> = framing() ? Promise.all((pairOn() ? pairOf() : [app.device]).map(firstCrop)) : Promise.resolve();
+    const seen: Promise<unknown> = framing() ? Promise.all((app.pair && mode === 'export' ? pairOf() : [app.device]).map(firstCrop)) : Promise.resolve();
     void seen.then(() => {
       if (app.mode !== mode) return;
       paintRoom();

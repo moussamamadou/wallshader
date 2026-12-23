@@ -12,7 +12,8 @@ import type { ArtDef, Look } from './types';
 
 export const BANDS = 9;
 
-export interface Rect { x: number; y: number; w: number; h: number; r: number }
+/** `l` is the radius of the two left-hand corners, where it differs from the right: a folding phone is square along its hinge. */
+export interface Rect { x: number; y: number; w: number; h: number; r: number; l?: number }
 
 /** Grain plus sub-LSB dither, applied once at final resolution so gradients never band. */
 const develop = (lin: N, pixel: N, grain: N, cell: N): N => {
@@ -89,7 +90,8 @@ export class Engine {
     const u = {
       res: uniform(new Vector2(1, 1)),
       ra: uniform(new Vector4()), rb: uniform(new Vector4()),
-      corner: uniform(new Vector2()),
+      /** Corner radii, left then right, of A and then B. */
+      corner: uniform(new Vector4()),
       /** 1 when slot B is a second rectangle, 0 when it is the neighbour on the dial. */
       pair: uniform(0),
       fadeB: uniform(1),
@@ -108,8 +110,9 @@ export class Engine {
     const angles = uniformArray(new Array(BANDS).fill(0), 'float');
     const ta = texture(this.live[0].texture), tb = texture(this.live[1].texture);
     const mirror = (t: N) => float(1).sub(abs(mod(t, 2).sub(1)));
-    const box = (px: N, r: N, rad: N) => {
+    const box = (px: N, r: N, sides: N) => {
       const c = r.xy.add(r.zw.mul(0.5));
+      const rad = mix(sides.x, sides.y, step(c.x, px.x));
       const q = abs(px.sub(c)).sub(r.zw.mul(0.5)).add(rad);
       return length(max(q, 0)).add(min(max(q.x, q.y), 0)).sub(rad);
     };
@@ -154,13 +157,13 @@ export class Engine {
       col.addAssign(lit.mul(0.28).mul(luma(col).add(0.12)));
       col.addAssign(u.flash.mul(col.mul(0.9).add(0.03)));
 
-      const da = box(px, u.ra, u.corner.x);
+      const da = box(px, u.ra, u.corner.xy);
       const inA = clamp(float(0.5).sub(da), 0, 1);
       const pa = develop(col, px, u.grain.x, u.cell);
       // Second format of a matching pair, laid over the first.
       const qb = px.sub(u.rb.xy).div(u.rb.zw);
       const pb = develop(tb.sample(clamp(qb, 0, 1)).rgb, px, u.grain.y, u.cell);
-      const db = box(px, u.rb, u.corner.y);
+      const db = box(px, u.rb, u.corner.zw);
       const inB = clamp(float(0.5).sub(db), 0, 1).mul(u.pair).mul(u.fadeB);
       const gutter = clamp(float(0.5).sub(db.sub(u.px.mul(9))), 0, 1).mul(u.pair).mul(u.fadeB);
       const g = u.ground.add(hash21(px).sub(0.5).div(255));
@@ -183,7 +186,8 @@ export class Engine {
     const put = (v: any, r: Rect) => v.value.set(r.x * dpr, r.y * dpr, r.w * dpr, r.h * dpr);
     put(u.ra, o.a);
     put(u.rb, o.b ?? { x: -9, y: -9, w: 1, h: 1, r: 0 });
-    u.corner.value.set(o.a.r * dpr, (o.b?.r ?? 0) * dpr);
+    const b = o.b?.r ?? 0;
+    u.corner.value.set((o.a.l ?? o.a.r) * dpr, o.a.r * dpr, (o.b?.l ?? b) * dpr, b * dpr);
     u.pair.value = o.b ? 1 : 0;
     u.fadeB.value = o.fadeB ?? 1;
     u.ground.value.set(...o.ground);

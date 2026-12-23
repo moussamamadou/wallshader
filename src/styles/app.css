@@ -183,9 +183,9 @@ body.settled:not(.placing) .screen .os { opacity: 1; }
 @media (min-width: 821px) and (max-width: 1800px) { #framebar { bottom: 176px; } }
 body.light #framebar { color: #161616; } body.light #framebar .seg { border-color: rgb(0 0 0 / .3); }
 body.light #framebar .seg button { color: rgb(0 0 0 / .72); } body.light #framebar .seg [aria-pressed='true'] { color: #000; border-color: #000; }
-.screen { position: absolute; container-type: size; --s: calc(1cqmin); }
-.screen::before { content: ''; position: absolute; inset: 0; border-radius: var(--r); box-shadow: 0 0 0 var(--b) #08080a, 0 0 0 calc(var(--b) + 1.5px) color-mix(in oklab, var(--ink) 34%, #08080a); }
-.os { position: absolute; inset: 0; color: #fff; font-family: system-ui, sans-serif; border-radius: var(--r); overflow: hidden; }
+.screen { position: absolute; container-type: size; --metal: color-mix(in oklab, var(--ink) 34%, #08080a); }
+.screen::before { content: ''; position: absolute; inset: 0; border-radius: var(--l) var(--r) var(--r) var(--l); box-shadow: 0 0 0 var(--b) #08080a, 0 0 0 calc(var(--b) + var(--m)) var(--metal); }
+.os { position: absolute; inset: 0; color: #fff; font-family: system-ui, sans-serif; border-radius: var(--l) var(--r) var(--r) var(--l); overflow: hidden; }
 .os i { display: block; font-style: normal; }
 .os .time { position: absolute; top: 11.2%; width: 100%; text-align: center; font-size: 26cqw; line-height: 1; font-weight: 500; letter-spacing: -.03em; }
 .os .day { position: absolute; top: 8.6%; width: 100%; text-align: center; font-size: 5.2cqw; font-weight: 600; }
@@ -218,21 +218,43 @@ body.light #framebar .seg button { color: rgb(0 0 0 / .72); } body.light #frameb
 .files { position: absolute; top: 6cqh; right: 2cqh; display: grid; gap: 3.4cqh; } .file { width: 5cqh; height: 5.4cqh; background: rgb(246 244 240 / .9); clip-path: polygon(0 0, 70% 0, 100% 26%, 100% 100%, 0 100%); } .pc .files { right: auto; left: 2cqh; top: 3cqh; }
 .taskbar { position: absolute; inset: auto 0 0; height: 5.4cqh; background: rgb(24 24 28 / .8); display: flex; justify-content: center; align-items: center; gap: 1.1cqh; font-size: 1.7cqh; } .taskbar .app { width: 3.3cqh; } .taskbar em { position: absolute; right: 2cqh; }
 /* Both halves of a folding phone are the same height in the hand, so its furniture is measured in heights. */
-.duo .side { position: absolute; top: 3.4cqh; right: 4.4cqh; width: 6cqh; display: grid; justify-items: center; gap: 1.7cqh; font-size: 2.3cqh; } .duo .side b { font-weight: 600; } .duo .cam { width: 5cqh; height: 5cqh; border-radius: 50%; background: #000; }
-.duo .dots { width: 3.6cqh; height: .8cqh; background: radial-gradient(circle at .4cqh 50%, #fff .38cqh, transparent .42cqh) 0 0 / .93cqh 100%; } .duo .batt { width: 3.6cqh; height: 1.7cqh; border-radius: .5cqh; } .inked .duo .batt { background: #14120e; } .inked .duo .side { color: #14120e; }
+.screen[data-pose], .leaf { --metal: #9b9da2; --spine: #6f7176; }
+/* Closed, the hinge stands out along the square side. Open, the fold is a faint change of light down the middle. */
+.screen[data-pose]::after, .leaf .face.in::after { content: ''; position: absolute; }
+.screen[data-pose='shut']::after { top: .1cqh; bottom: .1cqh; width: 1.9cqh; right: calc(100% + var(--b) + var(--m)); border-radius: 1.4cqh 0 0 1.4cqh; background: linear-gradient(90deg, var(--metal), var(--spine) 60%, #3f4044); }
+.screen[data-pose='open']::after, .leaf .face.in::after { top: 0; bottom: 0; left: 50%; width: 5cqh; margin-left: -2.5cqh; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .05) 42%, rgb(0 0 0 / .11) 52%, transparent); }
+.duo .side { position: absolute; top: 4.3cqh; right: 2.2cqh; width: 10cqh; display: grid; justify-items: center; font-size: 2.4cqh; line-height: 1; } .duo.opened .side { top: 5.5cqh; } .duo.opened:not(.home) .side { top: 4.3cqh; }
+.duo .side b { font-weight: 650; margin-bottom: 1.4cqh; } .duo .cam { width: 5.6cqh; height: 5.6cqh; margin-bottom: 1.9cqh; border-radius: 50%; background: #000; }
+.duo .signal { width: 6cqh; height: 6cqh; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; } .duo .pips { stroke-width: 3.4; } .inked .duo .side { color: #14120e; }
 .duo .day { top: 8cqh; font-size: 3.1cqh; } .duo .time { top: 11.4cqh; font-size: 17cqh; } .duo .homebar { height: .8cqh; left: 50%; right: auto; width: 26cqh; margin-left: -13cqh; }
 .duo .mini { left: 0; right: 0; margin-inline: auto; bottom: 5cqh; width: 40cqh; padding: 2cqh 2.4cqh; border-radius: 3.6cqh; gap: 1.8cqh; font-size: 2.3cqh; } .duo.shut .mini { margin-left: 5cqh; } .duo .mini .ring { width: 5.6cqh; height: 5.6cqh; border-radius: 1.4cqh; }
-.duo .corner { left: auto; right: 3.4cqh; bottom: 5cqh; flex-direction: column; gap: 2cqh; } .duo .knob { width: 8cqh; height: 8cqh; }
-.duo .app span { font-size: 1.9cqh; } .duo .dockrow { left: auto; right: 2.4cqh; bottom: 4cqh; width: 10.4cqh; padding: 1.5cqh; border-radius: 3.6cqh; grid-template-columns: 1fr; gap: 2cqh; }
-.duo .widgets { top: 4.6cqh; left: 4.6cqh; right: 16cqh; gap: 3.4cqh; } .duo .wd { border-radius: 3.6cqh; padding: 2.4cqh; font-size: 2.2cqh; } .duo .wd b { font-size: 7.4cqh; }
-.duo .grid { top: 32cqh; left: 4.6cqh; right: 16cqh; gap: 5.2cqh; }
-.duo.opened .widgets { right: auto; width: 26cqh; grid-template-columns: 1fr; } .duo.opened .grid { top: 5.4cqh; left: 42cqh; right: 22cqh; grid-template-columns: repeat(5, 1fr); gap: 8cqh; }
+.duo .corner { left: auto; right: 3.4cqh; bottom: 5cqh; flex-direction: column; gap: 2cqh; } .duo .knob { width: 7.4cqh; height: 7.4cqh; }
+.duo .app span { font-size: 1.9cqh; } .duo .dockrow { left: auto; right: 1.8cqh; top: 35.6cqh; bottom: auto; width: 10.4cqh; padding: 1.65cqh; border-radius: 3.8cqh; grid-template-columns: 1fr; gap: 2.3cqh; }
+.duo .widgets { top: 8.1cqh; left: 3.2cqh; right: auto; grid-template-columns: 23.2cqh 23.2cqh; gap: 2.8cqh; } .duo .wd { position: relative; border-radius: 4.4cqh; padding: 2.6cqh; font-size: 2.1cqh; } .duo .wd b { font-size: 7.4cqh; }
+.duo .wd em { position: absolute; top: 104%; left: 0; right: 0; text-align: center; font-style: normal; font-size: 1.9cqh; font-weight: 500; color: #fff; } .inked .duo .wd em { color: #14120e; }
+.duo .grid { top: 37.2cqh; left: 3.9cqh; right: auto; grid-template-columns: repeat(4, 8.9cqh); gap: 5.6cqh 4.1cqh; }
+.duo.opened .widgets { left: 10.2cqh; } .duo.opened .grid { left: 10.9cqh; } .duo.opened .next { left: 70.3cqh; top: 8.1cqh; }
+.duo .find { position: absolute; right: 3.5cqh; bottom: 3.4cqh; width: 7.3cqh; height: 7.3cqh; padding: 1.4cqh; border-radius: 50%; background: rgb(255 255 255 / .2); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35); } .find svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; } .inked .find { color: #14120e; }
+.duo .pages { position: absolute; bottom: 2.9cqh; left: 41%; width: 1.1cqh; height: 1.1cqh; margin-left: -1.8cqh; border-radius: 50%; background: currentColor; box-shadow: 2.5cqh 0 0 rgb(150 150 150 / .7); } .duo.opened .pages { left: 45.6%; } .inked .duo .pages { background: #14120e; }
+/* The phone itself, while it opens and closes: two leaves about one hinge, the closed screen on the back of the left one. */
+#fold { position: absolute; inset: 0; pointer-events: none; perspective: 2400px; }
+#fold .phone { position: absolute; width: 0; transform-style: preserve-3d; transform-origin: 0 50%; will-change: transform; }
+.leaf { position: absolute; top: 0; height: 100%; background: var(--metal); overflow: hidden; }
+#fold .turn { position: absolute; top: 0; height: 100%; transform-style: preserve-3d; transform-origin: 100% 50%; will-change: transform; } .turn .leaf { inset: 0; backface-visibility: hidden; }
+.turn .out { transform: rotateY(180deg); }
+.leaf .black { position: absolute; background: #08080a; }
+.leaf .pane { position: absolute; overflow: hidden; } .leaf .face { position: absolute; container-type: size; } .leaf .face canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .leaf .os { border-radius: 0; }
+.leaf .shade { position: absolute; inset: 0; background: #000; opacity: 0; }
+#fold .spine { position: absolute; background: linear-gradient(90deg, #9b9da2, #6f7176 60%, #3f4044); }
+#pose { position: absolute; z-index: 1; translate: -50% 0; height: 44px; padding: 0 20px 0 14px; border-radius: 22px; display: flex; align-items: center; gap: 9px; background: var(--act); color: var(--onact); font-size: 15px; font-weight: 640; white-space: nowrap; }
+#pose[hidden] { display: none; } #pose:active { scale: .97; }
+#pose svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
 /* Quiet states */
 body.boot #top, body.boot #title, body.boot #hub, body.boot #dial { opacity: 0; }
 body.idle #title { opacity: 0; transform: translateY(8px); }
 body.idle #hub { transform: translateY(24px); opacity: 0; }
 /* Everything goes but the wallpaper and the screen it is on, and nothing that stays moves. */
-body.zen :is(#top, #title, #hub, #stamp, #framebar, #panel, #browse) { opacity: 0 !important; visibility: hidden !important; pointer-events: none; transition: opacity .3s, visibility 0s .3s; }
+body.zen :is(#top, #title, #hub, #stamp, #framebar, #panel, #browse, #pose) { opacity: 0 !important; visibility: hidden !important; pointer-events: none; transition: opacity .3s, visibility 0s .3s; }
 #show { position: absolute; left: 50%; bottom: 24px; translate: -50% 0; z-index: 5; height: 44px; padding: 0 16px; background: var(--ground); color: var(--ink); font-weight: 600; }
 #show:not(:focus-visible) { opacity: 0; pointer-events: none; }
 body.zen #toast { top: auto; bottom: 34px; }
@@ -260,7 +282,6 @@ body.zen { cursor: none; } body.zen #art { cursor: none; }
   body[data-mode='frame']:not(.duo) .screen::before { display: none; }
   body[data-mode='frame']:not(.duo) .mini { bottom: 33%; transition: bottom .4s var(--out); }
   body.zen[data-mode='frame']:not(.duo) .mini { bottom: 14%; } body.zen[data-mode='frame']:not(.duo) .corner { display: flex; } body.zen[data-mode='frame']:not(.duo) .homebar { display: block; }
-  #framebar .segs.three { row-gap: 2px; } #framebar .segs.three .seg:first-child { grid-column: 1 / -1; }
   #framebar { left: 0; right: 0; bottom: 176px; width: auto; padding: 0 18px; } #framebar .segs { grid-template-columns: 1fr 1.3fr; gap: 18px; } #framebar p { margin-top: 8px; font-size: 14px; } #framebar p + p { margin-top: 0; }
   #framebar::before { content: ''; position: absolute; z-index: -1; inset: -50px 0 -80px; background: linear-gradient(transparent, rgb(10 10 10 / .82) 45%); }
 }

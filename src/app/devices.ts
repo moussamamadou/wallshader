@@ -10,6 +10,9 @@ export interface Device {
   /** Corner radius and bezel, as a share of the short side. */
   corner: number;
   bezel: number;
+  /** A folding phone: the radius of the corners along its hinge, and the metal edge outside the black. */
+  hinge?: number;
+  rim?: number;
   views: { id: Overlay; label: string }[];
   sizes: { name: string; w: number; h: number }[];
 }
@@ -25,12 +28,13 @@ export const DEVICES: Device[] = [
     ],
   },
   // Two screens in one phone, each with a wallpaper of its own size. The same height in the hand, so both are drawn to one scale.
+  // Proportions are measured from the device drawings in Apple's Human Interface Guidelines: closed, the hinge side is square and the other side round.
   {
-    id: 'duo', name: 'iPhone Duo, closed', kind: 'duo', w: 1398, h: 2034, corner: 0.13, bezel: 0.022, views: VIEWS,
+    id: 'duo', name: 'iPhone Duo, closed', kind: 'duo', w: 1398, h: 2034, corner: 0.152, hinge: 0.016, bezel: 0.0157, rim: 0.0125, views: VIEWS,
     sizes: [{ name: 'iPhone Duo, closed', w: 1398, h: 2034 }],
   },
   {
-    id: 'duo-open', name: 'iPhone Duo, open', kind: 'duo', w: 2670, h: 1878, corner: 0.09, bezel: 0.018, views: VIEWS,
+    id: 'duo-open', name: 'iPhone Duo, open', kind: 'duo', w: 2670, h: 1878, corner: 0.105, hinge: 0.105, bezel: 0.024, rim: 0.0055, views: VIEWS,
     sizes: [{ name: 'iPhone Duo, open', w: 2670, h: 1878 }],
   },
   {
@@ -113,6 +117,8 @@ const apps = (n: number, from = 0, named = false) => Array.from({ length: n }, (
   return `<i class="app" style="background:${tile};color:${tile === CREAM || tile === SUN || tile === ROSE ? '#17150f' : '#fff'}">${mark(i)}${named ? `<span>${name}</span>` : ''}</i>`;
 }).join('');
 const knobs = `<i class="knob"><svg viewBox="0 0 24 24"><path d="M8 4h8v3l-2 3v10h-4V10L8 7zM12 12v2"/></svg></i><i class="knob"><svg viewBox="0 0 24 24"><path d="M4 8h4l1.500-2.500h5L16 8h4v11H4zM12 10.500a3 3 0 1 0 0 6a3 3 0 0 0 0-6"/></svg></i>`;
+/** Signal, Wi-Fi and battery in one ring, the way a folding iPhone gathers them. */
+const signal = `<svg class="signal" viewBox="0 0 44 44"><path d="M9.200 36.500A19 19 0 1 1 34.800 36.500M14 19.500a11.500 11.500 0 0 1 16 0M17.200 23.200a7 7 0 0 1 9.600 0M20.300 26.700a2.600 2.600 0 0 1 3.400 0"/><path class="pips" d="M14.500 39.300h.01M19.500 41h.01M24.500 41h.01M29.500 39.300h.01"/></svg>`;
 const now = () => new Date();
 const clock = () => { const d = now(); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
 const day = () => now().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -130,14 +136,15 @@ export function overlayHTML(d: Device, view: Overlay): string {
         : `<div class="os ios home"><i class="island"></i>${status}<div class="widgets"><div class="wd"><b>${now().getDate()}</b><span>${now().toLocaleDateString(undefined, { weekday: 'long' })}</span></div><div class="wd tone"><b>21°</b><span>Clear until ten</span></div></div>
            <div class="grid">${apps(16, 0, true)}</div><div class="dockrow">${apps(4, 16)}</div><i class="homebar"></i></div>`;
     case 'duo': {
-      // The camera, status and dock stand along the right edge. Apple does not document the Lock Screen clock, so it is kept top centre as on other iPhones.
-      const shut = d.w < d.h, cam = shut ? '<i class="cam"></i>' : '', bits = '<i class="dots"></i><i class="batt"></i>', fold = shut ? 'shut' : 'opened';
+      // Camera, time, status and dock stand along the right edge, as in Apple's layout drawings. The clock sits top centre, where Apple shows it on the open screen held upright.
+      const shut = d.w < d.h, cam = shut ? '<i class="cam"></i>' : '', fold = shut ? 'shut' : 'opened';
       return view === 'lock'
-        ? `<div class="os duo ${fold}"><div class="side">${cam}${bits}</div><div class="day">${day()}</div><div class="time">${clock()}</div>
+        ? `<div class="os duo ${fold}"><div class="side">${cam}${signal}</div><div class="day">${day()}</div><div class="time">${clock()}</div>
            <div class="mini"><i class="ring">${mark(6)}</i><p><b>Morning walk</b><br/>8:30, by the river</p></div>
            <div class="corner">${knobs}</div><i class="homebar"></i></div>`
-        : `<div class="os duo home ${fold}"><div class="side">${cam}<b>${clock()}</b>${bits}</div><div class="widgets"><div class="wd"><b>${now().getDate()}</b><span>${now().toLocaleDateString(undefined, { weekday: 'long' })}</span></div><div class="wd tone"><b>21°</b><span>Clear until ten</span></div></div>
-           <div class="grid">${apps(shut ? 16 : 15, 0, true)}</div><div class="dockrow">${apps(4, 16)}</div><i class="homebar"></i></div>`;
+        : `<div class="os duo home ${fold}"><div class="side">${cam}<b>${clock()}</b>${signal}</div><div class="widgets"><div class="wd tone"><b>21°</b><span>Clear until ten</span><em>Weather</em></div><div class="wd"><b>${now().getDate()}</b><span>${now().toLocaleDateString(undefined, { weekday: 'long' })}</span><em>Diary</em></div></div>
+           <div class="grid">${apps(shut ? 14 : 10, 0, true)}</div>${shut ? '' : `<div class="grid next">${apps(6, 10, true)}</div>`}
+           <div class="dockrow">${apps(4, 16)}</div><i class="find"><svg viewBox="0 0 24 24"><path d="M10.500 5a5.500 5.500 0 1 0 0 11a5.500 5.500 0 0 0 0-11M14.500 14.500L19 19"/></svg></i><i class="pages"></i></div>`;
     }
     case 'android':
       return view === 'lock'
