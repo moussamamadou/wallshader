@@ -140,6 +140,9 @@ How it carries through:
 - **Lock Screen to Home Screen** in Save is one 0.75 s movement (the owner's request; before, it cut): the clock and what is under it lift away and
   are gone before the widgets and apps come up, lowest row first, and the way back is the reverse. The camera, the bar at the foot and the
   wallpaper never move. A tap half way turns it round from where it is. The line under the choice slides across. See `unlock.ts`.
+- **What opens from a button comes out of it** and goes back into it (the owner's request; before, the menu cut in and out): the menu, the artwork
+  list and the i card grow from their corner in half a second with their rows following, and close backwards at twice the speed. A press half way turns it round. The two lines
+  of the menu button cross while it is open. The box is `hidden` from the moment it starts to close, so nothing else waits for it. See `popup.ts`.
 - **The i beside the name** opens a small Made by card, the pattern of the owner's other pieces (Groove, Brick Game). The name is written in the
   colours of the artwork on show that reach 3 to 1 on the card. Escape, a press outside, or tabbing past it closes it.
 - **Sounds** (off until asked for) are those of Groove, the owner's other piece (the owner's request, after clicks, taps and paper): chimes in
@@ -393,7 +396,8 @@ On 24 December 2026 the owner asked for more ideas and pointed at Houdini. Ten w
 SideFX's lists of tutorials (stitched pillows in Vellum, line growth, packed particles, woven fabric). No project file or footage was used. The owner chose five, which makes 26:
 
 - **Puff**: quilted cushions; a breath passes from one to the next and the cloth creases at the seams.
-- **Groom**: fine strands combed along a slow current, with a band of light rolling over them. Noise smeared along the current in 20 steps.
+- **Groom**: hairs combed along a slow curve, with a band of light rolling over them. It was first noise smeared along the curve, which the owner
+  found not sharp. Now every hair is drawn: five coats, each hair with a root, a pointed tip and its own bend.
 - **Fold**: soft ridges that branch and flow. The sketch was sharp and the owner asked for it "less sharp and pointy". 25 small ripples are now
   added and brought back to one height with room to sink where they disagree, so a ridge ends in a shoulder.
 - **Lathe**: brushed discs whose fans of light turn, some one way and some the other. Laid in rows they looked like fish scales, which the
@@ -403,8 +407,25 @@ SideFX's lists of tutorials (stitched pillows in Vellum, line growth, packed par
 Not chosen: Pack (marbles), Coil (rolling discs), Merge (drops), Slab (glass bars), Fibre (strands of light).
 
 In `/lab` on WebGL 2 all five close their loop, and tiles match a single pass to within 1 level of 255. No jagged pixels by the edge measure used
-for the others. At 1200 × 750 on the software renderer, best of four: Braid 194 ms, Puff 245, Lathe 253, Fold 290, Groom 460, against 211 to 254 for
+for the others. At 1200 × 750 on the software renderer, best of four: Braid 194 ms, Puff 245, Lathe 253, Fold 290, Groom 418, against 211 to 254 for
 Ribbon in the same runs. Groom is the slowest piece in the set beside Pane.
+
+## Four pieces in the owner's taste
+
+On 24 December 2026 the owner asked for "4 more now that you know my style". These were chosen by us from what had been kept and turned down: solid material with
+thickness, one structure across the whole screen, strong colour beside dark, soft forms with crisp edges, and movement that travels. They make 30.
+
+- **Cord**: three-strand ropes, laid one way and the other in turn. Each rolls on its axis, exactly three strands per loop.
+- **Rise**: round columns seen from above, pushed up by two waves. Pins and Cubes were removed because their colours changed in place; here the columns
+  themselves travel up and down, and the colour belongs to the height.
+- **Carve**: thick sheets with curved openings in deep steps. Four sheets close in per loop, each with its shadow and a lit cut edge.
+- **Frill**: rows of ruffled cloth, folds running left on one row and right on the next, with the inside of the cloth showing under the hem.
+
+All four close their loop in `/lab`, tiles match a single pass to within 1 level of 255, and WebGPU and WebGL 2 agree. At 1200 × 750 on the software renderer they
+take 192 to 240 ms, against 245 for Ribbon in the same run.
+
+A new artwork also needs its three quick changes and its phone framing in `src/app/moves.ts`, and a picture in `pieces.webp`. The five before these had been
+published without the first two, so Customise failed on them; that was found and fixed here.
 
 **Edges, 24 December 2026.** Wherever a piece is made of cells (ribs, blades, layers, panes, folds), the pixels a join runs through must be shared by
 both sides, about one and a half drawn pixels wide and half and half on the join itself. Reed had no sharing, Plume shared on one side

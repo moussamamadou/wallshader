@@ -116,6 +116,51 @@ export const MOVES: Record<string, [Move, Move, Move]> = {
     { param: 'pull', by: 0.9, up: 'Pull deeper', down: 'Open up' },
     { param: 'gap', by: 0.35, up: 'Wider gaps', down: 'Close the gaps' },
   ],
+  puff: [
+    { param: 'size', by: 0.4, up: 'Smaller cushions', down: 'Larger cushions' },
+    { param: 'air', by: 0.25, up: 'More air', down: 'Less air' },
+    { param: 'crease', by: 0.5, up: 'More creases', down: 'Smoother' },
+  ],
+  groom: [
+    { param: 'comb', by: 0.35, up: 'Swirl it', down: 'Straighten it' },
+    { param: 'length', by: 0.35, up: 'Longer strands', down: 'Shorter strands' },
+    { param: 'clump', by: 0.5, up: 'More tufts', down: 'More even' },
+  ],
+  fold: [
+    { param: 'ridges', by: 1.4, up: 'More ridges', down: 'Fewer ridges' },
+    { param: 'wander', by: 0.45, up: 'More winding', down: 'Straighter' },
+    { param: 'depth', by: 0.3, up: 'Deeper', down: 'Shallower' },
+  ],
+  lathe: [
+    { param: 'size', by: 0.25, up: 'Larger discs', down: 'Smaller discs' },
+    { param: 'fan', by: 2.5, up: 'More fans', down: 'Fewer fans' },
+    { param: 'grooves', by: 0.35, up: 'More grooves', down: 'Smoother' },
+  ],
+  braid: [
+    { param: 'count', by: 0.6, up: 'Narrower straps', down: 'Wider straps' },
+    { param: 'gap', by: 0.06, up: 'Loosen it', down: 'Tighten it' },
+    { param: 'round', by: 0.35, up: 'Rounder', down: 'Flatter' },
+  ],
+  cord: [
+    { param: 'count', by: 0.6, up: 'Thinner ropes', down: 'Thicker ropes' },
+    { param: 'lay', by: 0.35, up: 'Tighter twist', down: 'Looser twist' },
+    { param: 'bend', by: 0.5, up: 'More winding', down: 'Straighter' },
+  ],
+  rise: [
+    { param: 'count', by: 0.8, up: 'Narrower columns', down: 'Wider columns' },
+    { param: 'high', by: 0.35, up: 'Taller', down: 'Lower' },
+    { param: 'loose', by: 0.5, up: 'Scatter them', down: 'Even them out' },
+  ],
+  carve: [
+    { param: 'steps', by: 1.6, up: 'More sheets', down: 'Fewer sheets' },
+    { param: 'wind', by: 0.4, up: 'More winding', down: 'Calmer' },
+    { param: 'edge', by: 0.45, up: 'Thicker edges', down: 'Thinner edges' },
+  ],
+  frill: [
+    { param: 'rows', by: 0.5, up: 'More rows', down: 'Fewer rows' },
+    { param: 'folds', by: 1.2, up: 'More folds', down: 'Fewer folds' },
+    { param: 'flare', by: 0.3, up: 'Fuller', down: 'Flatter' },
+  ],
 };
 
 /**
@@ -145,6 +190,15 @@ export const PORTRAIT: Record<string, [x: number, y: number, h: number]> = {
   pleat: [0.5, 0.5, 1.2],
   pane: [0.5, 0.5, 1.3],
   tube: [0.5, 0.5, 1.2],
+  puff: [0.5, 0.5, 1.2],
+  groom: [0.5, 0.5, 1.2],
+  fold: [0.5, 0.5, 1.2],
+  lathe: [0.5, 0.5, 1.2],
+  braid: [0.5, 0.5, 1.2],
+  cord: [0.5, 0.5, 1.2],
+  rise: [0.5, 0.5, 1.2],
+  carve: [0.5, 0.5, 1.2],
+  frill: [0.5, 0.5, 1.2],
 };
 
 /** What a move would make of this document. Everything but the one property is left exactly as it is. */

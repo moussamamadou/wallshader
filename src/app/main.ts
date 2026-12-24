@@ -1,5 +1,6 @@
 import gsap from 'gsap';
 import { ARTS } from '../arts';
+import { popup } from './popup';
 import { PICTURES } from '../arts/pictures';
 import { contrast, luminance, mixHex, shiftPalette, toLinear } from '../engine/color';
 import { Engine, type Rect } from '../engine/engine';
@@ -2565,15 +2566,24 @@ async function boot() {
     (a, i) =>
       `<button type="button" data-piece="${i}"><i style="--at:${PICTURES.indexOf(a.id)}"></i><span>${a.name}</span></button>`,
   ).join('');
+  /** Focus goes in with the box. Opened with the mouse, no ring is drawn until a key is pressed. */
+  const quietly = (box: HTMLElement, el: HTMLElement) => {
+    box.classList.toggle('quiet', !keyed);
+    if (!keyed) addEventListener('keydown', () => box.classList.remove('quiet'), { once: true, capture: true });
+    el.focus({ preventScroll: true });
+  };
   const showPieces = (on: boolean) => {
     if (pieces.hidden === !on) return;
-    pieces.hidden = !on;
     now.setAttribute('aria-expanded', String(on));
-    if (!on) return;
+    if (!on) return popup(pieces, false);
+    // It has to be there before it can be scrolled to the artwork on show, and only then do the rows in sight come in.
+    pieces.hidden = false;
     caption();
     const at = $<HTMLElement>(`[data-piece="${behind}"]`, pieces);
     pieces.scrollTop = at.offsetTop - pieces.clientHeight / 2;
-    at.focus({ preventScroll: true });
+    pieces.hidden = true;
+    popup(pieces, true);
+    quietly(pieces, at);
   };
   const free = () => {
     if (job) say('An export is running. Cancel it first.');
@@ -3232,7 +3242,7 @@ async function boot() {
   const menu = $('#menu'),
     menuButton = $('#more');
   const showMenu = (on: boolean) => {
-    menu.hidden = !on;
+    popup(menu, on);
     menuButton.setAttribute('aria-expanded', String(on));
   };
   /* The small i beside the name, as on the owner's other pieces: who made this. */
@@ -3247,13 +3257,13 @@ async function boot() {
           seen.length > 1 ? `linear-gradient(100deg, ${seen.join(', ')})` : 'linear-gradient(var(--ink), var(--ink))',
       });
     }
-    credits.hidden = !on;
+    popup(credits, on);
     attr(info, 'aria-expanded', String(on));
   };
   info.addEventListener('click', () => showCredits(!!credits.hidden));
   menuButton.addEventListener('click', () => {
     showMenu(!!menu.hidden);
-    if (!menu.hidden) $('button', menu).focus({ preventScroll: true });
+    if (!menu.hidden) quietly(menu, $('button', menu));
   });
   addEventListener(
     'pointerdown',
@@ -3282,10 +3292,24 @@ async function boot() {
     showPieces(false);
     keys.showModal();
   };
+  /** It sinks away before it closes. */
+  const closeKeys = () => {
+    if (!keys.open || keys.classList.contains('leaving')) return;
+    if (stage.reduced) return keys.close();
+    keys.classList.add('leaving');
+    setTimeout(() => {
+      keys.classList.remove('leaving');
+      keys.close();
+    }, 180);
+  };
+  keys.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    closeKeys();
+  });
   $('#t-keys').addEventListener('click', showKeys);
   // The dialog fills its own box, so a press on the dialog itself is a press outside that box.
   keys.addEventListener('click', (e) => {
-    if (e.target === keys || (e.target as HTMLElement).closest('.close')) keys.close();
+    if (e.target === keys || (e.target as HTMLElement).closest('.close')) closeKeys();
   });
   keys.addEventListener('close', () => {
     if (keyed && asked && asked !== body) asked.focus();
@@ -3382,7 +3406,7 @@ async function boot() {
     if (el.matches?.('input[type=number]')) return;
     const k = e.key.toLowerCase();
     if (keys.open) {
-      if (k === '?') keys.close();
+      if (k === '?') closeKeys();
       return;
     }
     if ((e.metaKey || e.ctrlKey) && k === 'z') {

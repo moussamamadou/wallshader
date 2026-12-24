@@ -3,6 +3,10 @@ import { abacus } from './abacus';
 import { beam } from './beam';
 import { blend } from './blend';
 import { braid } from './braid';
+import { cord } from './cord';
+import { rise } from './rise';
+import { carve } from './carve';
+import { frill } from './frill';
 import { chrome } from './chrome';
 import { dots } from './dots';
 import { enamel } from './enamel';
@@ -37,21 +41,25 @@ export const ARTS: ArtDef[] = [
   enamel,
   puff,
   veil,
+  rise,
   flip,
   groom,
   plume,
   tube,
   chrome,
+  cord,
   braid,
   silk,
   abacus,
   fold,
   lines,
   blend,
+  frill,
   pleat,
   lathe,
   stack,
   waves,
+  carve,
   pane,
   beam,
   nacre,
