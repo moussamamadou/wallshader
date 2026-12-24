@@ -25,7 +25,7 @@ export const enamel: ArtDef = {
   id: 'enamel',
   name: 'Enamel',
   line: 'Paints that will not mix',
-  loop: 20,
+  loop: 14,
   params: [
     { id: 'layers', label: 'Layers', min: 1, max: 11, value: 6, ends: ['Few', 'Many'] },
     { id: 'fold', label: 'Folding', min: 0.2, max: 1.5, value: 0.95, ends: ['Smooth', 'Folded'] },
@@ -108,11 +108,22 @@ export const enamel: ArtDef = {
       left = tone(i.sub(1)),
       right = tone(i.add(1));
     const layer = (t: N) => ramp(clamp(t.mul(0.92).add(0.05), 0, 1));
-    const col = layer(here.add(f.sub(0.5).mul(0.07)).add(noise(vec3(p.mul(1.2), seed.x)).mul(0.04))).toVar();
+    const cloud = noise(vec3(p.mul(1.2), seed.x))
+      .mul(0.04)
+      .toVar();
+    const col = layer(here.add(f.sub(0.5).mul(0.07)).add(cloud)).toVar();
     // Soft on both joins by exactly the width of a pixel, and an even mix once the layers are finer than that.
     const soft = clamp(aa, 0.0005, 0.5).toVar();
-    col.assign(mix(col, layer(left), smoothstep(soft, soft.negate(), f).mul(smoothstep(1.1, 0.35, aa))));
-    col.assign(mix(col, layer(right), smoothstep(soft, soft.negate(), float(1).sub(f)).mul(smoothstep(1.1, 0.35, aa))));
+    col.assign(
+      mix(col, layer(left.add(0.035).add(cloud)), smoothstep(soft, soft.negate(), f).mul(smoothstep(1.1, 0.35, aa))),
+    );
+    col.assign(
+      mix(
+        col,
+        layer(right.sub(0.035).add(cloud)),
+        smoothstep(soft, soft.negate(), float(1).sub(f)).mul(smoothstep(1.1, 0.35, aa)),
+      ),
+    );
     // Paint gathers to a thin dark seam where two layers touch, and stands up beside it.
     const near = f.min(float(1).sub(f)).div(steep.max(1e-3)).toVar();
     col.mulAssign(
@@ -124,10 +135,18 @@ export const enamel: ArtDef = {
     );
     const L = vec2(cos(k.light), sin(k.light)),
       dir = g.div(steep.max(1e-3));
+    // The light changes sides at a join. Both sides share it over the width of a pixel, or it breaks into steps.
+    const other = float(0.5)
+      .sub(f.min(float(1).sub(f)).div(soft.mul(2)))
+      .max(0)
+      .toVar();
     const rim = exp(near.div(0.02).negate()).mul(side(f)).mul(dot(dir, L)).toVar();
-    col.mulAssign(rim.mul(0.55).mul(k.gloss).add(1));
-    const n = normalize(vec3(dir.mul(rim.mul(1.2).add(0.12)), 1)),
-      shine = pow(max(dot(n, normalize(vec3(L.mul(0.7), 1))), 0), 26);
+    col.mulAssign(rim.mul(other.mul(-2).add(1)).mul(0.55).mul(k.gloss).add(1));
+    const shineOf = (rim: N) => {
+      const n = normalize(vec3(dir.mul(rim.mul(1.2).add(0.12)), 1));
+      return pow(max(dot(n, normalize(vec3(L.mul(0.7), 1))), 0), 26);
+    };
+    const shine = mix(shineOf(rim), shineOf(rim.negate()), other);
     col.addAssign(vec3(1, 0.97, 0.93).mul(shine).mul(k.gloss).mul(0.13));
     return col;
   },

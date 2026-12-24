@@ -24,7 +24,7 @@ export const dots: ArtDef = {
   id: 'dots',
   name: 'Dots',
   line: 'A halftone, seen from very close',
-  loop: 14,
+  loop: 8,
   params: [
     { id: 'count', label: 'Dots', min: 2, max: 10, value: 4.4, ends: ['Large', 'Small'] },
     { id: 'size', label: 'Size', min: 0.4, max: 1.4, value: 0.95 },

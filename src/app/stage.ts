@@ -127,6 +127,11 @@ export class Stage {
   });
   /** The two looks to draw while one melts into the other, and how far that has come. The app replaces this. */
   melt: (doc: Doc) => { a: Doc; b: Doc; v: number; inward: boolean } | null = () => null;
+  /**
+   * One look opening over another in a circle, from the button that asked for it, or closing back into it. `v` is how far the circle is open.
+   * The app replaces this.
+   */
+  iris: (doc: Doc) => { outer: Doc; inner: Doc; v: number; x: number; y: number } | null = () => null;
   /** While one device becomes another, the app says what stands where. A turn of the dial ends it. */
   scene: (() => Scene) | null = null;
   onTurn?: () => void;
@@ -146,8 +151,6 @@ export class Stage {
   /** The piece the dial last stood on. The circle rises from it whichever way the dial turns. */
   private base: number;
   private way = 1;
-  /** Whether the circle has left the dial. */
-  private out = false;
   /** The dial's place at the last step, so a jump of the hand is shared out over the frame. */
   private was: number;
   private vx = 0;
@@ -202,7 +205,6 @@ export class Stage {
   private place(at: number) {
     this.x = this.was = this.base = at;
     this.vx = 0;
-    this.out = false;
   }
 
   /** How far the hand turns the dial, in radians, to go from one piece to the next: the width of the picture seen from the hub. */
@@ -308,7 +310,6 @@ export class Stage {
         if (left && left * (this.target - this.x) <= 0) {
           this.x = this.target;
           this.vx = 0;
-          if (this.x === this.base) this.sound.lock();
         }
       }
       this.pass();
@@ -317,18 +318,14 @@ export class Stage {
     this.was = this.x;
   }
 
-  /** Keep count of the pieces the dial has passed, and click as the circle leaves the dial and as the next piece locks. */
+  /** Keep count of the pieces the dial has passed, and sound one soft tap as each one arrives. */
   private pass() {
     const gone = Math.trunc(this.x - this.base);
     if (gone) {
       this.base += gone;
-      this.out = false;
-      this.sound.lock();
+      this.sound.land();
     }
     if (this.x !== this.base) this.way = Math.sign(this.x - this.base);
-    const out = this.train().go > 0;
-    if (out && !this.out) this.sound.detent();
-    this.out = out;
   }
 
   /** How far the dial has turned from the last piece towards the next, and how far the change has come. */
@@ -498,7 +495,7 @@ export class Stage {
     const turning = this.turning;
     const { from, to, way, f, go, far, near, shadow, r } = this.front();
     /** `k` is the share of full resolution, and `tile` the part of the picture to draw, as shares of its size. */
-    const draw = (s: 0 | 1, r: { w: number; h: number }, doc: Doc, k = 1, tile?: Tile, as?: Panel) => {
+    const draw = (s: 0 | 1 | 2 | 3, r: { w: number; h: number }, doc: Doc, k = 1, tile?: Tile, as?: Panel) => {
       const w = Math.max(2, r.w),
         h = Math.max(2, r.h);
       const { look, zone } = as ?? this.look(doc, { w, h });
@@ -530,6 +527,43 @@ export class Stage {
       draw(0, a.rect, doc, 1, undefined, a);
       if (b) draw(1, b.rect, doc, 1, undefined, b);
       e.present({ ...base, ...rest, a: a.rect, b: b?.rect, fadeB: b?.fade, grain: [doc.grain, doc.grain] });
+    } else if (!turning && this.iris(doc)) {
+      const { outer, inner, v, x, y } = this.iris(doc)!,
+        rects = this.pair ? [this.pair.a, this.pair.b] : [l];
+      // From the nearest point of the picture to its furthest corner, so the circle is seen from the first moment to the last.
+      const reach = rects.map((q) => {
+        const dx = Math.max(q.x - x, 0, x - q.x - q.w),
+          dy = Math.max(q.y - y, 0, y - q.y - q.h);
+        return [
+          Math.hypot(dx, dy),
+          Math.hypot(Math.max(x - q.x, q.x + q.w - x), Math.max(y - q.y, q.y + q.h - y)),
+        ] as const;
+      });
+      const first = Math.max(30, Math.min(...reach.map((q) => q[0]))),
+        last = Math.max(...reach.map((q) => q[1]));
+      const open = first + (last + 2 - first) * v,
+        n = rects.length;
+      rects.forEach((q, i) => {
+        const [near, end] = reach[i];
+        if (open < end) draw(i as 0 | 1, q, outer, 0.75);
+        if (open > near) draw((i + n) as 1 | 2 | 3, q, inner, open < end ? 0.75 : 1);
+      });
+      e.present({
+        ...base,
+        centre: [x, y],
+        change: {
+          r: open,
+          shadow: 1 + (last - first) * 0.3 * Math.min(1, v * 5),
+          turn: [0, 0],
+          swell: 1 + (1 - v) * 0.1,
+        },
+        a: rects[0],
+        b: rects[1],
+        fadeB: this.pair ? this.pairFade.v : undefined,
+        grain: [outer.grain, inner.grain],
+        dim: this.pair ? 0 : this.dim.v,
+        focus: this.focus,
+      });
     } else if (this.pair && !turning) {
       draw(0, this.pair.a, doc);
       draw(1, this.pair.b, doc);

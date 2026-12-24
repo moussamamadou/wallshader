@@ -76,9 +76,9 @@ export class Engine {
   renderer!: WebGPURenderer;
   backend: 'WebGPU' | 'WebGL 2' = 'WebGPU';
   readonly pieces = new Map<string, Piece>();
-  /** The two live pictures the screen can hold: a pair of formats, or two pieces mid-turn. */
-  readonly live = [makeTarget(4, 4), makeTarget(4, 4)];
-  private screen!: { quad: QuadMesh; u: any; tex: [N, N] };
+  /** The live pictures the screen can hold: a pair of formats, or two pieces mid-turn, and after them what a pair is changing into. */
+  readonly live = [makeTarget(4, 4), makeTarget(4, 4), makeTarget(4, 4), makeTarget(4, 4)];
+  private screen!: { quad: QuadMesh; u: any; tex: N[] };
   private dev!: { quad: QuadMesh; u: any; tex: N };
   private probe = makeTarget(64, 64);
   private probe8 = Engine.bytes(64, 64);
@@ -135,7 +135,15 @@ export class Engine {
   }
 
   /** Draw one picture into a live slot at the given pixel size. */
-  draw(slot: 0 | 1, look: Look, phase: number, w: number, h: number, view: View, zone: [number, number, number]) {
+  draw(
+    slot: 0 | 1 | 2 | 3,
+    look: Look,
+    phase: number,
+    w: number,
+    h: number,
+    view: View,
+    zone: [number, number, number],
+  ) {
     const t = view.tile ?? { x: 0, y: 0, w: 1, h: 1 };
     this.screen.u.over[slot].value.set(t.x, t.y, t.w, t.h);
     const rt = this.live[slot];
@@ -186,10 +194,9 @@ export class Engine {
       inward: uniform(0),
       px: uniform(1),
       /** Region each live picture covers, so a turning picture can carry real image past its own edge. */
-      over: [uniform(new Vector4(0, 0, 1, 1)), uniform(new Vector4(0, 0, 1, 1))],
+      over: this.live.map(() => uniform(new Vector4(0, 0, 1, 1))),
     };
-    const ta = texture(this.live[0].texture),
-      tb = texture(this.live[1].texture);
+    const [ta, tb, tc, td] = this.live.map((t) => texture(t.texture));
     const mirror = (t: N) => float(1).sub(abs(mod(t, 2).sub(1)));
     const box = (px: N, r: N, sides: N) => {
       const c = r.xy.add(r.zw.mul(0.5));
@@ -213,8 +220,8 @@ export class Engine {
           n = sin(a);
         return vec2(v.x.mul(c).sub(v.y.mul(n)), v.x.mul(n).add(v.y.mul(c)));
       };
-      const at = (o: N, src: N) => {
-        const m = src.sub(u.ra.xy).div(u.ra.zw).sub(o.xy).div(o.zw);
+      const at = (o: N, src: N, rect: N = u.ra) => {
+        const m = src.sub(rect.xy).div(rect.zw).sub(o.xy).div(o.zw);
         return vec2(mirror(m.x), mirror(m.y));
       };
 
@@ -223,12 +230,14 @@ export class Engine {
       const stir = swell.mul(wave).mul(u.px.mul(26)).toVar();
       const from = d.sub(out.mul(stir)).toVar();
       const ca = ta.sample(at(u.over[0], u.centre.add(turned(from, u.turn.x)))).rgb;
-      const cb = tb.sample(at(u.over[1], u.centre.add(turned(from.div(u.swell), u.turn.y)))).rgb;
+      const within = u.centre.add(turned(from.div(u.swell), u.turn.y)).toVar();
+      // In a pair, B is the other screen, and what each screen changes into has a picture of its own.
+      const cb = mix(tb.sample(at(u.over[1], within)).rgb, tc.sample(at(u.over[2], within)).rgb, u.pair);
 
       // A circle about the dial's own centre, with the next picture inside it. Its edge is crisp, one pixel wide, and it drops a soft shadow on the
       // last picture outside it: darkest at the edge, and nothing at the end of its reach.
       const ahead = r.sub(u.edge).toVar();
-      const useB = clamp(float(0.5).sub(ahead), 0, 1).mul(u.open).mul(float(1).sub(u.pair)).toVar();
+      const useB = clamp(float(0.5).sub(ahead), 0, 1).mul(u.open).toVar();
       const reach = clamp(ahead.div(u.shadow), 0, 1);
       const shade = pow(reach.mul(reach).oneMinus(), 3).mul(SHADE).mul(u.open);
       const col = mix(ca.mul(shade.oneMinus()), cb, useB).toVar();
@@ -265,7 +274,12 @@ export class Engine {
       );
       // Second format of a matching pair, laid over the first.
       const qb = px.sub(u.rb.xy).div(u.rb.zw);
-      const pb = develop(tb.sample(clamp(qb, 0, 1)).rgb, px, u.grain.y, u.cell);
+      const other = mix(
+        tb.sample(clamp(qb, 0, 1)).rgb.mul(shade.oneMinus()),
+        td.sample(at(u.over[3], within, u.rb)).rgb,
+        useB,
+      );
+      const pb = develop(other, px, u.grain.y, u.cell);
       const db = box(px, u.rb, u.corner.zw);
       const inB = clamp(float(0.5).sub(db), 0, 1).mul(u.pair).mul(u.fadeB);
       const gutter = clamp(float(0.5).sub(db.sub(u.px.mul(9))), 0, 1)
@@ -276,7 +290,7 @@ export class Engine {
       const page = mix(g, pa, inA.mul(u.fadeA).mul(beside.mul(u.bare).oneMinus()));
       return vec4(mix(mix(page, g, gutter), pb, inB), 1);
     })();
-    this.screen = { quad: new QuadMesh(mat), u, tex: [ta, tb] };
+    this.screen = { quad: new QuadMesh(mat), u, tex: [ta, tb, tc, td] };
   }
 
   /** Compose the live pictures onto the page. All lengths in CSS pixels. */
@@ -341,8 +355,7 @@ export class Engine {
     u.melt.value = o.melt?.v ?? 0;
     u.band.value.set((o.melt?.near ?? 0) * dpr, Math.max(1, (o.melt?.far ?? 1) - (o.melt?.near ?? 0)) * dpr);
     u.inward.value = o.melt?.inward ? 1 : 0;
-    tex[0].value = this.live[0].texture;
-    tex[1].value = this.live[1].texture;
+    tex.forEach((t, i) => (t.value = this.live[i].texture));
     this.renderer.setRenderTarget(null);
     this.screen.quad.render(this.renderer);
   }

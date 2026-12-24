@@ -7,7 +7,7 @@ export const veil: ArtDef = {
   id: 'veil',
   name: 'Veil',
   line: 'Sheets of colour, one behind the other',
-  loop: 16,
+  loop: 9,
   params: [
     { id: 'sheets', label: 'Sheets', min: 3, max: 9, value: 6, step: 1 },
     { id: 'curve', label: 'Curve', min: 0, max: 1.6, value: 0.9, ends: ['Straight', 'Sweeping'] },

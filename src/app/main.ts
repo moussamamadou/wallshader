@@ -1,5 +1,6 @@
 import gsap from 'gsap';
 import { ARTS } from '../arts';
+import { PICTURES } from '../arts/pictures';
 import { contrast, luminance, mixHex, shiftPalette, toLinear } from '../engine/color';
 import { Engine, type Rect } from '../engine/engine';
 import type { ArtDef, Look, Palette } from '../engine/types';
@@ -184,6 +185,8 @@ async function boot() {
   const hump = () => (small() ? 152 : 160);
   const PANEL = 360;
   const aside = () => (small() || app.mode === 'explore' ? 0 : PANEL);
+  /** The buttons used again and again stand in a column on the right where there is height for it, and in a row over the dial elsewhere. As in the CSS. */
+  const column = () => !small() && win.h >= 600;
   const aspectOf = (d: Device) => d.w / d.h;
   const framing = () => app.mode === 'export';
   /** A folding phone also saves two files, but it is one object: it is shown closed or open, never as two phones. */
@@ -207,8 +210,8 @@ async function boot() {
   /** The free part of the window while a wallpaper is being saved: under the header, and over the sheet or the row of buttons. */
   const zone = () => {
     const top = small() ? 68 : 78,
-      foot = small() ? Math.round(win.h * 0.5) + 14 : 92;
-    return { x: 0, y: top, w: win.w - aside(), h: win.h - top - foot };
+      foot = small() ? Math.round(win.h * 0.5) + 14 : column() ? 48 : 92;
+    return { x: 0, y: top, w: win.w - aside() - (column() ? 70 : 0), h: win.h - top - foot };
   };
   const fit = (area: { x: number; y: number; w: number; h: number }, aspect: number, share = 1): Rect => {
     let w = area.w * share,
@@ -242,7 +245,8 @@ async function boot() {
   function pairRects([desk, phone] = pairOf()): { a: Rect; b: Rect } {
     const a = zone();
     const pad = small() ? 14 : 48;
-    const area = { x: a.x + pad, y: a.y, w: a.w - pad * 2, h: a.h };
+    // The phone reaches further than a desktop alone, and the column of buttons stands beside it.
+    const area = { x: a.x + pad, y: a.y, w: a.w - pad * 2 - (column() ? 14 : 0), h: a.h };
     const d = fit(area, aspectOf(desk), 0.96);
     const ph = Math.min(area.h * 0.94, d.h * (small() ? 1.02 : 0.9)),
       pw = ph * aspectOf(phone);
@@ -389,6 +393,14 @@ async function boot() {
     trial && doc === store.current && trial.doc.art === doc.art && app.mode === 'create'
       ? between(doc, trial.doc, trial.k)
       : doc;
+  /** Whether one look can't be reached from another by sliding numbers: another arrangement, or another count of something. */
+  const recast = (a: Doc, b: Doc) =>
+    a.seed !== b.seed || store.def.params.some((p) => p.step && a.params[p.id] !== b.params[p.id]);
+  stage.iris = (doc) => {
+    if (!trip?.spot || trip.to.art !== doc.art) return null;
+    const { from, to, k, inward, spot } = trip;
+    return { ...spot, outer: inward ? to : from, inner: inward ? from : to, v: inward ? 1 - k : k };
+  };
   /** What cannot be passed through in steps, such as a number of ribbons or the arrangement, melts from one picture into the other. */
   stage.melt = (doc) => {
     const t =
@@ -397,11 +409,7 @@ async function boot() {
         ? { from: doc, to: trial.doc, k: trial.k, inward: false }
         : null);
     if (!t || t.to.art !== doc.art || t.k <= 0 || t.k >= 1) return null;
-    if (
-      t.from.seed === t.to.seed &&
-      store.def.params.every((p) => !p.step || t.from.params[p.id] === t.to.params[p.id])
-    )
-      return null;
+    if (!recast(t.from, t.to)) return null;
     return { a: between(t.from, t.to, t.k, t.from), b: between(t.from, t.to, t.k, t.to), v: t.k, inward: t.inward };
   };
   function tryOn(to: Doc | null) {
@@ -575,9 +583,11 @@ async function boot() {
     style(dial.canvas, {
       'clip-path': bound ? 'none' : `circle(${l.R + 14}px at ${l.cx}px ${l.cy - (win.h - TALL)}px)`,
     });
-    for (const id of ['#hub', '#stamp', '#quick']) style($(id), { translate: `calc(${l.cx}px - 50%) 0` });
+    const centred = `calc(${l.cx}px - 50%) 0`;
+    for (const id of ['#hub', '#stamp']) style($(id), { translate: centred });
+    style($('#quick'), { translate: column() ? `${-aside()}px -50%` : centred });
     // The artworks stand over the dial, as far as the header leaves room.
-    const mid = small() ? (win.w - 46) / 2 : Math.min(l.cx, win.w - aside() - 252);
+    const mid = small() ? (framing() ? (win.w - 46) / 2 : win.w / 2) : Math.min(l.cx, win.w - aside() - 252);
     style($('#switch'), { translate: `calc(${mid}px - 50%) 0` });
     const over = onCanvas() ? (stand ?? cropRect(app.device)) : null;
     const rects = stage.pair ? [stage.pair.a, stage.pair.b] : [over ?? l];
@@ -1329,7 +1339,7 @@ async function boot() {
   let blending: gsap.core.Tween | undefined;
   let pending: Doc | null = null;
   /** The journey itself, for the picture. */
-  let trip: { from: Doc; to: Doc; k: number; inward: boolean } | null = null;
+  let trip: { from: Doc; to: Doc; k: number; inward: boolean; spot?: { x: number; y: number } } | null = null;
   let arrive: (() => void)[] = [];
   /** Wait for the change still travelling, and hurry it, so taps in quick succession flow into each other instead of cutting. */
   async function arrival() {
@@ -1382,7 +1392,7 @@ async function boot() {
     n.palette = to.palette.map((c, i) => mixHex(from.palette[i], c, k)) as Palette;
     return n;
   }
-  function blend(to: Doc, seconds = 0.6) {
+  function blend(to: Doc, seconds = 0.6, by?: string) {
     // Start from what is on screen, which may already be the edit itself.
     const from = copyDoc(shown(store.current));
     if (trial) {
@@ -1396,19 +1406,21 @@ async function boot() {
       landed();
       return;
     }
-    travel(from, to, seconds, false);
+    travel(from, to, seconds, false, by);
   }
-  function travel(from: Doc, to: Doc, seconds: number, inward: boolean) {
+  /** A button `by` which a whole new picture came opens it out of itself, and an undo closes it back in. */
+  function travel(from: Doc, to: Doc, seconds: number, inward: boolean, by?: string) {
     landShift();
     pending = to;
-    const t = (trip = { from, to, k: 0, inward });
+    const t = (trip = { from, to, k: 0, inward, spot: by && recast(from, to) ? spotOf(by) : undefined });
     // Undoing a move puts the picture back in its place on the screen as well.
     const placed = JSON.stringify([from.crop, from.framing]) !== JSON.stringify([to.crop, to.framing]);
     let toned = false;
     blending = gsap.to(t, {
       k: 1,
       duration: seconds,
-      ease: 'sine.inOut',
+      // A circle has to be out from behind its button at once.
+      ease: t.spot ? (x: number) => 0.55 * x * (2 - x) + 0.45 * x * x * (3 - 2 * x) : 'sine.inOut',
       onUpdate: () => {
         store.set(copyDoc(between(from, to, t.k)));
         if (placed) {
@@ -1425,6 +1437,12 @@ async function boot() {
         landed();
       },
     });
+  }
+  /** The middle of a button, or of the dial's own button where that one is not shown. */
+  function spotOf(id: string) {
+    const el = $(id),
+      r = (getComputedStyle(el).visibility === 'hidden' ? $('#shutter') : el).getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
   }
   function landed() {
     paintRoom();
@@ -1515,7 +1533,7 @@ async function boot() {
       drawThumbs();
     } else if (app.mode === 'export') buildExport();
     else {
-      sheet.innerHTML = `${headOf('Favourites', '')}<div class="scroll">${store.favourites.length ? `<div class="moves">${store.favourites.map((f, i) => `<div class="keep"><button type="button" data-kept="${i}"><span class="pic"></span><b>${esc(f.name)}</b></button><button type="button" class="drop" data-drop="${i}" aria-label="Remove ${esc(f.name)} from favourites" title="Remove"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons.close}"/></svg></button></div>`).join('')}</div>` : '<p>Nothing kept yet. When a frame feels right, choose Keep by the dial and it will wait for you here, with its colours, shape and crop.</p>'}</div>`;
+      sheet.innerHTML = `${headOf('Favourites', '')}<div class="scroll">${store.favourites.length ? `<div class="moves">${store.favourites.map((f, i) => `<div class="keep"><button type="button" data-kept="${i}"><span class="pic"></span><b>${esc(f.name)}</b></button><button type="button" class="drop" data-drop="${i}" aria-label="Remove ${esc(f.name)} from favourites" title="Remove"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons.close}"/></svg></button></div>`).join('')}</div>` : '<p>Nothing kept yet. When a frame feels right, choose Keep and it will wait for you here, with its colours, shape and crop.</p>'}</div>`;
       sheet.querySelectorAll<HTMLElement>('.pic').forEach((el, i) => {
         const d = decodeDoc(store.favourites[i].code);
         if (d) thumb(smallLook(adopt(d.doc)), d.phase ?? 0.12, el);
@@ -1575,7 +1593,7 @@ async function boot() {
       void syncExport();
     }
   }
-  /** The row of buttons by the dial. */
+  /** The buttons used again and again. */
   let quickFor = '';
   const quickKey = () => `${store.current.art} ${stage.playing ? '' : stage.phase}`;
   function syncQuick() {
@@ -1783,7 +1801,7 @@ async function boot() {
       store.current.seed = 1 + ((store.current.seed + Math.floor(Math.random() * 996)) % 998);
       store.touch();
       store.commit();
-      sound.detent();
+      sound.roll();
       landed();
     } else if (d.fold) {
       again();
@@ -2518,9 +2536,7 @@ async function boot() {
     now = $('#now');
   pieces.innerHTML = ARTS.map(
     (a, i) =>
-      `<button type="button" data-piece="${i}"><span>${a.name}</span><i>${docFrom(a)
-        .palette.map((c) => `<u style="background:${c}"></u>`)
-        .join('')}</i></button>`,
+      `<button type="button" data-piece="${i}"><i style="--at:${PICTURES.indexOf(a.id)}"></i><span>${a.name}</span></button>`,
   ).join('');
   const showPieces = (on: boolean) => {
     if (pieces.hidden === !on) return;
@@ -3106,7 +3122,7 @@ async function boot() {
     store.set(to);
     store.absorb();
     store.set(copyDoc(from));
-    travel(from, to, 0.6, way === 'undo');
+    travel(from, to, 0.65, way === 'undo', `#q-${way}`);
     nod(`#q-${way}`, way === 'undo' ? -1 : 1);
     build();
     sync();
@@ -3128,7 +3144,7 @@ async function boot() {
       if (job || rolling) return;
       rolling = true;
       let pick = randomise(aim());
-      sound.detent();
+      sound.roll();
       nod('#q-random', 1);
       try {
         // Roll a few, look at each, keep the first that is neither flat nor blown out.
@@ -3144,7 +3160,7 @@ async function boot() {
         rolling = false;
       }
       // The look was rolled from the artwork on screen. If that has changed meanwhile, let it go.
-      if (pick.art === store.current.art && !job) blend(pick, 0.8);
+      if (pick.art === store.current.art && !job) blend(pick, 0.75, '#q-random');
     },
     keep: () => {
       land();
@@ -3264,6 +3280,7 @@ async function boot() {
     ['#q-keep', tools.keep],
     ['#q-kept', tools.kept],
     ['#hide', tools.hide],
+    ['#q-hide', tools.hide],
   ] as const)
     $(id).addEventListener('click', (e) => {
       // After a click the space bar should still mean Freeze and Play.

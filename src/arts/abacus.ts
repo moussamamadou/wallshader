@@ -25,7 +25,7 @@ export const abacus: ArtDef = {
   id: 'abacus',
   name: 'Abacus',
   line: 'Glowing beads, sliding both ways',
-  loop: 20,
+  loop: 10,
   params: [
     { id: 'rows', label: 'Rows', min: 4, max: 20, value: 8.5, ends: ['Few', 'Many'] },
     { id: 'pack', label: 'Spacing', min: 1, max: 4, value: 2.1, ends: ['Apart', 'Packed'] },

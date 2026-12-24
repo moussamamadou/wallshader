@@ -28,7 +28,7 @@ an edit shows it on the whole picture before it is chosen. The first phone crop 
 `src/app/moves.ts`) and shifts only as far as the clock needs. A phone crop may be wider than the canvas, because the art continues past it.
 Closing a panel returns to exactly the moment it was opened from.
 
-In Customise and Save, the eye in the header, H, or a tap on the artwork clears the interface and leaves the phone, its clock and
+In Customise and Save, the eye, H, or a tap on the artwork clears the interface and leaves the phone, its clock and
 the picture exactly where they were. A drag or pinch never counts as a tap. Darken changes only the screen being previewed. A line under it
 speaks up when the clock's own colour has less than 3 to 1 contrast.
 
@@ -55,9 +55,12 @@ nothing counts real taps.
   playing and time once held, so the same drag did two things.
 - **The artworks have their own switcher**, in the header over the dial, in every mode: back, forward, and a list of them all. A swipe or a
   scroll on the picture also changes artwork, playing or held, and the moment is kept. This replaces Browse artworks, which moved about.
-- **One row by the dial** holds what is done again and again: Undo, Redo and Random, then Keep and Favourites with its count. It is
-  one pill just over the ring, or over the sheet, on every size of window, so the ring holds only time, Customise, Freeze and Save. It was
-  inside the ring on broad windows, where it sank below the pills and crowded the curve. Undo and Redo are dimmed when there is nothing to do.
+- **One set of buttons** holds what is done again and again: Undo, Redo and Random, then Keep and Favourites with its count, then Hide. From 821 px
+  wide and 600 px high it is a column on the right, beside the panel when one is open, so the space over the dial is the picture's. Smaller windows
+  have no free side, so there it is a row just over the ring or the sheet. In Save the preview makes room for the column. It was a row over the dial
+  everywhere, and before that inside the ring, where it crowded the curve. Undo and Redo are dimmed when there is nothing to do.
+- **The list of artworks shows a small picture of each**, in its first colours, in place of a strip of colours. They come from one 39 KB file fetched
+  when the list first opens (`src/assets/pieces.webp`, order in `src/arts/pictures.ts`). A new or changed artwork needs its picture made again.
 - **Every key is listed** under Keyboard shortcuts in the menu, or with `?`. Beside the older keys, F opens Favourites, A the artworks, 1 to 4 choose
   the screen in Save, and Ctrl or Cmd S opens Save and then saves. The list is not offered on touch screens.
 - **Accessibility pass, 24 December 2026**, against WCAG 2.2 AA. Measured on the pixels of all 21 artworks, the title and header keep at least
@@ -65,9 +68,10 @@ nothing counts real taps.
   again. Focus shows as a light ring with a dark one round it on the picture, and as a lit rim on the dial. Keys without Ctrl or Cmd can be switched
   off in the list of keys. In Save, four arrows under More sizes and formats place the picture without dragging. A window up to 820 px wide and
   under 460 px high, as at 400% zoom, keeps its shape and scrolls. Higher contrast and Windows high contrast are honoured.
-- **A change of look travels.** Colours and shape glide, and what cannot (the arrangement, a number of ribbons) melts from one picture into the
-  other over a soft edge that spreads from the dial. Before, those two cut halfway. Random takes 0.8 s, undo and redo 0.6 s, and an undo closes
-  back in on the dial. A tap during a change hurries it to its end first, so quick taps flow. With two screens in Both, the arrangement still cuts.
+- **Random opens a new picture out of its own button** in a circle with the crisp edge and shadow the dial uses, in 0.75 s, and undo closes it back
+  into the button in 0.65 s. Both pictures keep their own colours. In Both, one circle crosses the two screens. It melted before, which showed two
+  pictures on top of each other in greyed colours, and in Both it cut. Edits that only slide numbers, such as a colour, still travel through every
+  step between, undone or not. A tap during a change hurries it to its end first, so quick taps flow.
 - **Customise and Save** are filled pills either side of Freeze. Save is the bright one.
 - **Shape steps stack.** Each thumbnail carries a plus or a minus for the way the next tap goes.
 - **Every slider has a mark where it starts.** A double click or double tap, or Backspace, puts one back. Reset all sliders, and Reset beside the
@@ -77,13 +81,13 @@ nothing counts real taps.
   ever seen on the wrong shape. With Both, a phone moves aside as the desktop lights up behind it, and a desktop steps back as a phone rises from
   below. A tap on the way turns it from where it is. Before, the clock and icons cut at once, a third of a second passed before anything moved, and
   Both filled the whole window for a few frames.
-- **Both** saves two screens and adjusts one at a time: the outlined one, chosen by touching it or in the panel.
+- **Both** saves two screens and adjusts one at a time: the one a ring points out for a moment, chosen by touching it or in the panel.
   Lock and Home belong to the phone, so they show only while the phone is the one adjusted.
 - **On a phone, Save shows the whole wallpaper above the sheet.** Hiding the controls gives it the whole screen. The Customise sheet has a
   handle to pull it down by; the cross only ever closes.
 - After a save the button says so, then offers to save again. A change to the picture or the moment makes it Save once more.
 - **The ring sinks while saving**, as nothing there needs it.
-- **The eye in the header** hides the controls. The menu keeps only Copy design link and sound.
+- **The eye** hides the controls and stands with the other buttons. Only Save on a phone, which has no row, keeps it in the header. The menu keeps only Copy design link and sound.
 - **Phone, Foldable, Desktop** are Apple's: iPhone, iPhone Duo and Mac. Someone visiting on an Android phone still gets their own screen
   under Phone. Android and every other size are under More sizes and formats.
 - A saved file offers a link to the design. A favourite can be removed from the list itself, and put back from the message that says so.
@@ -119,8 +123,8 @@ How it carries through:
   chose the crisp circle with a shadow and a wider turn. A turn of 1.02 s was too slow for them.
 - **One clock.** The dial's position decides where everything else is: the circle, the turn of the pictures, the title, the colours of the dial
   and the clicks. No part has a timer of its own. Before this, measured from one key press, the title and colours changed at
-  once, the dial stopped at 0.3 s, the circle at 0.75 s, the last ring at 1.1 s, and the closing click came at 1.4 s. Now there is a click as the
-  circle leaves the dial (0.02 s), the title changes as its edge passes, and the dial, the picture and the closing click
+  once, the dial stopped at 0.3 s, the circle at 0.75 s, the last ring at 1.1 s, and the closing click came at 1.4 s. Now the title changes as
+  the circle's edge passes, and the dial, the picture and the one soft tap
   land together at 0.69 s. Under a finger the picture follows the hand with no delay, so a turn that is taken back lowers the circle again.
 - Nothing of the change may stay behind. A light on each ring as it locked was tried and removed on 24 December 2026: it only faded while the
   dial moved, so one line stayed on the picture for good and kept a held picture redrawing. After a turn, the picture must match the same
@@ -128,6 +132,10 @@ How it carries through:
 - One push on a trackpad turns one piece. The scrolling a trackpad adds after the fingers have left is let run out. A fresh
   push counts as soon as the next piece is nearly in place.
 - One turn of the shutter ring is one loop of the artwork.
+- **Sounds** (off until asked for) are those of Groove, the owner's other piece (the owner's request, after clicks, taps and paper): chimes in
+  D major pentatonic with a 3.4 s echo over a chord that wakes and dies away. Another artwork is one soft chime a step or two along the scale, the
+  loop ring is fainter ones, Random and a new device are a strum, pause and play are two notes down and up. All synthesised, nothing fetched, and
+  the instrument sleeps after 9 s of silence.
 - During a change the ring carries the time scale of the last artwork away and brings the next one's round behind it. Every loop has its
   own length, so each artwork has its own scale. The two are never legible at once.
 - Holding stops on the exact frame on screen. Only playing resumes time.
@@ -174,6 +182,22 @@ A third rule came the same night:
 | Cubes, Weave, Pins, Drag | Mostly colours changing in place: less than half of the change is anything moving |
 
 Dots also stays in place, but a wave of size visibly passes through it, so it was kept. That is a judgement by eye.
+
+On 24 December the owner found some loops so slow that they did not seem to move, and asked for no rush in fixing it. In one second, ten pieces
+changed the picture by about 7 to 12 of 255 levels on average, or had edges that crept, where Ribbon changes by 26. Only their loops were
+shortened, so every picture, link and favourite is the same and only the pace is new. All but Enamel now change by 11 to 18, still under Ribbon.
+
+| Loop | Seconds before | Seconds now |
+|---|---|---|
+| Abacus | 20 | 10 |
+| Veil | 16 | 9 |
+| Dots | 14 | 8 |
+| Reed | 16 | 10 |
+| Beam, Nacre | 18 | 11 |
+| Blend | 20 | 12 |
+| Waves | 12 | 8 |
+| Enamel | 20 | 14 |
+| Silk | 16 | 12 |
 
 The fourth is about colour:
 
@@ -352,3 +376,8 @@ blade edge can differ by up to 29 levels while the mean difference stays under 0
 Stack took 220 to 241 ms and Abacus about 350, against 271 to 340 for Ribbon in the same run.
 
 Check was removed on 24 December at the owner's request, which leaves 21 pieces.
+
+**Edges, 24 December 2026.** Wherever a piece is made of cells (ribs, blades, layers, panes, folds), the pixels a join runs through must be shared by
+both sides, about one and a half drawn pixels wide and half and half on the join itself. Reed had no sharing, Plume shared on one side
+only, Enamel shared its paint but not its shine. Pane, Pleat, Stack and Flip had the same fault and were fixed with them. `smoothstep` in `tsl.ts` is our own, as the
+built-in one is undefined when its limits run downwards.

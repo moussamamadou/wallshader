@@ -397,11 +397,11 @@ button {
 }
 #pieces button {
   display: flex;
-  justify-content: space-between;
+  gap: 16px;
   align-items: center;
   width: 100%;
-  height: 44px;
-  padding: 0 20px;
+  height: 52px;
+  padding: 0 14px;
   font-weight: 520;
   font-size: 16px;
 }
@@ -415,13 +415,13 @@ button {
   font-weight: 680;
   box-shadow: inset 4px 0 0 var(--accent);
 }
+/* A small picture of each artwork, cut from one strip that is fetched when the list first opens */
 #pieces i {
-  display: flex;
-  width: 70px;
-  height: 14px;
-}
-#pieces u {
-  flex: 1;
+  flex: none;
+  width: 56px;
+  height: 40px;
+  border-radius: 5px;
+  background: url('../assets/pieces.webp') calc(var(--at) * -56px) 0 / auto 40px no-repeat;
 }
 
 /* Title */
@@ -595,7 +595,7 @@ body:not(.frozen) #shutter .held {
   white-space: pre;
   will-change: transform;
 }
-/* What is done again and again, in one row by the dial: what changes the artwork, then what keeps it */
+/* What is done again and again, in one place: what changes the artwork, what keeps it, what clears the view. A row, or a column where there is room */
 #quick {
   position: absolute;
   left: 0;
@@ -684,24 +684,73 @@ body.scrubbing #quick {
   body[data-mode='export'] #quick {
     bottom: 20px;
   }
+  /* The row has the eye. Only a small Save screen, which has no row, keeps it in the header. */
+  #hide {
+    display: none;
+  }
 }
-/* Of two screens, the one the controls act on */
+/* Down the right side, clear of the title, the dial and the middle of the picture. A panel moves it along. */
+@media (min-width: 821px) and (min-height: 600px) {
+  #quick,
+  body[data-mode='export'] #quick {
+    inset: calc(50% - 38px) 22px auto auto;
+    flex-direction: column;
+    padding: 7px 0;
+    border-radius: 30px;
+    transition:
+      opacity 0.3s,
+      translate 0.6s var(--out);
+  }
+  body[data-mode='export'] #quick {
+    top: 50%;
+  }
+  #quick > div {
+    flex-direction: column;
+  }
+  #quick > div + div {
+    margin: 4px 0 0;
+    padding: 4px 0 0;
+    box-shadow: inset 0 1px 0 var(--line);
+  }
+  #quick button {
+    width: 74px;
+    margin: 0;
+  }
+  body.scrubbing #quick {
+    opacity: 1;
+  }
+}
+/* Of two screens, the one the controls act on. It says so when it is chosen and then lets go: a ring that stays looks like part of the phone. */
 .screen.chosen {
-  outline: 2px solid #fff;
+  --ring: #fff;
+  outline: 2px solid transparent;
   outline-offset: calc(var(--b) + 5px);
   border-radius: var(--r);
+  animation: chosen 1.5s ease-out;
 }
 body.light .screen.chosen {
-  outline-color: #161616;
+  --ring: #161616;
+}
+@keyframes chosen {
+  0% {
+    outline-color: transparent;
+  }
+  12%,
+  45% {
+    outline-color: var(--ring);
+  }
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  .screen.chosen {
+    outline-color: var(--ring);
+    animation: none;
+  }
 }
 body.apart .screen:nth-child(2) {
   opacity: 0;
 }
 .screen {
-  outline: 2px solid transparent;
-  transition:
-    opacity 0.3s,
-    outline-color 0.25s;
+  transition: opacity 0.3s;
   transform-origin: 0 0;
   will-change: opacity, transform;
 }
@@ -2218,6 +2267,9 @@ body.zen #art {
   #quick {
     bottom: 174px;
   }
+  body:not([data-mode='export']) #hide {
+    display: none;
+  }
   body:is([data-mode='create'], [data-mode='kept']) #quick {
     bottom: calc(var(--sheet) + 70px);
     transition:
@@ -2364,6 +2416,22 @@ body.zen #art {
   }
 }
 @media (max-width: 370px) {
+  #quick {
+    padding: 0 2px;
+  }
+  #quick button {
+    min-width: 0;
+    width: auto;
+    padding: 0 5px;
+    font-size: 11px;
+  }
+  #quick > div + div {
+    margin-left: 2px;
+    padding-left: 2px;
+  }
+  #q-kept {
+    margin-right: 0;
+  }
   #hub > button[data-go] {
     width: 92px;
   }

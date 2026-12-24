@@ -7,7 +7,7 @@ export const beam: ArtDef = {
   id: 'beam',
   name: 'Beam',
   line: 'Panes of light, crossing',
-  loop: 18,
+  loop: 11,
   params: [
     { id: 'count', label: 'Panes', min: 3, max: 10, value: 7, step: 1 },
     { id: 'width', label: 'Width', min: 0.3, max: 1.8, value: 0.9, ends: ['Narrow', 'Broad'] },
