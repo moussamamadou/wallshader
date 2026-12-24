@@ -103,18 +103,10 @@ export const vortex: ArtDef = {
     col.assign(mix(c[0].mul(0.6), col, inside.mul(deep.mul(0.82).add(0.18))));
     // Ribbons finer than a pixel melt into their own average.
     col.assign(mix(col, mix(c[0], c[1], 0.6), smoothstep(0.25, 0.9, aa)));
-    col.addAssign(
-      mix(c[3], c[4], 0.5)
-        .mul(exp(r.mul(-7.5)))
-        .mul(k.eye)
-        .mul(1.5),
-    );
-    col.addAssign(
-      c[2]
-        .mul(exp(r.mul(-2.6)))
-        .mul(k.eye)
-        .mul(0.22),
-    );
+    // The eye glows in the ribbons' own deep colour and only on the ribbons. Laid over everything in a pale one, it turned the gaps grey and the
+    // middle milky.
+    const eye = exp(r.mul(-4)).mul(k.eye).toVar();
+    col.addAssign(mix(c[2], c[3], 0.35).mul(eye).mul(inside).mul(lit));
     // The far walls fall into shade, which keeps the centre and the clock both clear.
     col.mulAssign(smoothstep(0.95, 2.3, r).mul(k.deep.mul(0.34).add(0.3)).oneMinus());
     return col;
