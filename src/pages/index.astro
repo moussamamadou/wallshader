@@ -103,7 +103,7 @@ const shortcuts: [string, [string, ...string[]][]][] = [
         <button type="button" data-go="export" title="Save (S)" aria-pressed="false">Save</button>
       </nav>
       <div id="quick" role="group" aria-label="This artwork">
-        {dock.map((group) => <div>{group.map((q) => <button type="button" id={`q-${q.id}`} title={q.hint}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={q.path} /></svg><span>{q.label}</span>{q.id === 'kept' && <b hidden aria-hidden="true"></b>}</button>)}</div>)}
+        {dock.map((group) => <div>{group.map((q) => <button type="button" id={`q-${q.id}`} title={q.hint}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={q.path} /></svg><span>{q.label}</span>{q.id === 'kept' && <> <b hidden aria-hidden="true"></b></>}</button>)}</div>)}
       </div>
       <p id="stamp" aria-hidden="true"></p>
       <button type="button" id="show" hidden>Show controls</button>
