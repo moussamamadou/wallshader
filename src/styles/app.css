@@ -66,8 +66,15 @@ button {
   padding: 0;
   cursor: pointer;
 }
-[hidden] {
+/* A box on its way out is hidden already, and only still drawn. See popup.ts. */
+[hidden]:not(.leaving) {
   display: none !important;
+}
+.leaving {
+  pointer-events: none;
+}
+[hidden].leaving {
+  display: block;
 }
 .sr {
   position: absolute;
@@ -188,13 +195,7 @@ button {
   padding: 20px 22px 10px;
   background: var(--ground);
   color: var(--ink);
-  animation: card 0.32s var(--out);
-}
-@keyframes card {
-  from {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
+  transform-origin: 60px 0;
 }
 #credits p {
   color: var(--soft);
@@ -289,6 +290,7 @@ button {
   position: absolute;
   top: calc(max(18px, env(safe-area-inset-top)) + 52px);
   right: 26px;
+  transform-origin: calc(100% - 22px) 0;
   min-width: 210px;
   padding: 8px 0;
   background: var(--ground);
@@ -314,6 +316,29 @@ button {
   #menu kbd {
     display: none;
   }
+}
+/* The two lines of the menu button cross while the menu is open. */
+#more path {
+  transform-origin: 12px 12px;
+  transition: transform 0.42s var(--out);
+}
+#more[aria-expanded='true'] path:first-child {
+  transform: rotate(45deg) translateY(4px);
+}
+#more[aria-expanded='true'] path:last-child {
+  transform: rotate(-45deg) translateY(-4px);
+}
+#now svg {
+  transition: rotate 0.42s var(--out);
+}
+#now[aria-expanded='true'] svg {
+  rotate: 180deg;
+}
+.quiet :focus-visible {
+  outline: none !important;
+}
+#menu.quiet button:focus-visible:not(:hover) {
+  background: none;
 }
 #menu button:hover,
 #menu button:focus-visible {
@@ -349,6 +374,23 @@ button {
 }
 #keys[open] {
   animation: rise 0.35s var(--out);
+}
+#keys::backdrop {
+  animation: dim 0.35s;
+}
+#keys.leaving,
+#keys.leaving::backdrop {
+  opacity: 0;
+  transition: 0.18s ease-in;
+  transition-property: opacity, transform;
+}
+#keys.leaving {
+  transform: translateY(8px);
+}
+@keyframes dim {
+  from {
+    opacity: 0;
+  }
 }
 @keyframes rise {
   from {
@@ -489,6 +531,7 @@ button {
   left: 50%;
   width: 240px;
   margin-left: -120px;
+  transform-origin: 50% 0;
   max-height: min(60svh, 520px);
   padding: 8px 0;
   overflow-y: auto;

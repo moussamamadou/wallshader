@@ -1,8 +1,34 @@
-import { Fn, Loop, clamp, cos, float, mix, pow, sin, smoothstep, vec2, vec3, type N } from '../engine/tsl';
-import { noise, travel } from '../engine/lib';
+import {
+  Break,
+  Fn,
+  If,
+  Loop,
+  atan,
+  clamp,
+  cos,
+  dot,
+  exp,
+  float,
+  floor,
+  length,
+  max,
+  min,
+  mix,
+  pow,
+  sin,
+  smoothstep,
+  step,
+  vec2,
+  vec3,
+  type N,
+} from '../engine/tsl';
+import { hash22, travel } from '../engine/lib';
 import type { ArtDef } from '../engine/types';
 
-/** Fine strands combed along a slow current. Each strand is a grain of noise smeared along it, and a band of light rolls over them. */
+/**
+ * Fine hairs, each one drawn, combed along a slow curve. Five coats lie over each other, the top one thinnest, and every hair has a root, a
+ * tip and its own bend. A band of light rolls over them.
+ */
 export const groom: ArtDef = {
   id: 'groom',
   name: 'Groom',
@@ -36,61 +62,118 @@ export const groom: ArtDef = {
       grain: 0.08,
     },
   ],
-  build: ({ p, px, th, motion, seed, k, ramp, c }) => {
-    const swayA = sin(th).mul(motion).mul(0.3).toVar(),
-      swayB = cos(th).mul(motion).mul(0.3).toVar();
-    const angle = Fn(([q]: N[]) =>
-      sin(
-        q.x
-          .mul(1.15)
-          .add(sin(q.y.mul(0.9).add(seed.x)).mul(0.8))
-          .add(swayA),
-      )
-        .mul(1.25)
-        .add(sin(q.y.mul(1.25).sub(q.x.mul(0.45)).add(seed.y).add(swayB)).mul(0.95))
-        .mul(k.comb)
-        .add(1.2),
-    );
-    const steps = 20;
-    const q = vec2(p).toVar(),
-      sum = float(0).toVar(),
-      weight = float(0).toVar(),
-      tuft = float(0).toVar();
-    const f = k.fine.mul(50).toVar();
-    Loop(steps, ({ i }: { i: N }) => {
-      const w = float(1).sub(float(i).div(steps)).toVar();
-      sum.addAssign(noise(vec3(q.mul(f), seed.z)).mul(w));
-      weight.addAssign(w);
-      const a = angle(q).toVar();
-      q.subAssign(vec2(cos(a), sin(a)).mul(k.length.mul(0.0106)));
+  build: ({ p, px, ext, th, motion, seed, k, ramp, c }) => {
+    const go = travel(th, motion).toVar();
+    // Across the hairs and along them. They sweep round a point far outside the frame, and waver on the way.
+    const hub = vec2(ext.x.mul(1.15).add(0.9), ext.y.mul(-0.5).sub(0.7)).toVar();
+    const comb = Fn(([q]: N[]) => {
+      const d = q.sub(hub).toVar();
+      const r = length(d).toVar(),
+        run = atan(d.y, d.x.negate()).mul(2.6).toVar();
+      const wave = sin(run.mul(1.35).add(seed.x).add(sin(th).mul(motion).mul(0.28)))
+        .mul(0.36)
+        .add(sin(run.mul(2.5).add(r.mul(1.4)).add(seed.y).add(cos(th).mul(motion).mul(0.35))).mul(0.15))
+        .mul(k.comb);
+      return vec2(r.add(wave), run.add(r.mul(0.18)));
     });
-    // The root of a strand decides which tuft it belongs to.
-    tuft.assign(noise(vec3(q.mul(6.5), seed.z.add(5))).add(noise(vec3(q.mul(14), seed.z.add(9))).mul(0.5)));
-    // Strands thinner than a pixel would only sparkle, so they melt into an even sheen.
-    const seen = smoothstep(0.03, 0.01, px.mul(k.fine));
-    const strand = sum.div(weight).mul(4).mul(seen).add(tuft.mul(0.42).mul(k.clump)).toVar();
-    const lie = angle(p)
-      .mul(1.25)
-      .add(p.y.mul(0.9))
-      .add(p.x.mul(0.4))
-      .mul(k.bands)
-      .add(strand.mul(0.42))
-      .sub(travel(th, motion))
+    const at = comb(p).toVar();
+    const e = 0.004;
+    const slope = vec2(comb(p.add(vec2(e, 0))).x.sub(at.x), comb(p.add(vec2(0, e))).x.sub(at.x))
+      .div(e)
       .toVar();
-    const wave = sin(lie).mul(0.5).add(0.5).toVar(),
-      broad = wave.mul(wave).toVar(),
-      crest = pow(sin(lie.add(1.1)).mul(0.5).add(0.5), 14);
-    const body = clamp(strand.add(0.5), 0, 1.4).toVar();
-    const col = ramp(broad.mul(0.74).add(0.09).add(strand.mul(0.09)))
-      .mul(broad.add(0.12))
-      .mul(mix(float(0.55), float(1.3), body.div(1.4)))
-      .toVar();
+    const steep = length(slope).toVar();
+    // Measured from the hub, the heading never comes near a half turn, where an angle would jump.
+    const out = p.sub(hub).toVar();
+    const count = k.fine.mul(44).toVar(),
+      aa = px.mul(count).mul(steep).max(0.001).toVar();
+    const lean = atan(out.x.mul(slope.y).sub(out.y.mul(slope.x)), dot(out, slope));
+    const lie = lean.mul(1.5).add(at.x.mul(1.9)).add(at.y.mul(0.5)).mul(k.bands).sub(go).toVar();
+    const col = vec3(0).toVar(),
+      left = float(1).toVar();
+    Loop(5, ({ i }: { i: N }) => {
+      If(left.lessThan(0.01), () => {
+        Break();
+      });
+      const coat = float(i).toVar();
+      const u = at.x
+        .add(sin(at.y.mul(2.1).add(coat.mul(2.4))).mul(0.03))
+        .mul(count)
+        .add(coat.mul(17.37).add(200))
+        .toVar();
+      const near = floor(u).toVar();
+      Loop({ start: -2, end: 2, type: 'int', condition: '<=', name: 'j' }, ({ j }: { j: N }) => {
+        const id = near.add(float(j)).toVar();
+        const h = hash22(vec2(id, coat.add(seed.z))).toVar();
+        const t = at.y.div(k.length.mul(0.62)).add(h.x.mul(7)).add(50).toVar();
+        const piece = floor(t).toVar(),
+          f = t.sub(piece).toVar();
+        const g = hash22(vec2(id.add(piece.mul(31)), coat.add(9))).toVar();
+        // A tuft draws the tips of its hairs together, and the rest is each hair's own bend.
+        const tuft = floor(id.div(5)).add(0.5).mul(5).sub(id.add(0.5));
+        const bend = clamp(
+          f
+            .mul(f)
+            .mul(tuft.mul(0.36).mul(k.clump).add(g.x.sub(0.5).mul(1.1)))
+            .add(
+              sin(th.add(at.y.mul(2)).add(g.y.mul(3)))
+                .mul(motion)
+                .mul(f)
+                .mul(0.22),
+            ),
+          -1.35,
+          1.35,
+        );
+        const x = u.sub(id).sub(0.5).sub(h.y.sub(0.5).mul(0.7)).sub(bend).toVar();
+        const thick = smoothstep(0, 0.1, f).mul(pow(f.oneMinus(), 0.55)).mul(g.y.mul(0.22).add(0.34)).toVar();
+        // The top coats have gaps, so the ones below are seen.
+        const there = step(float(0.62).sub(coat.mul(0.2)), g.x.add(h.y).mul(0.5));
+        // The exact share of the pixel this hair covers, so hairs finer than a pixel stay even and do not break into dots.
+        const cover = min(x.add(aa.mul(0.5)), thick)
+          .sub(max(x.sub(aa.mul(0.5)), thick.negate()))
+          .div(aa)
+          .clamp(0, 1)
+          .mul(there)
+          .mul(left)
+          .toVar();
+        If(cover.greaterThan(0.003), () => {
+          const side = x.div(thick.max(0.02)).clamp(-1, 1).toVar();
+          const wave = sin(lie.add(g.x.sub(0.5).mul(1.1)))
+            .mul(0.5)
+            .add(0.5)
+            .toVar();
+          const broad = wave.mul(wave).toVar(),
+            crest = pow(
+              sin(lie.add(1.1).add(g.y.sub(0.5).mul(0.9)))
+                .mul(0.5)
+                .add(0.5),
+              12,
+            ).toVar();
+          const blur = smoothstep(0.6, 2.4, aa.div(thick.max(0.02))).toVar();
+          const round = mix(float(1).sub(side.mul(side).mul(0.62)), float(0.8), blur).toVar();
+          const hair = ramp(broad.mul(0.74).add(0.09).add(g.y.sub(0.5).mul(0.14)))
+            .mul(broad.mul(1.05).add(0.13))
+            .mul(round)
+            .mul(f.mul(0.75).add(0.5))
+            .toVar();
+          const line = mix(exp(side.add(0.3).mul(side.add(0.3)).mul(-9)), float(0.42), blur);
+          hair.addAssign(
+            c[4]
+              .mul(line)
+              .mul(crest.mul(0.85).add(broad.mul(0.1)))
+              .mul(f.mul(0.8).add(0.2))
+              .mul(k.sheen),
+          );
+          // Each coat lies in the shade of the ones over it.
+          col.addAssign(hair.mul(cover).mul(exp(coat.mul(-0.3))));
+          left.subAssign(cover);
+        });
+      });
+    });
+    const base = sin(lie).mul(0.5).add(0.5).toVar();
     return col.add(
-      c[4]
-        .mul(crest)
-        .mul(clamp(strand.add(0.32), 0, 1))
-        .mul(k.sheen)
-        .mul(0.62),
+      ramp(base.mul(base).mul(0.6).add(0.04))
+        .mul(base.mul(0.22).add(0.03))
+        .mul(clamp(left, 0, 1)),
     );
   },
 };
