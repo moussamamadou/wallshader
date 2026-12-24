@@ -68,7 +68,7 @@ const develop = (lin: N, pixel: N, grain: N, cell: N): N => {
 };
 
 /** How much of the circle's edge the two pictures share, ahead of its middle and behind it, as a share of how far it reaches that way. */
-export const BLEND = [0.15, 0.08] as const;
+export const BLEND = [0.07, 0.2] as const;
 export class Engine {
   renderer!: WebGPURenderer;
   backend: 'WebGPU' | 'WebGL 2' = 'WebGPU';

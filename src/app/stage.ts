@@ -16,10 +16,10 @@ const N = ARTS.length;
 /** The circle comes out just after the dial starts and is gone just before it lands. */
 const LEAD = 0.015;
 /** The dial covers most of its way early and then eases in. Undoing most of that lets the circle climb at an even pace until it lands. */
-const even = (f: number) => f * 0.1 + (1 - Math.sqrt(1 - f)) * 0.9;
-/** How far the dark reaches ahead of the circle and behind it, as shares of the whole journey. It comes fast and lets go slowly. */
-const AHEAD = 0.8,
-  BEHIND = 1.4;
+const even = (f: number) => f * 0.4 + (1 - Math.sqrt(1 - f)) * 0.6;
+/** How far the dark reaches ahead of the circle and behind it, as shares of the whole journey. Short behind, so the circle stands out against it. */
+const AHEAD = 0.7,
+  BEHIND = 0.28;
 export const wrap = (i: number, n = N) => ((i % n) + n) % n;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
