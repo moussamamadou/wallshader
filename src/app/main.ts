@@ -3233,6 +3233,22 @@ async function boot() {
     menu.hidden = !on;
     menuButton.setAttribute('aria-expanded', String(on));
   };
+  /* The small i beside the name, as on the owner's other pieces: who made this. */
+  const credits = $('#credits'),
+    info = $('#info');
+  const showCredits = (on: boolean) => {
+    if (on) {
+      // The name is written in the colours of the artwork on show, those that can be read on this ground.
+      const seen = store.current.palette.filter((c) => contrast(luminance(c), luminance(tone.ground)) >= 3);
+      style($('.who', credits), {
+        '--name':
+          seen.length > 1 ? `linear-gradient(100deg, ${seen.join(', ')})` : 'linear-gradient(var(--ink), var(--ink))',
+      });
+    }
+    credits.hidden = !on;
+    attr(info, 'aria-expanded', String(on));
+  };
+  info.addEventListener('click', () => showCredits(!!credits.hidden));
   menuButton.addEventListener('click', () => {
     showMenu(!!menu.hidden);
     if (!menu.hidden) $('button', menu).focus({ preventScroll: true });
@@ -3241,6 +3257,7 @@ async function boot() {
     'pointerdown',
     (e) => {
       if (!menu.hidden && !(e.target as HTMLElement).closest('#menu, #more')) showMenu(false);
+      if (!credits.hidden && !(e.target as HTMLElement).closest('#credits, #info')) showCredits(false);
       if (!(e.target as HTMLElement).closest('#pieces, #now')) showPieces(false);
     },
     true,
@@ -3295,6 +3312,7 @@ async function boot() {
   addEventListener('focusin', (e) => {
     const el = e.target as HTMLElement;
     if (!menu.hidden && !el.closest('#menu, #more')) showMenu(false);
+    if (!credits.hidden && !el.closest('#credits, #info')) showCredits(false);
     if (!pieces.hidden && !el.closest('#pieces, #now')) showPieces(false);
   });
 
@@ -3393,6 +3411,9 @@ async function boot() {
       else if (!menu.hidden) {
         showMenu(false);
         menuButton.focus();
+      } else if (!credits.hidden) {
+        showCredits(false);
+        info.focus();
       } else if (!pieces.hidden) {
         showPieces(false);
         now.focus();
