@@ -21,4 +21,9 @@ export const PICTURES = [
   'nacre',
   'vortex',
   'dots',
+  'puff',
+  'groom',
+  'fold',
+  'lathe',
+  'braid',
 ];
