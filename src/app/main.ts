@@ -1801,7 +1801,7 @@ async function boot() {
       store.current.seed = 1 + ((store.current.seed + Math.floor(Math.random() * 996)) % 998);
       store.touch();
       store.commit();
-      sound.detent();
+      sound.roll();
       landed();
     } else if (d.fold) {
       again();
@@ -3144,7 +3144,7 @@ async function boot() {
       if (job || rolling) return;
       rolling = true;
       let pick = randomise(aim());
-      sound.detent();
+      sound.roll();
       nod('#q-random', 1);
       try {
         // Roll a few, look at each, keep the first that is neither flat nor blown out.

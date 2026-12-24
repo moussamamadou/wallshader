@@ -132,9 +132,10 @@ How it carries through:
 - One push on a trackpad turns one piece. The scrolling a trackpad adds after the fingers have left is let run out. A fresh
   push counts as soon as the next piece is nearly in place.
 - One turn of the shutter ring is one loop of the artwork.
-- **Sounds** (off until asked for) are paper being turned, chosen by the owner from wood, water, paper and lens after two synthesised sets
-  were turned down. Two generated recordings (ElevenLabs), 10 KB together, fetched when sound is first turned on. Another artwork makes one
-  sheet as it arrives, about a third as strong as the others and duller (the owner's request), and softer still when several go by. Ring steps are the quietest and at most 12 a second.
+- **Sounds** (off until asked for) are those of Groove, the owner's other piece (the owner's request, after clicks, taps and paper): chimes in
+  D major pentatonic with a 3.4 s echo over a chord that wakes and dies away. Another artwork is one soft chime a step or two along the scale, the
+  loop ring is fainter ones, Random and a new device are a strum, pause and play are two notes down and up. All synthesised, nothing fetched, and
+  the instrument sleeps after 9 s of silence.
 - During a change the ring carries the time scale of the last artwork away and brings the next one's round behind it. Every loop has its
   own length, so each artwork has its own scale. The two are never legible at once.
 - Holding stops on the exact frame on screen. Only playing resumes time.
