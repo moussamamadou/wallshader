@@ -69,8 +69,7 @@ How it carries through:
   darkest, so they never show through each other. Both pictures turn with the dial. This is the same in both directions: turning back also sends
   the circle up, never down into the dial, and only the way the pictures turn and the side the title comes from change.
   Many versions led here on 24 December 2026, each changed at the owner's word: nine rings that slid the next picture in from the side, one hard
-  circle, rings and circle together, then six, three, five and two circles, with wavy edges, bright edges, and light that rose in steps. What was
-  left of them each time was a line too many.
+  circle, rings and circle together, then six, three, five and two circles, with wavy edges, bright edges, and light that rose in steps.
 - **One clock.** The dial's position decides where everything else is: the circle, the turn of the pictures, the title, the colours of the dial
   and the clicks. No part has a timer of its own. Before this, measured from one key press, the title and colours changed at
   once, the dial stopped at 0.3 s, the circle at 0.75 s, the last ring at 1.1 s, and the closing click came at 1.4 s. Now there is a click as the

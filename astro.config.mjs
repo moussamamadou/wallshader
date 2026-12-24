@@ -12,7 +12,8 @@ const relativePaths = {
       const assets = new URL('assets/', dir);
       for (const name of await readdir(assets)) {
         if (name.endsWith('.css')) await edit(new URL(name, assets), (s) => s.replaceAll('url(/assets/', 'url(./'));
-        if (name.endsWith('.js')) await edit(new URL(name, assets), (s) => s.replace(/return([`"'])\/\1\+/g, 'return$1../$1+'));
+        if (name.endsWith('.js'))
+          await edit(new URL(name, assets), (s) => s.replace(/return([`"'])\/\1\+/g, 'return$1../$1+'));
       }
     },
   },

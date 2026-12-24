@@ -2,7 +2,13 @@ import type { Rect } from '../engine/engine';
 import { win } from './win';
 
 /** The edge of one device: the glass it goes round, its black border and its metal in pixels, and the spine of a folded phone. */
-export interface Edge { rect: Rect; bezel: number; rim: number; metal: string; spine: boolean }
+export interface Edge {
+  rect: Rect;
+  bezel: number;
+  rim: number;
+  metal: string;
+  spine: boolean;
+}
 
 /**
  * Devices drawn while they change shape. Stretching a finished frame would thicken two of its sides and flatten its corners, so for as long as
@@ -11,33 +17,58 @@ export interface Edge { rect: Rect; bezel: number; rim: number; metal: string; s
 export class Rim {
   private g: CanvasRenderingContext2D;
   private clean = true;
-  constructor(private canvas: HTMLCanvasElement) { this.g = canvas.getContext('2d')!; }
+  constructor(private canvas: HTMLCanvasElement) {
+    this.g = canvas.getContext('2d')!;
+  }
 
   /** Back to front: each device hides what it stands on. */
   draw(list: Edge[]) {
     if (!list.length && this.clean) return;
-    const c = this.canvas, g = this.g, dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(win.w * dpr), H = Math.round(win.h * dpr);
-    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    const c = this.canvas,
+      g = this.g,
+      dpr = Math.min(devicePixelRatio || 1, 2),
+      W = Math.round(win.w * dpr),
+      H = Math.round(win.h * dpr);
+    if (c.width !== W || c.height !== H) {
+      c.width = W;
+      c.height = H;
+    }
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, win.w, win.h);
     this.clean = !list.length;
     for (const { rect: r, bezel, rim, metal, spine } of list) {
       const box = (by: number) => {
-        const right = r.r && r.r + by, left = (r.l ?? r.r) && (r.l ?? r.r) + by;
+        const right = r.r && r.r + by,
+          left = (r.l ?? r.r) && (r.l ?? r.r) + by;
         g.roundRect(r.x - by, r.y - by, r.w + by * 2, r.h + by * 2, [left, right, right, left]);
       };
-      const ring = (by: number, colour: string) => { g.fillStyle = colour; g.beginPath(); box(by); box(0); g.fill('evenodd'); };
+      const ring = (by: number, colour: string) => {
+        g.fillStyle = colour;
+        g.beginPath();
+        box(by);
+        box(0);
+        g.fill('evenodd');
+      };
       const edge = bezel + rim;
       g.globalCompositeOperation = 'destination-out';
-      g.beginPath(); box(edge); g.fill();
+      g.beginPath();
+      box(edge);
+      g.fill();
       g.globalCompositeOperation = 'source-over';
       ring(edge, metal);
       ring(bezel, '#08080a');
       if (!spine) continue;
-      const w = r.h * 0.019, x = r.x - edge - w, round = r.h * 0.014, fade = g.createLinearGradient(x, 0, x + w, 0);
-      fade.addColorStop(0, metal); fade.addColorStop(0.6, '#6f7176'); fade.addColorStop(1, '#3f4044');
+      const w = r.h * 0.019,
+        x = r.x - edge - w,
+        round = r.h * 0.014,
+        fade = g.createLinearGradient(x, 0, x + w, 0);
+      fade.addColorStop(0, metal);
+      fade.addColorStop(0.6, '#6f7176');
+      fade.addColorStop(1, '#3f4044');
       g.fillStyle = fade;
-      g.beginPath(); g.roundRect(x, r.y + r.h * 0.001, w, r.h * 0.998, [round, 0, 0, round]); g.fill();
+      g.beginPath();
+      g.roundRect(x, r.y + r.h * 0.001, w, r.h * 0.998, [round, 0, 0, round]);
+      g.fill();
     }
   }
 }

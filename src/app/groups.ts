@@ -2,20 +2,62 @@ import type { ArtDef } from '../engine/types';
 
 /** Fine-tune in the order someone would describe the picture: what it is, its detail, then how it is lit. Names, then parameter ids. */
 const GROUPS: Record<string, [string, string[]][]> = {
-  chrome: [['Pour', ['swell', 'flow', 'scale']], ['Surface', ['polish', 'bands', 'tint']]],
-  ribbon: [['Ribbon', ['count', 'width', 'twist', 'swing']], ['Satin', ['sheen', 'thread']]],
-  fade: [['Bands', ['count', 'bend', 'slip', 'angle']], ['Gradient', ['reach', 'depth']]],
-  enamel: [['Paint', ['layers', 'fold', 'scale']], ['Surface', ['calm', 'gloss']]],
-  veil: [['Sheets', ['sheets', 'curve', 'clear', 'angle']], ['Edges', ['edge', 'lift']]],
-  blend: [['Colour fields', ['size', 'define', 'depth']], ['Flow', ['swirl', 'stretch', 'angle']]],
-  lines: [['Lines', ['count', 'weight', 'swell', 'angle']], ['Shape', ['push', 'tint']]],
-  beam: [['Panes', ['count', 'width', 'fan', 'angle']], ['Glow', ['edge', 'glow']]],
-  check: [['Grid', ['count', 'angle']], ['Cloth', ['push', 'spread', 'shade', 'tint']]],
-  dots: [['Dots', ['count', 'size', 'round', 'angle']], ['Pattern', ['swell', 'spread']]],
-  waves: [['Bands', ['bands', 'tones', 'angle']], ['Line', ['wave', 'bulge', 'lift']]],
-  silk: [['Cloth', ['folds', 'depth', 'twist']], ['Weave', ['crease', 'sheen', 'weave']]],
-  nacre: [['Film', ['size', 'film', 'swirl', 'drain']], ['Shine', ['gloss', 'vivid']]],
-  vortex: [['Spiral', ['arms', 'pull', 'gap']], ['Depth', ['deep', 'eye', 'pleat']]],
+  chrome: [
+    ['Pour', ['swell', 'flow', 'scale']],
+    ['Surface', ['polish', 'bands', 'tint']],
+  ],
+  ribbon: [
+    ['Ribbon', ['count', 'width', 'twist', 'swing']],
+    ['Satin', ['sheen', 'thread']],
+  ],
+  fade: [
+    ['Bands', ['count', 'bend', 'slip', 'angle']],
+    ['Gradient', ['reach', 'depth']],
+  ],
+  enamel: [
+    ['Paint', ['layers', 'fold', 'scale']],
+    ['Surface', ['calm', 'gloss']],
+  ],
+  veil: [
+    ['Sheets', ['sheets', 'curve', 'clear', 'angle']],
+    ['Edges', ['edge', 'lift']],
+  ],
+  blend: [
+    ['Colour fields', ['size', 'define', 'depth']],
+    ['Flow', ['swirl', 'stretch', 'angle']],
+  ],
+  lines: [
+    ['Lines', ['count', 'weight', 'swell', 'angle']],
+    ['Shape', ['push', 'tint']],
+  ],
+  beam: [
+    ['Panes', ['count', 'width', 'fan', 'angle']],
+    ['Glow', ['edge', 'glow']],
+  ],
+  check: [
+    ['Grid', ['count', 'angle']],
+    ['Cloth', ['push', 'spread', 'shade', 'tint']],
+  ],
+  dots: [
+    ['Dots', ['count', 'size', 'round', 'angle']],
+    ['Pattern', ['swell', 'spread']],
+  ],
+  waves: [
+    ['Bands', ['bands', 'tones', 'angle']],
+    ['Line', ['wave', 'bulge', 'lift']],
+  ],
+  silk: [
+    ['Cloth', ['folds', 'depth', 'twist']],
+    ['Weave', ['crease', 'sheen', 'weave']],
+  ],
+  nacre: [
+    ['Film', ['size', 'film', 'swirl', 'drain']],
+    ['Shine', ['gloss', 'vivid']],
+  ],
+  vortex: [
+    ['Spiral', ['arms', 'pull', 'gap']],
+    ['Depth', ['deep', 'eye', 'pleat']],
+  ],
 };
 
 /** Every parameter appears exactly once; the lights and the grain close the list, then the movement. */

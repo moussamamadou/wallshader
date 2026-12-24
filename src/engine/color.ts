@@ -7,7 +7,14 @@ export const hexToRgb = (hex: string): RGB => {
   return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 };
 export const rgbToHex = (c: RGB): string =>
-  '#' + c.map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0')).join('');
+  '#' +
+  c
+    .map((v) =>
+      Math.round(Math.min(1, Math.max(0, v)) * 255)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('');
 
 export const toLinear = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 export const toSrgb = (v: number) => (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.max(v, 0) ** (1 / 2.4) - 0.055);
@@ -34,11 +41,11 @@ export const oklabToLinear = ([L, a, b]: RGB): RGB => {
   ];
 };
 export const hexToOklab = (hex: string): RGB => linearToOklab(hexToLinear(hex));
-export const oklabToHex = (lab: RGB): string =>
-  rgbToHex(oklabToLinear(lab).map((v) => toSrgb(Math.max(0, v))) as RGB);
+export const oklabToHex = (lab: RGB): string => rgbToHex(oklabToLinear(lab).map((v) => toSrgb(Math.max(0, v))) as RGB);
 
 export const mixHex = (a: string, b: string, t: number): string => {
-  const A = hexToOklab(a), B = hexToOklab(b);
+  const A = hexToOklab(a),
+    B = hexToOklab(b);
   return oklabToHex([0, 1, 2].map((i) => A[i] + (B[i] - A[i]) * t) as RGB);
 };
 export const mixPalette = (a: Palette, b: Palette, t: number): Palette =>
@@ -62,5 +69,4 @@ export const luminance = (hex: string): number => {
   const [r, g, b] = hexToLinear(hex);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
-export const contrast = (l1: number, l2: number): number =>
-  (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+export const contrast = (l1: number, l2: number): number => (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);

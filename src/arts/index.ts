@@ -19,6 +19,18 @@ import { waves } from './waves';
  * what the dial is for. Neighbours are chosen to contrast: soft, then geometric, then material.
  */
 export const ARTS: ArtDef[] = [
-  ribbon, fade, enamel, veil, chrome, lines, blend,
-  silk, waves, beam, nacre, check, vortex, dots,
+  ribbon,
+  fade,
+  enamel,
+  veil,
+  chrome,
+  lines,
+  blend,
+  silk,
+  waves,
+  beam,
+  nacre,
+  check,
+  vortex,
+  dots,
 ];
