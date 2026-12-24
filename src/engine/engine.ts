@@ -68,7 +68,7 @@ const develop = (lin: N, pixel: N, grain: N, cell: N): N => {
 };
 
 /** How dark the shadow of the circle is where it touches the edge. */
-const SHADE = 0.94;
+const SHADE = 0.82;
 
 export class Engine {
   renderer!: WebGPURenderer;
@@ -217,9 +217,8 @@ export class Engine {
       // last picture outside it: darkest at the edge, and nothing at the end of its reach.
       const ahead = r.sub(u.edge).toVar();
       const useB = clamp(float(0.5).sub(ahead), 0, 1).mul(u.open).mul(float(1).sub(u.pair)).toVar();
-      const shade = pow(clamp(ahead.div(u.shadow).oneMinus(), 0, 1), 1.7)
-        .mul(SHADE)
-        .mul(u.open);
+      const reach = clamp(ahead.div(u.shadow), 0, 1);
+      const shade = pow(reach.mul(reach).oneMinus(), 3).mul(SHADE).mul(u.open);
       const col = mix(ca.mul(shade.oneMinus()), cb, useB).toVar();
       col.addAssign(swell.mul(col.mul(0.5).add(0.02)));
       col.addAssign(u.flash.mul(col.mul(0.9).add(0.03)));

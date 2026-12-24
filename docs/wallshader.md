@@ -65,7 +65,8 @@ the artwork itself is the interface.
 How it carries through:
 
 - Turning the ring sends one circle up from under the dial and out past the corners, with the next artwork inside it. Its edge is crisp, one
-  pixel wide, and it drops a soft dark shadow on the last artwork, which grows as the circle rises (the owner's request). Both pictures turn
+  pixel wide, and it drops a soft dark shadow on the last artwork, which grows as the circle rises (the owner's request). The shadow
+  is 0.82 dark at the edge and reaches 0.72 of the journey. At 0.94 and 0.45 it looked harsh. Both pictures turn
   with the dial, 1.9 times as far as it does, and a little later, so the turn is still going on while the circle passes. On a narrow screen they
   turn less, as there is less picture beside it. This is the same in both directions: turning back also sends the circle up, never down into the
   dial, and only the way the pictures turn and the side the title comes from change. Only the part of each picture that shows is drawn, so there
@@ -76,12 +77,12 @@ How it carries through:
   like the blur, and it made a frame of a turn 1.5 times as slow to draw. A dark overlay as wide behind the circle as ahead of it hid the circle. With the
   dark kept short behind it, one circle stood out clearly, and the owner then asked for three, and for
   each to go from dark to transparent. Before that the next artwork stayed dim until all three had passed. The owner then
-  chose the crisp circle with a shadow, a wider turn and a slower pace.
+  chose the crisp circle with a shadow and a wider turn. A turn of 1.02 s was too slow for them.
 - **One clock.** The dial's position decides where everything else is: the circle, the turn of the pictures, the title, the colours of the dial
   and the clicks. No part has a timer of its own. Before this, measured from one key press, the title and colours changed at
   once, the dial stopped at 0.3 s, the circle at 0.75 s, the last ring at 1.1 s, and the closing click came at 1.4 s. Now there is a click as the
-  circle leaves the dial (0.04 s), the title changes as its edge passes, and the dial, the picture and the closing click
-  land together at 1.02 s. Under a finger the picture follows the hand with no delay, so a turn that is taken back lowers the circle again.
+  circle leaves the dial (0.02 s), the title changes as its edge passes, and the dial, the picture and the closing click
+  land together at 0.69 s. Under a finger the picture follows the hand with no delay, so a turn that is taken back lowers the circle again.
 - Nothing of the change may stay behind. A light on each ring as it locked was tried and removed on 24 December 2026: it only faded while the
   dial moved, so one line stayed on the picture for good and kept a held picture redrawing. After a turn, the picture must match the same
   picture drawn clean, pixel for pixel, and a held picture must not redraw at all.

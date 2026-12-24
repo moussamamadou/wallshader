@@ -16,12 +16,12 @@ const N = ARTS.length;
  */
 /** The circle comes out just after the dial starts. */
 const LEAD = 0.015;
-/** The dial covers most of its way early and then eases in. Undoing most of that lets the circle climb at an even pace until it lands. */
-const even = (f: number) => f * 0.4 + (1 - Math.sqrt(1 - f)) * 0.6;
+/** The dial covers most of its way early and then eases in. Undoing a little of that lets the circle leave fast and still climb until it lands. */
+const even = (f: number) => f * 0.7 + (1 - Math.sqrt(1 - f)) * 0.3;
 /** The circle has covered the last corner at this share of the change, so the next picture is already sharp when it settles. */
 const COVERED = 0.92;
 /** How far the shadow of the circle reaches over the last picture, as a share of the circle's whole journey. */
-const SHADOW = 0.45;
+const SHADOW = 0.72;
 /** How much further the pictures turn than the dial beside them, and how much later in the change, so the turn is still going on as the circle passes. */
 const TURN = 1.9,
   LATER = 1.5;
@@ -272,7 +272,7 @@ export class Stage {
       if (this.dragging) this.x = from + (hand - from) * (s / steps);
       else {
         // It arrives with a little speed left and stops dead on the mark, the way a detent catches. That stop is the beat the rest lands on.
-        const k = 26,
+        const k = 58,
           left = this.target - this.x;
         this.vx += (k * left - 2 * Math.sqrt(k) * 0.86 * this.vx) * h;
         this.x += this.vx * h;
@@ -302,7 +302,7 @@ export class Stage {
     this.out = out;
   }
 
-  /** How far the dial has turned from the last piece towards the next, and how far the change has come, which runs evenly in time. */
+  /** How far the dial has turned from the last piece towards the next, and how far the change has come. */
   private train() {
     const f = Math.min(1, Math.abs(this.x - this.base));
     return { f, go: clamp((even(f) - LEAD) / (1 - 2 * LEAD), 0, 1) };
