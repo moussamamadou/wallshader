@@ -64,9 +64,9 @@ the artwork itself is the interface.
 
 How it carries through:
 
-- Turning the ring sends one circle up from under the dial and out past the corners, with the next artwork inside it. Its edge is a wide gradient
-  and never a line (the owner's request): the last artwork sinks into the dark, and the next one comes out of it. They change places where it is
-  darkest, so they never show through each other. Both pictures turn with the dial. This is the same in both directions: turning back also sends
+- Turning the ring sends one circle up from under the dial and out past the corners, with the next artwork inside it. Its edge is a gradient
+  most of the screen high and never a line (the owner's request): the last artwork sinks into the dark, and the next one comes out of it. They change places where it is
+  darkest, so they hardly show through each other. Both pictures turn with the dial. This is the same in both directions: turning back also sends
   the circle up, never down into the dial, and only the way the pictures turn and the side the title comes from change.
   Many versions led here on 24 December 2026, each changed at the owner's word: nine rings that slid the next picture in from the side, one hard
   circle, rings and circle together, then six, three, five and two circles, with wavy edges, bright edges, and light that rose in steps.

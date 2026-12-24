@@ -6,7 +6,8 @@ WebGL 2 fallback), GSAP and WebCodecs through Mediabunny. Everything runs in the
 ```sh
 npm install
 npm run dev      # http://localhost:4321
-npm run check    # types
+npm run check    # types, lint and formatting
+npm run format   # formats the code
 npm run build    # static site in dist/
 ```
 

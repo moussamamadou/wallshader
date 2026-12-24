@@ -307,7 +307,7 @@ export class Stage {
       { f, go } = this.train();
     const far = Math.hypot(Math.max(l.cx - l.x, l.x + l.w - l.cx), l.cy - l.y),
       near = l.R - 6 - this.sunk();
-    const fade = (far - near) * 0.36;
+    const fade = (far - near) * 0.65;
     return {
       from: this.base,
       to: this.base + this.way,
@@ -452,13 +452,13 @@ export class Stage {
         turn: [number, number] = [f * gap, (f - 1) * gap];
       const change = go > 0 ? { r, fade, turn, swell: 1 + (1 - go) * 0.05 } : undefined;
       // Two pictures at once cost twice as much, so both are drawn smaller. As soon as only one shows, it is sharp again while it still moves.
-      const whole = !change || r + fade * 0.2 < near - 2 ? 0 : r - fade * 0.2 > far ? 1 : -1;
+      const whole = !change || r + fade * 0.18 < near - 2 ? 0 : r - fade * 0.18 > far ? 1 : -1;
       const share = whole < 0 ? 0.75 : 1;
       // Real picture is drawn only on the side it turns in from, and only as far as the part on show needs.
       const past = (s: 0 | 1): [number, number, number] | undefined => {
         if (!change) return undefined;
         const a = turn[s],
-          side = Math.max(0.02, Math.min(0.4, (Math.abs(a) * (s ? Math.min(far, r + fade * 0.2) : far)) / l.w));
+          side = Math.max(0.02, Math.min(0.4, (Math.abs(a) * (s ? Math.min(far, r + fade * 0.18) : far)) / l.w));
         return [
           a > 0 ? 0.02 : side,
           a > 0 ? side : 0.02,

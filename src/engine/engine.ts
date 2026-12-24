@@ -213,8 +213,8 @@ export class Engine {
       // A circle about the dial's own centre, with the next picture inside it and the last one outside. Its edge is one wide gradient and never
       // a line: the last picture sinks into the dark, and the next one comes out of it. They change places where it is darkest.
       const x = r.sub(u.edge).div(u.fade).toVar();
-      const useB = smoothstep(-0.2, 0.2, x).oneMinus().mul(u.open).mul(float(1).sub(u.pair)).toVar();
-      const light = pow(smoothstep(0, 1, abs(x)), 1.1);
+      const useB = smoothstep(-0.18, 0.18, x).oneMinus().mul(u.open).mul(float(1).sub(u.pair)).toVar();
+      const light = pow(clamp(x.mul(x).oneMinus(), 0, 1), 3).mul(0.97).oneMinus();
       const col = mix(ca, cb, useB)
         .mul(mix(1, light, u.open))
         .toVar();
