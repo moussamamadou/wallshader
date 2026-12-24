@@ -1687,7 +1687,7 @@ body.settled:not(.placing) .screen .os {
 /* Both halves of a folding phone are the same height in the hand, so its furniture is measured in heights. The phone is black: its metal is
    only light enough to tell the hinge from the glass. */
 .screen[data-pose],
-.leaf {
+#fold {
   --metal: #222226;
   --spine: #151518;
 }
@@ -1979,7 +1979,7 @@ body.settled:not(.placing) .screen .os {
 #fold .spine {
   will-change: opacity;
   position: absolute;
-  background: linear-gradient(90deg, #9b9da2, #6f7176 60%, #3f4044);
+  background: linear-gradient(90deg, var(--metal), var(--spine) 60%, #040405);
 }
 /* Quiet states */
 body.boot #top,
