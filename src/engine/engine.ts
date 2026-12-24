@@ -69,12 +69,8 @@ const develop = (lin: N, pixel: N, grain: N, cell: N): N => {
 
 /** How much of the circle's edge the two pictures share, ahead of its middle and behind it, as a share of how far it reaches that way. */
 export const BLEND = [0.07, 0.2] as const;
-/** The circles of a change, first to last: how dark the edge gets, and how light the next picture is until that circle has passed. */
-export const CIRCLES = [
-  { edge: 0.9, until: 0 },
-  { edge: 0.75, until: 0.55 },
-  { edge: 0.72, until: 0.7 },
-];
+/** The circles of a change, first to last: how dark each is at its edge. From there the dark fades to nothing. */
+export const CIRCLES = [0.92, 0.7, 0.45];
 
 export class Engine {
   renderer!: WebGPURenderer;
@@ -221,22 +217,22 @@ export class Engine {
       const ca = ta.sample(at(u.over[0], u.centre.add(turned(from, u.turn.x)))).rgb;
       const cb = tb.sample(at(u.over[1], u.centre.add(turned(from.div(u.swell), u.turn.y)))).rgb;
 
-      // Circles about the dial's own centre, one behind the other. The next picture is inside the first and the last one outside. Each edge is a
-      // soft dark gradient and never a line: wide ahead of it and short behind, so the circle stands out against it. The first is the darkest,
-      // and the pictures change places there.
+      // Circles about the dial's own centre, one behind the other. The next picture is inside the first and the last one outside. Each is darkest at
+      // its edge and fades to nothing from there, never a line: a long way ahead and a short way behind, so the circle stands out against it. The
+      // first is the darkest and the last nearly clear, and the pictures change places at the first.
       const ahead = r.sub(u.edge).toVar();
       const x = ahead.div(select(ahead.greaterThan(0), u.fade.x, u.fade.y)).toVar();
       const useB = smoothstep(-BLEND[1], BLEND[0], x).oneMinus().mul(u.open).mul(float(1).sub(u.pair)).toVar();
       const hill = (x: N) => pow(clamp(x.mul(x).oneMinus(), 0, 1), 2);
-      const light = hill(x).mul(CIRCLES[0].edge).oneMinus().toVar();
-      CIRCLES.slice(1).forEach(({ edge, until }, i) => {
-        // Until this circle has passed, the next picture is dimmer. Its shadow ends at the circle before it, so the last picture only has one on it.
+      const light = hill(x).mul(CIRCLES[0]).oneMinus().toVar();
+      CIRCLES.slice(1).forEach((dark, i) => {
+        // The dark of this circle is gone where the one before it begins, so the last picture only has the first one's on it.
         const past = ahead.add(u.gap.mul(i + 1)).toVar();
-        const before = mix(1, until, useB).mul(hill(past.div(u.gap)).mul(edge).oneMinus());
-        const after = hill(past.div(u.fade.y.mul(0.7)))
-          .mul(1 - until * (1 - edge))
-          .oneMinus();
-        light.mulAssign(select(past.greaterThan(0), before, after));
+        light.mulAssign(
+          hill(past.div(select(past.greaterThan(0), u.gap, u.fade.y.mul(0.6))))
+            .mul(dark)
+            .oneMinus(),
+        );
       });
       const col = mix(ca, cb, useB)
         .mul(mix(1, light, u.open))

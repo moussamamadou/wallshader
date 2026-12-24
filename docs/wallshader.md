@@ -64,9 +64,10 @@ the artwork itself is the interface.
 
 How it carries through:
 
-- Turning the ring sends three circles up from under the dial and out past the corners. The next artwork comes in with the first one and gets
-  lighter with each that passes: 0.39 of its light, then 0.7, then all of it. The first is the darkest. Ahead of it goes a wide, soft dark overlay
-  that the last artwork sinks into, 0.7 of the journey long. The circles stay 0.34 of the journey apart the whole way, so they move at one speed.
+- Turning the ring sends three circles up from under the dial and out past the corners. The next artwork comes in with the first one. Each
+  circle is dark at its edge and fades to fully transparent from there, and each is lighter than the one before: 0.92 dark, 0.7, then 0.45.
+  Ahead of the first the dark is 0.7 of the journey long, and the last artwork sinks into it. The others fade out by the time they reach the
+  circle in front, so the next artwork shows in full colour between them. They stay 0.34 of the journey apart, so they move at one speed.
   Every edge is a gradient and never a line (the owner's request), and the two artworks change places where the first one is darkest. Both
   pictures turn with the dial. This is the same in both directions: turning back also sends the circles up, never down into the dial, and only
   the way the pictures turn and the side the title comes from change.
@@ -74,7 +75,8 @@ How it carries through:
   circle, rings and circle together, then six, three, five and two circles, with wavy edges, bright edges, and light that rose in steps. Then one
   circle with a gradient that went to black, which was too dark, and one where both pictures went out of focus instead of dark. The owner did not
   like the blur, and it made a frame of a turn 1.5 times as slow to draw. A dark overlay as wide behind the circle as ahead of it hid the circle. With the
-  dark kept short behind it, one circle stood out clearly, and the owner then asked for three.
+  dark kept short behind it, one circle stood out clearly, and the owner then asked for three, and for
+  each to go from dark to transparent. Before that the next artwork stayed dim until all three had passed.
 - **One clock.** The dial's position decides where everything else is: the circles, the turn of the pictures, the title, the colours of the dial
   and the clicks. No part has a timer of its own. Before this, measured from one key press, the title and colours changed at
   once, the dial stopped at 0.3 s, the circle at 0.75 s, the last ring at 1.1 s, and the closing click came at 1.4 s. Now there is a click as the
