@@ -3,7 +3,7 @@ import {
   UnsignedByteType, Vector2, Vector3, Vector4, WebGPURenderer,
 } from 'three/webgpu';
 import {
-  Fn, If, abs, clamp, cos, exp, float, floor, length, max, min, mix, mod, select, sin, smoothstep, step,
+  Fn, If, abs, clamp, cos, exp, float, floor, length, max, min, mix, mod, pow, select, sin, smoothstep, step,
   texture, uniform, uniformArray, uv, vec2, vec3, vec4, type N,
 } from './tsl';
 import { hash21, linearToSrgb, luma } from './lib';
@@ -11,7 +11,7 @@ import { makeTarget, Piece, type View } from './piece';
 import type { ArtDef, Look } from './types';
 
 /** How many circles rise from the dial while the picture changes. They cut it in rings. */
-export const RINGS = 5;
+export const RINGS = 2;
 /** Which of them the next picture is seen through. The ones before it cut the last picture, the ones after it the next. */
 export const OPENS = 1;
 
@@ -110,8 +110,8 @@ export class Engine {
       lens: uniform(1),
       /** 1 while the circles rise, 0 at rest; and how much larger B still is. */
       cut: uniform(0),
-      /** The radius of the dial's rim, where the circles come out, and how far the shadow of a circle reaches. */
-      layer: uniform(new Vector2(0, 1)),
+      /** The radius at which the rings are darkest. */
+      dark: uniform(0),
       swell: uniform(1),
       /** 0 at rest, above 0 while the circle is on the picture: how strongly its rim bends, lights and shades. */
       open: uniform(0),
@@ -177,11 +177,13 @@ export class Engine {
       const ca = seenA(own.x).toVar();
       const cb = vec3(seenB(0.94, own.y).r, seenB(1, own.y).g, seenB(1.06, own.y).b).toVar();
       If(u.cut.greaterThan(0), () => {
-        // Each circle lies on the one before it and throws a wide, soft shadow outwards, so a ring runs from its own light into the dark
-        // beside the next one. The shadow deepens as the circle climbs away from the dial, so it never appears in place.
-        const cast = (k: N) => clamp(ringOf(k).z.sub(u.layer.x).div(u.layer.y.mul(1.5)), 0, 1).mul(0.62);
-        const dark = float(1).sub(exp(dIn.div(u.layer.y).negate()).mul(cast(i.add(1)))).mul(ringOf(i).w).toVar();
-        const beside = mix(ringOf(i.sub(1)).w.mul(float(1).sub(cast(i))), ringOf(i.add(1)).w, inner).toVar();
+        // One gradient lies between the first circle and the last, darkest at the first, so the old picture sinks into shade. The new one
+        // rises over it at full light. Once the first circle has left the screen the dark waits in the corners until the last one pushes it
+        // out. The power makes the gradient even to the eye.
+        const last = rings.element(RINGS).z;
+        const light = pow(clamp(u.dark.sub(r).div(max(u.dark.sub(last), 1)), 0, 1), 1.5).mul(0.56).add(0.04).toVar();
+        const lit = (k: N) => mix(1, light, step(0.5, k).mul(step(k, RINGS - 0.5)));
+        const dark = lit(i).toVar(), beside = lit(i.add(inner.mul(2)).sub(1)).toVar();
         const lift = mix(dOut.negate(), dIn, inner).div(u.px).add(1.3).toVar();
         const lip = exp(lift.mul(lift).negate()).mul(0.05).toVar();
         // One pixel either side of a cut the two rings mix, so the cut is a clean curve and not a staircase.
@@ -221,10 +223,10 @@ export class Engine {
     centre: [number, number]; flash: number; focus?: Rect; dim?: number;
     /** The circle that B is seen through, while the picture is changing. */
     ring?: { w: number; swell: number; open: number };
-    /** The rings both pictures are cut in, from the outside in: how far A and B are turned in each, its outer radius, and its light. */
-    rings?: [a: number, b: number, r: number, light: number][];
-    /** The radius the circles come out at, and how far the shadow of one reaches. */
-    layer?: [from: number, reach: number];
+    /** The rings both pictures are cut in, from the outside in: how far A and B are turned in each, and its outer radius. */
+    rings?: [a: number, b: number, r: number][];
+    /** The radius at which the rings are darkest. */
+    dark?: number;
     ripple?: { r: number; v: number };
   }) {
     const { u, tex, rings } = this.screen;
@@ -248,8 +250,8 @@ export class Engine {
     u.open.value = o.ring ? Math.max(1e-3, o.ring.open) : 0;
     u.lens.value = (o.ring?.w ?? 1) * dpr;
     u.cut.value = o.rings ? 1 : 0;
-    if (o.layer) u.layer.value.set(o.layer[0] * dpr, o.layer[1] * dpr);
-    o.rings?.forEach(([a, b, r, light], i) => (rings.array[i] as Vector4).set(a, b, r * dpr, light));
+    u.dark.value = (o.dark ?? 0) * dpr;
+    o.rings?.forEach(([a, b, r], i) => (rings.array[i] as Vector4).set(a, b, r * dpr, 0));
     u.swell.value = o.ring?.swell ?? 1;
     u.ripple.value.set((o.ripple?.r ?? 0) * dpr, o.ripple?.v ?? 0);
     u.flash.value = o.flash;
