@@ -66,11 +66,6 @@ export const MOVES: Record<string, [Move, Move, Move]> = {
     { param: 'depth', by: 0.6, up: 'Deeper', down: 'Smoother' },
     { param: 'twist', by: 0.55, up: 'More twist', down: 'Less twist' },
   ],
-  nacre: [
-    { param: 'size', by: 0.35, up: 'Broader', down: 'Finer' },
-    { param: 'swirl', by: 0.6, up: 'More swirl', down: 'Less swirl' },
-    { param: 'film', by: 0.4, up: 'Thicker film', down: 'Thinner film' },
-  ],
   plume: [
     { param: 'blades', by: 24, up: 'More blades', down: 'Fewer blades' },
     { param: 'curl', by: 0.6, up: 'Curl it', down: 'Curl it back' },
@@ -135,7 +130,6 @@ export const PORTRAIT: Record<string, [x: number, y: number, h: number]> = {
   dots: [0.5, 0.5, 1.2],
   waves: [0.5, 0.5, 1.2],
   silk: [0.5, 0.5, 1.3],
-  nacre: [0.5, 0.5, 1.4],
   vortex: [0.5, 0.5, 1.4],
   plume: [0.5, 0.5, 1.2],
   stack: [0.5, 0.5, 1.2],

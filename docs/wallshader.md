@@ -102,13 +102,13 @@ How it carries through:
 
 Plasma and Iridescence from the brief were replaced. Plasma tends to become another warped-noise
 gradient, so **Reed** (fluted glass) took its place, and has since been removed. Iridescence became **Nacre**, a soap film with
-real thin-film optics. It was first a bubble; the film now fills the screen. Twelve pieces were made first; three remain.
+real thin-film optics, first as a bubble and then across the screen. The owner had it removed on 24 December 2026. Twelve pieces were made first;
+two remain.
 
 | Piece | Method | Motion |
 |---|---|---|
 | Chrome | Sine-flow height field reflecting an airbrushed studio | Slow pour |
 | Silk | Folded height field with anisotropic sheen and weave | Cloth settling |
-| Nacre | Thin-film interference over seven wavelengths, front and back of the film | Film drains and swirls |
 
 ## Abstract, and to every edge
 
@@ -311,4 +311,5 @@ All three close their loop in `/lab` on WebGL 2. Tiles match to within 1 level o
 blade edge can differ by up to 29 levels while the mean difference stays under 0.001. On the software renderer at 1200 × 750 Plume and
 Stack took 220 to 241 ms and Abacus about 350, against 271 to 340 for Ribbon in the same run.
 
-Check was removed on 24 December at the owner's request, which leaves 21 pieces.
+Check was removed on 24 December at the owner's request, and so was Nacre, which leaves 20 pieces. Waves then moved between Beam and Vortex, because
+Pane, Beam and Vortex are all pink and violet and Nacre had kept them apart.
