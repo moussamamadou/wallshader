@@ -66,6 +66,7 @@ nothing counts real taps.
 - **Sharing and search**: `public/og.jpg` is the 1200 by 630 preview of a shared link, made from Ribbon, Plume and Tube drawn by the engine
   itself. The page also carries its title, description, canonical address (wallshader.moussamamadou.com), icons, web manifest and
   structured data; `robots.txt`, `sitemap.xml` and a real 404 page stand beside it. `_headers` lets browsers keep the hashed files a year.
+- **The name stands alone**: the arc and triangle were removed at the owner's request. A phone header and the icons carry the W of the name.
 - **Linting**: oxlint treats its `correctness` and `suspicious` groups as errors. Each rule that is off says why in `.oxlintrc.json`.
 - **Accessibility pass, 24 December 2026**, against WCAG 2.2 AA. Measured on the pixels of all 21 artworks, the title and header keep at least
   4.5:1, and icons 3:1. Opened with a key, a panel takes focus and gives it back on closing, and focus stays put when the panel is written

@@ -134,26 +134,12 @@ button {
   pointer-events: auto;
 }
 #mark {
-  display: flex;
-  align-items: center;
-  gap: 9px;
   font-weight: 680;
   font-stretch: 125%;
   font-size: 16px;
   letter-spacing: -0.02em;
   text-transform: uppercase;
   padding: 10px 0;
-}
-#mark svg {
-  width: 26px;
-  height: 26px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.6;
-}
-#mark .tip {
-  fill: currentColor;
-  stroke: none;
 }
 /* Who made it, from the small i beside the name. The same key and card stand on the owner's other pieces. */
 #brand {
@@ -2537,9 +2523,15 @@ body.zen #art {
   }
 }
 /* Where the header is short, the mark stands for the name. */
-@media (max-width: 1099px) {
-  #mark span {
+/* A phone has room for the first letter only. */
+@media (max-width: 699px) {
+  #mark span span {
     display: none;
+  }
+  /* The key stays wide enough for a finger, with the letter where it was. */
+  #mark {
+    margin-left: -12px;
+    padding-left: 12px;
   }
 }
 @media (max-width: 370px) {
