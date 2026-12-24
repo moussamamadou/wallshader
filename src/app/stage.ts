@@ -151,8 +151,6 @@ export class Stage {
   /** The piece the dial last stood on. The circle rises from it whichever way the dial turns. */
   private base: number;
   private way = 1;
-  /** Whether the circle has left the dial. */
-  private out = false;
   /** The dial's place at the last step, so a jump of the hand is shared out over the frame. */
   private was: number;
   private vx = 0;
@@ -207,7 +205,6 @@ export class Stage {
   private place(at: number) {
     this.x = this.was = this.base = at;
     this.vx = 0;
-    this.out = false;
   }
 
   /** How far the hand turns the dial, in radians, to go from one piece to the next: the width of the picture seen from the hub. */
@@ -313,7 +310,6 @@ export class Stage {
         if (left && left * (this.target - this.x) <= 0) {
           this.x = this.target;
           this.vx = 0;
-          if (this.x === this.base) this.sound.lock();
         }
       }
       this.pass();
@@ -322,18 +318,14 @@ export class Stage {
     this.was = this.x;
   }
 
-  /** Keep count of the pieces the dial has passed, and click as the circle leaves the dial and as the next piece locks. */
+  /** Keep count of the pieces the dial has passed, and sound one soft tap as each one arrives. */
   private pass() {
     const gone = Math.trunc(this.x - this.base);
     if (gone) {
       this.base += gone;
-      this.out = false;
-      this.sound.lock();
+      this.sound.land();
     }
     if (this.x !== this.base) this.way = Math.sign(this.x - this.base);
-    const out = this.train().go > 0;
-    if (out && !this.out) this.sound.detent();
-    this.out = out;
   }
 
   /** How far the dial has turned from the last piece towards the next, and how far the change has come. */

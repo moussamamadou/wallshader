@@ -123,8 +123,8 @@ How it carries through:
   chose the crisp circle with a shadow and a wider turn. A turn of 1.02 s was too slow for them.
 - **One clock.** The dial's position decides where everything else is: the circle, the turn of the pictures, the title, the colours of the dial
   and the clicks. No part has a timer of its own. Before this, measured from one key press, the title and colours changed at
-  once, the dial stopped at 0.3 s, the circle at 0.75 s, the last ring at 1.1 s, and the closing click came at 1.4 s. Now there is a click as the
-  circle leaves the dial (0.02 s), the title changes as its edge passes, and the dial, the picture and the closing click
+  once, the dial stopped at 0.3 s, the circle at 0.75 s, the last ring at 1.1 s, and the closing click came at 1.4 s. Now the title changes as
+  the circle's edge passes, and the dial, the picture and the one soft tap
   land together at 0.69 s. Under a finger the picture follows the hand with no delay, so a turn that is taken back lowers the circle again.
 - Nothing of the change may stay behind. A light on each ring as it locked was tried and removed on 24 December 2026: it only faded while the
   dial moved, so one line stayed on the picture for good and kept a held picture redrawing. After a turn, the picture must match the same
@@ -132,6 +132,8 @@ How it carries through:
 - One push on a trackpad turns one piece. The scrolling a trackpad adds after the fingers have left is let run out. A fresh
   push counts as soon as the next piece is nearly in place.
 - One turn of the shutter ring is one loop of the artwork.
+- **Sounds** (off until asked for) are soft mallet taps on notes of one scale, with no hiss. Turning to another artwork makes one tap as it
+  arrives, quieter when several go by. It used to make up to three clicks. Ring steps are the quietest and at most 14 a second.
 - During a change the ring carries the time scale of the last artwork away and brings the next one's round behind it. Every loop has its
   own length, so each artwork has its own scale. The two are never legible at once.
 - Holding stops on the exact frame on screen. Only playing resumes time.
@@ -372,3 +374,8 @@ blade edge can differ by up to 29 levels while the mean difference stays under 0
 Stack took 220 to 241 ms and Abacus about 350, against 271 to 340 for Ribbon in the same run.
 
 Check was removed on 24 December at the owner's request, which leaves 21 pieces.
+
+**Edges, 24 December 2026.** Wherever a piece is made of cells (ribs, blades, layers, panes, folds), the pixels a join runs through must be shared by
+both sides, about one and a half drawn pixels wide and half and half on the join itself. Reed had no sharing, Plume shared on one side
+only, Enamel shared its paint but not its shine. Pane, Pleat, Stack and Flip had the same fault and were fixed with them. `smoothstep` in `tsl.ts` is our own, as the
+built-in one is undefined when its limits run downwards.
