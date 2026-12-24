@@ -33,7 +33,7 @@ export const PORTRAIT: Record<string, [x: number, y: number, h: number]> = {
   fade: [0.5, 0.5, 1.2], enamel: [0.5, 0.5, 1.2],
   beam: [0.5, 0.5, 1.3], check: [0.5, 0.5, 1.2], dots: [0.5, 0.5, 1.2],
   waves: [0.5, 0.5, 1.2], silk: [0.5, 0.5, 1.3], nacre: [0.5, 0.5, 1.4],
-  vortex: [0.64, 0.42, 1.4],
+  vortex: [0.5, 0.5, 1.4],
 };
 
 /** What a move would make of this document. Everything but the one property is left exactly as it is. */

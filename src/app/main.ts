@@ -1139,7 +1139,7 @@ async function boot() {
   /** Where the title stands, seen from the dial's centre: the circle has half covered it at this radius. Known from the stylesheet, never asked for. */
   const titleAt = () => {
     const l = stage.layout, s = small(), size = s ? clamp(win.w * 0.16, 48, 84) : clamp(win.w * 0.064, 44, 104);
-    return Math.hypot(l.cx - (s ? 18 : 26) - size * 1.5, l.cy - win.h + (s ? 214 : 75) + size * 0.45);
+    return Math.hypot(l.cx - (s ? 18 : 26) - size * 1.5, l.cy - win.h + (s ? 214 : win.w > 1800 ? 131 : 239) + size * 0.45);
   };
   let posed = -1, trailing = false;
   /** Everything outside the picture that changes with the piece, set by where the circle is: the title and the colours of the dial. */

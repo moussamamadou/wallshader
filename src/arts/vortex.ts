@@ -15,7 +15,7 @@ export const vortex: ArtDef = {
     { id: 'light', label: 'Light angle', min: -3.14, max: 3.14, value: 2.2 },
   ],
   grab: ['light', 'pull'],
-  poses: { phone: { x: 0, y: -0.38, zoom: 1 }, desktop: { x: 0.45, y: 0, zoom: 1 }, ultrawide: { x: 1, y: 0, zoom: 1 } },
+  poses: { phone: { x: 0, y: 0, zoom: 1 }, desktop: { x: 0, y: 0, zoom: 1 } },
   presets: [
     { name: 'Ultraviolet', seed: 48, palette: ['#07021c', '#3a14b8', '#a63bf2', '#ff8ae6', '#ffeefb'] },
     { name: 'Sun drain', seed: 46, palette: ['#1f0306', '#a3140f', '#ff5a1c', '#ffb53a', '#fff3c4'], params: { arms: 7, pull: 1.1 } },

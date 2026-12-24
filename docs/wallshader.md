@@ -181,7 +181,7 @@ construction, with motion, depth and lighting added.
 |---|---|---|---|
 | Ribbon | Satin Ribbon | Strip whose tilt sets both its width and its light | Turns full circle |
 | Waves | Wave Bands | One wave at shifted phase, with two swells | The wave travels |
-| Vortex | Vortex | Logarithmic spiral ribbons with a satin normal | Falls inward forever |
+| Vortex | Vortex | Logarithmic spiral ribbons with a satin normal, its eye in the middle of every screen | Falls inward forever |
 
 Left out: posters whose subject Wallshader already covered at the time (Chrome, Eclipse, Dunes), posters composed inside
 a paper margin (Cut Cells, Warp Stripes, Rhythm, Stones), and fine line work that shimmers when it moves
