@@ -71,8 +71,8 @@ How it carries through:
   out and is gone halfway through, the second follows at a steadier pace, and the third starts late and heavily and gathers speed. They never
   overtake each other. The numbers are in `CIRCLES` in `src/app/stage.ts`.
   Wavy edges were tried on 24 December 2026 and removed the same day at the owner's request: the edges are plain circles.
-  Each circle is darker than the one before (the owner's request): the picture under the first keeps its full light, under the second 45% and
-  under the third 20%. From halfway through the change the light comes back up, and it is full when the dial lands.
+  The first circle is the darkest and each one after it is lighter (the owner's request): the picture under the first keeps 20% of its light, under
+  the second 45%, and the third brings the next artwork in at full light. The other order was tried first, the same day.
   Three earlier versions led here on 24 December 2026. In the first, nine rings slid the next picture in from the side; the owner liked the idea
   but not the look, because the straight cut between two pictures broke into nine jagged pieces. The second was one circle alone. The third
   joined the two, but its rings appeared and faded in place and the circle closed into the dial on the way back; the owner asked for
