@@ -1,8 +1,8 @@
 # Wallshader: design and technical notes
 
-Wallshader is an interactive studio for generative phone and desktop wallpapers. The code is in
-`wallshader/`. It is separate from the print-shop idea in `concept.md`: nothing here decides
-ShaderPaper's positioning, pricing or supplier.
+Wallshader is an interactive studio for generative phone and desktop wallpapers. It began in the ShaderPaper
+repository and moved here on 24 December 2026, with its history. It is separate from ShaderPaper's print-shop idea:
+nothing here decides that brand's positioning, pricing or supplier.
 
 ## What the references said
 

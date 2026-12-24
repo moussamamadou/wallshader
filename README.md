@@ -31,4 +31,4 @@ is open, Shift with the arrow keys nudges a crop cut from a wide canvas.
 4. Add three one-property edits for it to `src/app/moves.ts`, for the Customise panel.
 5. Check it in `/lab` at phone and desktop shapes. The upper third of the phone frame belongs to the clock.
 
-Design decisions, test results and known limits are in `../docs/wallshader.md`.
+Design decisions, test results and known limits are in `docs/wallshader.md`.
