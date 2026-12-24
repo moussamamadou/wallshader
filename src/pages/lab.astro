@@ -51,7 +51,7 @@
           shoot: async (id: string, preset: number, W: number, H: number, phase = 0.1, over: any = {}, ss = 1) => {
             const def = ARTS.find((a) => a.id === id)!;
             const look = { ...lookFrom(def, preset), ...over };
-            look.params = { ...lookFrom(def, preset).params, ...(over.params ?? {}) };
+            look.params = { ...lookFrom(def, preset).params, ...over.params };
             const t0 = performance.now();
             const px = await engine.readRegion(look, phase, { w: W, h: H }, { x: 0, y: 0, w: W, h: H }, ss as 1 | 2, [0.2, 0.2, 0]);
             const cv = new OffscreenCanvas(W, H);
