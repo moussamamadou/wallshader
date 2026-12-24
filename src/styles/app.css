@@ -2022,7 +2022,7 @@ body.zen #art {
     display: none;
   }
   body[data-mode='frame']:not(.duo) .mini {
-    transform: translateY(-19cqh);
+    transform: translateY(-26cqh);
     transition: transform 0.4s var(--out);
     will-change: transform;
   }
@@ -2062,7 +2062,7 @@ body.zen #art {
     position: absolute;
     z-index: -1;
     inset: -50px 0 -176px;
-    background: linear-gradient(transparent, rgb(10 10 10 / 0.82) 122px);
+    background: linear-gradient(transparent, rgb(10 10 10 / 0.9) 84px);
   }
 }
 /* Browse artworks: above the sheet on the picture, or in the heading where a device stands on the picture. */
