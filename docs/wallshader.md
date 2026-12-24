@@ -143,7 +143,7 @@ How it carries through:
   On the foldable the signal ring is on both screens but lower on the Home Screen, under the time. Showing both rings for a moment made them overlap (found by the
   owner), so now there is one ring: it slides down before the time appears, and up only once the time has gone.
 - **The foldable opens as the iPhone Duo does** (the owner's request, 24 December 2026). What is on the screens does not swing with the leaf. It stays where it is in
-  space and the leaf is a window moving over it, sharp at the hinge and out of focus towards the free edge, darker as it turns; the frame is always sharp. The
+  space and the leaf is a window moving over it, sharp at the hinge and out of focus towards the free edge, darker as it turns. The half that lies still is always sharp (the owner's correction), and so is the frame. The
   description followed is empirical.health's study of Apple's animation. In `fold.ts` each leaf's content carries the inverse of the leaf's own perspective, and three masked
   copies are blurred by growing amounts. The picture is read a second time, coarse and reaching past its edges, as the near side of a leaf shows more than the screen.
 - **What opens from a button comes out of it** and goes back into it (the owner's request; before, the menu cut in and out): the menu, the artwork

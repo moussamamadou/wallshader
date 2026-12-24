@@ -35,6 +35,7 @@ const BANDS = [
 /** What one leaf shows, and how to hold it still while the leaf swings. */
 interface View {
   el: HTMLElement;
+  held: HTMLElement[];
   bands: HTMLElement[];
 }
 
@@ -43,7 +44,7 @@ interface View {
  * The right half stays flat. The left half swings about the hinge, carrying the closed screen on its back.
  *
  * As on the iPhone Duo, what is on the screens does not swing with them. It stays where it is in space and the leaf is a window moving over it, out of
- * focus towards the free edge and sharp at the hinge. The frame of the phone is always sharp.
+ * focus towards the free edge and sharp at the hinge. The half that lies still and the frame of the phone are always sharp.
  */
 export function fold(host: HTMLElement, shut: Face, open: Face, opening: boolean, done: () => void): () => void {
   const o = open.rect,
@@ -55,10 +56,18 @@ export function fold(host: HTMLElement, shut: Face, open: Face, opening: boolean
   // Closed, the phone is drawn at the closed screen's own scale.
   const lip = shut.bezel + shut.rim,
     small = (c.h + lip * 2) / H;
-  /** One screen's content in focus, with bands over it that can be blurred. The hinge is at `at` across the screen; `way` points to the free edge. */
-  const view = (f: Face, w: number, h: number, left: number, at: number, way: 1 | -1, cls = ''): View => {
-    const over = h * BLEED,
-      reach = way > 0 ? w - at : at;
+  /** One screen's content in focus, with bands over it that can be blurred. The hinge is at `hinged` in its pane; `way` points to the free edge. */
+  const view = (
+    f: Face,
+    w: number,
+    h: number,
+    left: number,
+    hinged: [x: number, y: number],
+    way: 1 | -1,
+    cls = '',
+    still = false,
+  ): View => {
+    const over = h * BLEED;
     const layer = (sharp: boolean) => {
       const face = box(`face ${sharp ? cls : ''}${f.inked ? ' inked' : ''}`, {
         width: px(w),
@@ -75,13 +84,23 @@ export function fold(host: HTMLElement, shut: Face, open: Face, opening: boolean
         face,
       );
     };
-    const bands = BANDS.map(([from, to]) => {
-      const e = layer(false),
-        stop = (v: number) => px(way > 0 ? over + at + reach * v : w + over - at + reach * v);
-      e.style.maskImage = `linear-gradient(${way > 0 ? 90 : 270}deg, transparent ${stop(from)}, #000 ${stop(to)})`;
+    // The bands belong to the leaf and not to the picture, so that the free edge is always the least sharp, however little of the picture it covers.
+    const hold = (...on: HTMLElement[]) => {
+      const e = box('still', { transformOrigin: `${hinged[0]}px ${hinged[1]}px` }, ...on);
+      held.push(e);
       return e;
+    };
+    const held: HTMLElement[] = [],
+      bands: HTMLElement[] = [];
+    const base = hold(layer(true));
+    const masks = (still ? [] : BANDS).map(([from, to]) => {
+      const e = layer(false),
+        m = box('band', {}, hold(e));
+      m.style.maskImage = `linear-gradient(${way > 0 ? 90 : 270}deg, transparent ${from * 100}%, #000 ${to * 100}%)`;
+      bands.push(e);
+      return m;
     });
-    return { el: box('still', {}, layer(true), ...bands), bands };
+    return { el: box('seen', {}, base, ...masks), held, bands };
   };
   const shade = (way: 1 | -1) => box(`shade ${way > 0 ? 'east' : 'west'}`);
   const corners = (r: number, side: 'left' | 'right') => (side === 'left' ? `${r}px 0 0 ${r}px` : `0 ${r}px ${r}px 0`);
@@ -112,15 +131,12 @@ export function fold(host: HTMLElement, shut: Face, open: Face, opening: boolean
     hinge = (c.l ?? c.r) * s,
     round = c.r * s;
   const four = (l: number, r: number) => `${l}px ${r}px ${r}px ${l}px`;
-  const under = shade(1),
+  const under = box('shade even'),
     over = shade(-1),
     front = shade(1);
-  const west = view(open, o.w, o.h, 0, half, -1, 'in'),
-    east = view(open, o.w, o.h, -half, half, 1, 'in'),
-    cover = view(shut, c.w * s, c.h * s, 0, 0, 1);
-  // Each is held still about the hinge, given here from the corner of its own pane.
-  west.el.style.transformOrigin = `${half}px ${o.h / 2}px`;
-  cover.el.style.transformOrigin = `${-lip * s}px ${H / 2 - lip * s}px`;
+  const west = view(open, o.w, o.h, 0, [half, o.h / 2], -1, 'in'),
+    east = view(open, o.w, o.h, -half, [0, 0], 1, 'in', true),
+    cover = view(shut, c.w * s, c.h * s, 0, [-lip * s, H / 2 - lip * s], 1);
   const out = box(
     'leaf out',
     { borderRadius: four(hinge + lip * s, round + lip * s) },
@@ -170,7 +186,8 @@ export function fold(host: HTMLElement, shut: Face, open: Face, opening: boolean
   const steady = (v: View, c: number, n: number, x: number, y: number, size: number) => {
     const a = size * c * EYE + x * n,
       b = (size * n) / a;
-    v.el.style.transform = `matrix3d(${(EYE * size) / a}, ${(-y / size) * b}, 0, ${b}, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)`;
+    const undo = `matrix3d(${(EYE * size) / a}, ${(-y / size) * b}, 0, ${b}, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)`;
+    for (const e of v.held) e.style.transform = undo;
   };
   const draw = () => {
     const { k } = at,
@@ -190,7 +207,6 @@ export function fold(host: HTMLElement, shut: Face, open: Face, opening: boolean
     else if (!back && c > 0.02) steady(west, c, -n, x - to.x, y, size);
     soften(back ? cover : west, Math.min(1, n * 1.3));
     soften(back ? west : cover, 0);
-    soften(east, Math.min(0.8, (1 - k) * 1.7));
     turn.style.transform = `rotateY(${deg}deg)`;
     spine.style.opacity = String(Math.max(0, 1 - k * 3));
     // Shut, the lower half's square corners stay tucked behind the rounded ones in front.
@@ -198,7 +214,7 @@ export function fold(host: HTMLElement, shut: Face, open: Face, opening: boolean
     tuck.style.transform = `translateX(${hid}px)`;
     rest.style.transform = `translateX(${-hid}px)`;
     over.style.opacity = String(Math.min(0.75, deg / 110));
-    under.style.opacity = String(0.5 * (1 - k));
+    under.style.opacity = String(0.4 * (1 - k));
     front.style.opacity = String(Math.min(0.75, k * 1.4));
   };
   draw();
