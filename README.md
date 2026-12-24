@@ -14,6 +14,8 @@ npm run build    # static site in dist/
 - `?gl` forces WebGL 2.
 - `/lab` is an unlisted bench for rendering any piece at any size and checking tiles and loops.
 - `WALLSHADER_BASE=/path/` builds for a sub-folder. `WALLSHADER_RELATIVE=1` builds for any folder.
+- The build is minified with Terser, and the site's own code is scrambled with javascript-obfuscator. Libraries are not.
+  `WALLSHADER_PLAIN=1` builds without the scrambling, for reading a stack trace.
 
 ## Keys
 

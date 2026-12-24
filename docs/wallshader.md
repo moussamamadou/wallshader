@@ -207,6 +207,11 @@ supersampling, so they do not depend on the window. Video frames are rendered by
 The live view lowers its own resolution when frames run long (edges are then softened over the larger pixels, or they would look like stairs), halves its rate when left alone, stops
 when the tab is hidden and compiles the rest of the collection in the background.
 
+**Scrambled build.** The site's own code goes through javascript-obfuscator: names are shortened and three quarters of the text moves into one
+shuffled list. The settings that slow code down (flattened control flow, dead code) are off. It adds about 23 kB to the 397 kB of compressed
+scripts and 0.01 ms to a frame, and all 14 artworks come out identical to the plain build, pixel for pixel, on both backends. It makes the live
+site's code hard to read. It hides nothing while the repository is public.
+
 ## Smooth by construction
 
 Nothing that moves may lay out the page (a reflow) or paint it again (a repaint). Everything that moves is a composited layer
