@@ -1,99 +1,100 @@
+import sheet from '../assets/sounds/sheet.mp3?url';
+import brush from '../assets/sounds/brush.mp3?url';
+
 /**
- * Small soft taps, as of a felt mallet on wood, synthesised. Off until asked for.
- *
- * Every sound is made of the same tap at notes of one scale, so any two that overlap agree. None starts with a hard edge or contains hiss, and
- * the ones that can come in a run (turning, scrubbing) are the quietest and never come faster than the ear can take as separate taps.
+ * Paper being turned (the owner's choice out of four). Two takes, played at other speeds and strengths for each event. Off until asked for, and
+ * nothing is fetched before that.
  */
 export class Sound {
   on = false;
   private ctx?: AudioContext;
-  private bus?: AudioNode;
-  private last = { tick: -1, land: -1 };
+  private takes: { sheet?: AudioBuffer; brush?: AudioBuffer } = {};
+  private last = { tick: -9, land: -9 };
+  private odd = false;
 
   toggle() {
     this.on = !this.on;
-    if (this.on) {
-      this.ensure();
-      this.release();
-    }
+    // The first sheet is the answer to the switch, so it waits for the recordings.
+    if (this.on) void this.ensure().then(() => this.play('sheet', 0.5));
     return this.on;
   }
+  private loading?: Promise<void>;
   private ensure() {
-    if (!this.ctx) {
-      const c = (this.ctx = new AudioContext());
-      // Everything passes a gentle roof on brightness, then a limiter, so a run of taps never piles up into a loud one.
-      const roof = c.createBiquadFilter();
-      roof.type = 'lowpass';
-      roof.frequency.value = 1900;
-      roof.Q.value = 0.4;
-      const hold = c.createDynamicsCompressor();
-      hold.threshold.value = -14;
-      hold.knee.value = 6;
-      hold.ratio.value = 6;
-      roof.connect(hold).connect(c.destination);
-      this.bus = roof;
-    }
-    if (this.ctx.state === 'suspended') void this.ctx.resume();
-    return this.ctx;
+    const c = (this.ctx ??= new AudioContext());
+    if (c.state === 'suspended') void c.resume();
+    return (this.loading ??= Promise.all(
+      Object.entries({ sheet, brush }).map(async ([name, url]) => {
+        const file = await (await fetch(url)).arrayBuffer();
+        this.takes[name as 'sheet' | 'brush'] = await c.decodeAudioData(file);
+      }),
+    ).then(
+      () => {},
+      // Offline: silent now, asked for again next time.
+      () => {
+        this.loading = undefined;
+      },
+    ));
   }
-  /** One tap: a round note, with a fainter overtone that is gone almost at once and gives it its touch. */
-  private tap(note: number, gain: number, len: number, delay = 0) {
+  private play(name: 'sheet' | 'brush', gain: number, speed = 1, soft = false) {
     if (!this.on) return;
-    const c = this.ensure(),
-      t = c.currentTime + delay;
-    // No two taps of a hand are quite the same.
-    const f = note * (1 + (Math.random() - 0.5) * 0.012);
-    for (const [ratio, part, hold] of [
-      [1, 1, 1],
-      [3.93, 0.16, 0.28],
-    ]) {
-      const o = c.createOscillator(),
-        g = c.createGain(),
-        end = t + 0.004 + len * hold;
-      o.frequency.value = f * ratio;
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(gain * part, t + 0.004);
-      g.gain.setTargetAtTime(0, t + 0.004, (len * hold) / 5);
-      o.connect(g).connect(this.bus!);
-      o.start(t);
-      o.stop(end + 0.05);
-    }
+    void this.ensure();
+    const c = this.ctx!,
+      take = this.takes[name];
+    // Late is worse than silent.
+    if (!take || c.state !== 'running') return;
+    const s = c.createBufferSource(),
+      g = c.createGain();
+    s.buffer = take;
+    // No two sheets turn quite the same.
+    s.playbackRate.value = speed * (1 + (Math.random() - 0.5) * 0.05);
+    s.connect(g).connect(c.destination);
+    if (soft) {
+      // Heavier, quieter paper: it swells in instead of starting, and the crisp top is taken off.
+      const dull = c.createBiquadFilter();
+      dull.type = 'lowpass';
+      dull.frequency.value = 1500;
+      dull.Q.value = 0.3;
+      g.disconnect();
+      g.connect(dull).connect(c.destination);
+      g.gain.setValueAtTime(0, c.currentTime);
+      g.gain.linearRampToValueAtTime(gain, c.currentTime + 0.035);
+    } else g.gain.value = gain;
+    s.start();
   }
-  /** Seconds since this kind of sound was last let through, or nothing when it is too soon for another. */
+  /** Seconds since this kind was last let through, or nothing when it is too soon for another. */
   private since(kind: 'tick' | 'land', least: number) {
-    if (!this.on) return 0;
-    const now = this.ensure().currentTime,
-      gone = this.last[kind] < 0 ? 9 : now - this.last[kind];
+    const now = performance.now() / 1000,
+      gone = now - this.last[kind];
     if (gone < least) return 0;
     this.last[kind] = now;
     return gone;
   }
   /** The smallest step: a moment of the loop, a choice between two things. */
   tick() {
-    if (this.since('tick', 0.07)) this.tap(587, 0.035, 0.05);
+    if (this.since('tick', 0.085)) this.play('brush', 0.13, 1.25);
   }
   /** A choice that changes the picture. */
   detent() {
-    this.tap(440, 0.08, 0.11);
+    this.play('brush', 0.45);
   }
-  /** The next artwork arrives. Softer the faster they go by. */
+  /** The next artwork arrives: one soft sheet (the owner's request). When they go by fast, softer, and the two takes in turn. */
   land() {
     const gone = this.since('land', 0.12);
-    if (gone) this.tap(294, 0.05 + 0.08 * Math.min(1, gone / 0.6), 0.16);
+    if (!gone) return;
+    const run = gone < 0.6;
+    this.odd = run && !this.odd;
+    this.play(this.odd ? 'brush' : 'sheet', run ? 0.13 : 0.26, 0.94, true);
   }
   /** Something falls into place: another device, a saved picture. */
   lock() {
-    this.tap(220, 0.13, 0.18);
-    this.tap(330, 0.08, 0.2, 0.075);
+    this.play('sheet', 0.45, 0.92);
   }
-  /** The picture stops: two notes down. */
+  /** The picture stops. */
   shutter() {
-    this.tap(440, 0.09, 0.11);
-    this.tap(294, 0.11, 0.18, 0.08);
+    this.play('sheet', 0.5, 0.84);
   }
-  /** It moves on: the same two up. */
+  /** It moves on. */
   release() {
-    this.tap(294, 0.1, 0.12);
-    this.tap(440, 0.08, 0.18, 0.08);
+    this.play('sheet', 0.45, 1.12);
   }
 }

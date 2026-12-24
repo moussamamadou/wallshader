@@ -132,8 +132,9 @@ How it carries through:
 - One push on a trackpad turns one piece. The scrolling a trackpad adds after the fingers have left is let run out. A fresh
   push counts as soon as the next piece is nearly in place.
 - One turn of the shutter ring is one loop of the artwork.
-- **Sounds** (off until asked for) are soft mallet taps on notes of one scale, with no hiss. Turning to another artwork makes one tap as it
-  arrives, quieter when several go by. It used to make up to three clicks. Ring steps are the quietest and at most 14 a second.
+- **Sounds** (off until asked for) are paper being turned, chosen by the owner from wood, water, paper and lens after two synthesised sets
+  were turned down. Two generated recordings (ElevenLabs), 10 KB together, fetched when sound is first turned on. Another artwork makes one
+  sheet as it arrives, at half the strength of the others and duller (the owner's request), and softer still when several go by. Ring steps are the quietest and at most 12 a second.
 - During a change the ring carries the time scale of the last artwork away and brings the next one's round behind it. Every loop has its
   own length, so each artwork has its own scale. The two are never legible at once.
 - Holding stops on the exact frame on screen. Only playing resumes time.
