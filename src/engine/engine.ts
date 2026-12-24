@@ -69,6 +69,8 @@ const develop = (lin: N, pixel: N, grain: N, cell: N): N => {
 
 /** How dark the shadow of the circle is where it touches the edge. */
 const SHADE = 0.82;
+/** How wide the edge is where one look melts into another, as a share of the whole picture. */
+const SOFT = 1.3;
 
 export class Engine {
   renderer!: WebGPURenderer;
@@ -172,6 +174,11 @@ export class Engine {
       /** A ripple running out from the dial: its radius and its strength. */
       ripple: uniform(new Vector2()),
       flash: uniform(0),
+      /** One look of an artwork melting into another: how far it has come, and the band around the dial it spreads over. */
+      melt: uniform(0),
+      band: uniform(new Vector2(0, 1)),
+      /** 1 when it closes back in on the dial, as an undo does. */
+      inward: uniform(0),
       px: uniform(1),
       /** Region each live picture covers, so a turning picture can carry real image past its own edge. */
       over: [uniform(new Vector4(0, 0, 1, 1)), uniform(new Vector4(0, 0, 1, 1))],
@@ -220,12 +227,24 @@ export class Engine {
       const reach = clamp(ahead.div(u.shadow), 0, 1);
       const shade = pow(reach.mul(reach).oneMinus(), 3).mul(SHADE).mul(u.open);
       const col = mix(ca.mul(shade.oneMinus()), cb, useB).toVar();
+      // B spreads over A from the dial, with an edge nearly as wide as the picture, so nothing cuts and nothing sweeps past.
+      const place = clamp(r.sub(u.band.x).div(u.band.y), 0, 1);
+      const late = mix(place, place.oneMinus(), u.inward);
+      const melted = smoothstep(
+        0,
+        1,
+        u.melt
+          .mul(1 + SOFT)
+          .sub(late)
+          .div(SOFT),
+      ).toVar();
+      col.assign(mix(col, cb, melted));
       col.addAssign(swell.mul(col.mul(0.5).add(0.02)));
       col.addAssign(u.flash.mul(col.mul(0.9).add(0.03)));
 
       const da = box(px, u.ra, u.corner.xy);
       const inA = clamp(float(0.5).sub(da), 0, 1);
-      const pa = develop(col, px, mix(u.grain.x, u.grain.y, useB), u.cell).toVar();
+      const pa = develop(col, px, mix(u.grain.x, u.grain.y, max(useB, melted)), u.cell).toVar();
       const around = clamp(box(px, u.rf, u.cornerF).add(0.5), 0, 1).mul(u.dim);
       pa.assign(
         mix(
@@ -272,6 +291,8 @@ export class Engine {
       swell: number;
     };
     ripple?: { r: number; v: number };
+    /** One look melting into another, from A to B: how far, between which distances from the centre, and which way. */
+    melt?: { v: number; near: number; far: number; inward: boolean };
   }) {
     const { u, tex } = this.screen;
     const dpr = this.renderer.getPixelRatio();
@@ -301,6 +322,9 @@ export class Engine {
     u.swell.value = o.change?.swell ?? 1;
     u.ripple.value.set((o.ripple?.r ?? 0) * dpr, o.ripple?.v ?? 0);
     u.flash.value = o.flash;
+    u.melt.value = o.melt?.v ?? 0;
+    u.band.value.set((o.melt?.near ?? 0) * dpr, Math.max(1, (o.melt?.far ?? 1) - (o.melt?.near ?? 0)) * dpr);
+    u.inward.value = o.melt?.inward ? 1 : 0;
     tex[0].value = this.live[0].texture;
     tex[1].value = this.live[1].texture;
     this.renderer.setRenderTarget(null);

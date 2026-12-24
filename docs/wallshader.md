@@ -20,20 +20,17 @@ utsubo.com/blog/webgpu-threejs-migration-guide, iquilezles.org, mediabunny.dev.
 
 ## The one-page studio
 
-Customise, Preview and Save open over the same held artwork instead of replacing it. Preview lays a phone or
-desktop crop directly on the canvas, with the Lock Screen clock settling over the exact frame; Customise edits
-the same frame with three one-tap changes, a separate colour picker and, under Fine-tune, the original
-sliders; Save carries that crop straight into the recommended still, with Phone, Desktop or Both
-chosen at the top, the exact files listed under the button, and every other size and format one step behind it.
-The ring keeps its place in every mode, so the hand never follows Play, and Browse artworks stands beside it
-whenever a moment is held. Pointing at an edit shows it on the whole picture before it is chosen. The first phone
-crop starts at a place picked by eye for each piece (`PORTRAIT` in `src/app/moves.ts`) and shifts only as far as
-the clock needs. A phone crop may be wider than the canvas, because the art continues past it. Closing any of them returns to exactly the moment and
-composition it was opened from.
+Customise and Save open over the same held artwork instead of replacing it. Customise edits the frame with three one-tap changes, a
+separate colour picker and, under Fine-tune, the original sliders. Save is preview and export in one: it lays the screen on the canvas, with
+the Lock Screen clock settling over the exact frame, and puts everything about that screen in one panel: which device, Lock or Home, how
+the picture sits, whether it is darkened, and which file. Save wallpaper stays at the foot of the panel however far it is scrolled. Pointing at
+an edit shows it on the whole picture before it is chosen. The first phone crop starts at a place picked by eye for each piece (`PORTRAIT` in
+`src/app/moves.ts`) and shifts only as far as the clock needs. A phone crop may be wider than the canvas, because the art continues past it.
+Closing a panel returns to exactly the moment it was opened from.
 
-In Preview a tap on the artwork, H or the Hide controls button clears the interface and leaves the phone, its clock and
-the picture exactly where they were. A drag or pinch never counts as a tap. Darken behind clock changes the saved phone
-file and leaves the desktop alone; the offer appears only when the clock's own colour has less than 3 to 1 contrast.
+In Customise and Save, the eye in the header, H, or a tap on the artwork clears the interface and leaves the phone, its clock and
+the picture exactly where they were. A drag or pinch never counts as a tap. Darken changes only the screen being previewed. A line under it
+speaks up when the clock's own colour has less than 3 to 1 contrast.
 
 Ribbon opens the collection and Fade comes second. Over one loop, eight evenly spaced moments of Ribbon differ by 53 to 63 levels
 (root mean square, out of 255), so freezing it gives visibly different frames. That is a measurement of change, not of preference: nobody
@@ -41,13 +38,45 @@ outside the project has yet judged it.
 
 iPhone Duo has two screens: 1398 × 2034 closed and 2670 × 1878 open (apple.com/iphone-duo/specs). Both stand 117.8 mm
 tall, so in a wide window the open screen starts at the closed one's framing and only gains width. Each has its own crop and darkening,
-and Save writes both files. It is drawn as one phone, never as two: a button below it opens and closes it, in Preview and in
-Save (`src/app/fold.ts`). With reduced motion it switches without folding.
+and Save writes both files. It is drawn as one phone, never as two: a button in the Save panel opens and closes it
+(`src/app/fold.ts`). With reduced motion it switches without folding.
 
 The shape is measured from the device drawings in Apple's Human Interface Guidelines. Closed, the hinge side has nearly square
 corners and a strip of hinge outside them, and the other side is round. Camera, time, status ring and dock stand along the right edge.
 Apple shows the Lock Screen clock at top centre on the open screen held upright. Its place on the closed screen, and on the open one
 held sideways, is still an **assumption**, as is whether iOS accepts a different photo for each screen.
+
+## Where the buttons stand
+
+Reworked on 24 December 2026, after an audit of every button and a critique the owner passed on. How often each is needed is a judgement:
+nothing counts real taps.
+
+- **The dial is time, always.** It runs with the artwork while it plays, and a hand on it stops both. Before, it was the collection while
+  playing and time once held, so the same drag did two things.
+- **The artworks have their own switcher**, in the header over the dial, in every mode: back, forward, and a list of them all. A swipe or a
+  scroll on the picture also changes artwork, playing or held, and the moment is kept. This replaces Browse artworks, which moved about.
+- **One row by the dial** holds what is done again and again: Undo, Redo and Random, then Keep and Favourites with its count. It is
+  one pill just over the ring, or over the sheet, on every size of window, so the ring holds only time, Customise, Freeze and Save. It was
+  inside the ring on broad windows, where it sank below the pills and crowded the curve. Undo and Redo are dimmed when there is nothing to do.
+- **Every key is listed** under Keyboard shortcuts in the menu, or with `?`. Beside the older keys, F opens Favourites, A the artworks, 1 to 4 choose
+  the screen in Save, and Ctrl or Cmd S opens Save and then saves. The list is not offered on touch screens.
+- **A change of look travels.** Colours and shape glide, and what cannot (the arrangement, a number of ribbons) melts from one picture into the
+  other over a soft edge that spreads from the dial. Before, those two cut halfway. Random takes 0.8 s, undo and redo 0.6 s, and an undo closes
+  back in on the dial. A tap during a change hurries it to its end first, so quick taps flow. With two screens in Both, the arrangement still cuts.
+- **Customise and Save** are filled pills either side of Freeze. Save is the bright one.
+- **Shape steps stack.** Each thumbnail carries a plus or a minus for the way the next tap goes.
+- **Every slider has a mark where it starts.** A double click or double tap, or Backspace, puts one back. Reset all sliders, and Reset beside the
+  position, show only when there is something to put back.
+- **Both** saves two screens and adjusts one at a time: the outlined one, chosen by touching it or in the panel.
+  Lock and Home belong to the phone, so they show only while the phone is the one adjusted.
+- **On a phone, Save shows the whole wallpaper above the sheet.** Hiding the controls gives it the whole screen. The Customise sheet has a
+  handle to pull it down by; the cross only ever closes.
+- After a save the button says so, then offers to save again. A change to the picture or the moment makes it Save once more.
+- **The ring sinks while saving**, as nothing there needs it.
+- **The eye in the header** hides the controls. The menu keeps only Copy design link and sound.
+- **Phone, Foldable, Desktop** are Apple's: iPhone, iPhone Duo and Mac. Someone visiting on an Android phone still gets their own screen
+  under Phone. Android and every other size are under More sizes and formats.
+- A saved file offers a link to the design. A favourite can be removed from the list itself, and put back from the message that says so.
 
 ## Three directions
 
@@ -64,7 +93,7 @@ the artwork itself is the interface.
 
 How it carries through:
 
-- Turning the ring sends one circle up from under the dial and out past the corners, with the next artwork inside it. Its edge is crisp, one
+- Changing artwork turns the ring and sends one circle up from under the dial and out past the corners, with the next artwork inside it. Its edge is crisp, one
   pixel wide, and it drops a soft dark shadow on the last artwork, which grows as the circle rises (the owner's request). The shadow
   is 0.82 dark at the edge and reaches 0.72 of the journey. At 0.94 and 0.45 it looked harsh. Both pictures turn
   with the dial, 1.9 times as far as it does, and a little later, so the turn is still going on while the circle passes. On a narrow screen they
@@ -89,8 +118,9 @@ How it carries through:
 - One push on a trackpad turns one piece. The scrolling a trackpad adds after the fingers have left is let run out. A fresh
   push counts as soon as the next piece is nearly in place.
 - One turn of the shutter ring is one loop of the artwork.
-- Holding stops on the exact frame on screen, and the ring becomes a time scale to scrub. Only playing
-  resumes time. A held frame can go back to browsing the collection and return to the same moment.
+- During a change the ring carries the time scale of the last artwork away and brings the next one's round behind it. Every loop has its
+  own length, so each artwork has its own scale. The two are never legible at once.
+- Holding stops on the exact frame on screen. Only playing resumes time.
 - The colours of the dial and the panels come from the artwork's palette, except while a palette or crop is being judged, when the room
   turns a plain, neutral grey.
 - The name of the piece is set in capitals (the owner's choice, 24 December 2026).
@@ -192,7 +222,7 @@ Copyright (c) 2025 Paul Bakaus.
 
 Every moving term is a whole-number harmonic of the loop angle, so loops close mathematically.
 
-## Preview
+## Previewing a screen
 
 Phone, iPhone Duo and desktop are all previewed on the picture itself: the screen stands still, the rest of the picture goes on around it in
 grey, and dragging or scrolling moves both. Any screen may be moved past the edges of the canvas, because the art goes on there. Only an

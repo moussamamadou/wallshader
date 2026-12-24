@@ -148,12 +148,12 @@ export const PORTRAIT: Record<string, [x: number, y: number, h: number]> = {
 };
 
 /** What a move would make of this document. Everything but the one property is left exactly as it is. */
-export function tryMove(doc: Doc, i: number): { doc: Doc; label: string } {
+export function tryMove(doc: Doc, i: number): { doc: Doc; label: string; up: boolean } {
   const m = MOVES[doc.art][i],
     p = defOf(doc.art).params.find((q) => q.id === m.param)!;
   const v = doc.params[p.id];
   const up = p.max - v >= (p.step ? m.by : m.by * 0.4);
   const out = copyDoc(doc);
   out.params[p.id] = Math.min(p.max, Math.max(p.min, v + (up ? m.by : -m.by)));
-  return { doc: out, label: up ? m.up : m.down };
+  return { doc: out, label: up ? m.up : m.down, up };
 }

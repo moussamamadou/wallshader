@@ -305,12 +305,25 @@ export class Store {
     const i = this.favourites.findIndex((f) => f.code === code);
     if (i >= 0) this.favourites.splice(i, 1);
     else this.favourites.unshift({ code, name: this.def.name });
+    this.keepFavourites();
+    return i < 0;
+  }
+  /** Take one out of the list, and return the way to put it back. */
+  dropFavourite(i: number) {
+    const [gone] = this.favourites.splice(i, 1);
+    this.keepFavourites();
+    return () => {
+      if (this.favourites.some((f) => f.code === gone.code)) return;
+      this.favourites.splice(i, 0, gone);
+      this.keepFavourites();
+    };
+  }
+  private keepFavourites() {
     try {
       localStorage.setItem(KEY, JSON.stringify(this.favourites.slice(0, 60)));
     } catch {
       /* storage unavailable */
     }
     this.emit();
-    return i < 0;
   }
 }

@@ -110,11 +110,26 @@ button {
   pointer-events: auto;
 }
 #mark {
+  display: flex;
+  align-items: center;
+  gap: 9px;
   font-weight: 680;
   font-stretch: 125%;
-  font-size: 17px;
-  letter-spacing: -0.01em;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
   padding: 10px 0;
+}
+#mark svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+}
+#mark .tip {
+  fill: currentColor;
+  stroke: none;
 }
 #tools {
   display: flex;
@@ -126,32 +141,16 @@ button {
 #menu {
   transition: translate 0.9s var(--out);
 }
-#save {
-  height: 44px;
-  padding: 0 18px;
-  font-weight: 640;
-  font-size: 15px;
-  background: #f6f2ea;
-  color: #15130f;
-  transition: transform 0.3s var(--out);
-  will-change: transform;
-}
-#save:hover {
-  background: #fff;
-}
-#save:active {
-  transform: scale(0.97);
-}
-body[data-mode='export'] #save {
-  visibility: hidden;
-}
-#more {
+#more,
+#hide {
   width: 44px;
   height: 44px;
   display: grid;
   place-items: center;
 }
 #more svg,
+#hide svg,
+#switch svg,
 .tool svg {
   width: 24px;
   height: 24px;
@@ -170,17 +169,25 @@ body[data-mode='export'] #save {
   color: var(--ink);
 }
 #menu button {
-  display: block;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 24px;
   width: 100%;
   padding: 12px 20px;
   text-align: left;
   font-weight: 520;
   font-size: 16px;
 }
-#t-sound {
-  border-top: 1px solid var(--line);
-  margin-top: 8px;
-  padding-top: 18px !important;
+#menu kbd {
+  font: inherit;
+  font-size: 14px;
+  color: var(--soft);
+}
+@media (hover: none) {
+  #menu kbd {
+    display: none;
+  }
 }
 #menu button:hover,
 #menu button:focus-visible {
@@ -193,6 +200,194 @@ body[data-mode='export'] #save {
   body:is([data-mode='create'], [data-mode='export'], [data-mode='kept']) :is(#tools, #menu) {
     translate: calc(-1 * var(--panel)) 0;
   }
+}
+
+/* The keys, in two columns over the picture. Touch screens have no use for them. */
+@media (hover: none) {
+  #t-keys {
+    display: none !important;
+  }
+}
+#keys {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  width: min(760px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  background: var(--ground);
+  color: var(--ink);
+}
+#keys::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+#keys[open] {
+  animation: rise 0.35s var(--out);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+#keys > div {
+  padding: 22px 28px 14px;
+  columns: 2;
+  column-gap: 48px;
+}
+#keys header {
+  column-span: all;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+#keys h2 {
+  outline: none;
+  font-size: 20px;
+  font-weight: 620;
+}
+#keys .close {
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  display: grid;
+  place-items: center;
+}
+#keys svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+#keys section {
+  break-inside: avoid;
+  padding-bottom: 20px;
+}
+#keys h3 {
+  font-size: 14px;
+  font-weight: 560;
+  color: var(--soft);
+  padding-bottom: 4px;
+}
+#keys dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 36px;
+}
+#keys dt {
+  font-weight: 520;
+}
+#keys dd {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+#keys kbd {
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in oklab, var(--ink) 13%, var(--ground));
+  border-radius: 5px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
+@media (max-width: 640px) {
+  #keys > div {
+    columns: 1;
+  }
+}
+
+/* The artworks: one place in every mode, over the dial */
+#switch {
+  position: absolute;
+  left: 0;
+  width: 240px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  will-change: translate;
+}
+#switch > button {
+  height: 44px;
+  flex: none;
+}
+#prev,
+#next {
+  width: 44px;
+  display: grid;
+  place-items: center;
+}
+#switch #now {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-weight: 620;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+#now span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#switch #now svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.2;
+}
+#pieces {
+  position: absolute;
+  top: 52px;
+  left: 50%;
+  width: 240px;
+  margin-left: -120px;
+  max-height: min(60svh, 520px);
+  padding: 8px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  background: var(--ground);
+  color: var(--ink);
+}
+#pieces button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  height: 44px;
+  padding: 0 20px;
+  font-weight: 520;
+  font-size: 16px;
+}
+#pieces button:is(:hover, :focus-visible) {
+  background: var(--raise);
+}
+#pieces button:focus-visible {
+  outline-offset: -2px;
+}
+#pieces [aria-current='true'] {
+  font-weight: 680;
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+#pieces i {
+  display: flex;
+  width: 70px;
+  height: 14px;
+}
+#pieces u {
+  flex: 1;
 }
 
 /* Title */
@@ -227,14 +422,6 @@ body[data-mode='export'] #save {
   font-weight: 540;
   font-variant-numeric: tabular-nums;
 }
-#line button {
-  margin-left: 16px;
-  padding: 10px 0;
-  font-weight: 620;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 5px;
-}
 body:not([data-mode='explore']) #title {
   opacity: 0;
   pointer-events: none;
@@ -266,30 +453,35 @@ body:not([data-mode='explore']) #title {
 #hub > button {
   pointer-events: auto;
 }
-/* The words are not equally long, so each is set from the ring outward and the gaps match. */
 #hub > button[data-go] {
   width: 104px;
-  height: 56px;
-  padding: 0 12px;
-  text-align: left;
-  font-weight: 600;
-  font-size: 16px;
+  height: 44px;
+  border-radius: 22px;
+  text-align: center;
+  font-weight: 620;
+  font-size: 15px;
+  background: color-mix(in oklab, var(--ink) 16%, var(--ground));
   color: var(--ink);
+  transition: transform 0.3s var(--out);
+  will-change: transform;
 }
-#hub > button[data-go]:first-child {
-  text-align: right;
+#hub > button[data-go]:active {
+  transform: scale(0.96);
 }
+#hub > button[data-go='export'] {
+  background: var(--act);
+  color: var(--onact);
+  font-weight: 680;
+}
+/* Open, it is outlined: Save stays the one bright button. */
 #hub > button[aria-pressed='true'] {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 7px;
-  text-decoration-color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
 #shutter {
   position: relative;
   width: 88px;
   height: 88px;
-  margin: 0 4px;
+  margin: 0 6px;
   border-radius: 50%;
 }
 #shutter :is(#gauge, svg, span) {
@@ -369,30 +561,104 @@ body:not(.frozen) #shutter .held {
   white-space: pre;
   will-change: transform;
 }
-#browse {
-  display: none;
+/* What is done again and again, in one row by the dial: what changes the artwork, then what keeps it */
+#quick {
   position: absolute;
-  left: 26px;
-  bottom: 22px;
-  height: 44px;
-  padding: 0 16px;
+  left: 0;
+  bottom: 182px;
+  display: flex;
+  padding: 0 4px;
+  border-radius: 28px;
   background: var(--ground);
   color: var(--ink);
-  font-weight: 600;
-  font-size: 15px;
   transition: opacity 0.3s;
+  will-change: opacity, transform;
 }
-@media (min-width: 1100px) {
-  #browse {
-    display: block;
-  }
-  #line .back {
-    display: none;
-  }
+#quick > div {
+  display: flex;
 }
-body:is(.boot, .zen) #browse {
+#quick > div + div {
+  margin-left: 4px;
+  padding-left: 4px;
+  box-shadow: inset 1px 0 0 var(--line);
+}
+#quick button {
+  position: relative;
+  min-width: 48px;
+  height: 54px;
+  padding: 0 4px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 3px;
+  font-weight: 580;
+  font-size: 12px;
+  line-height: 1;
+}
+#quick button:disabled {
+  color: color-mix(in oklab, var(--ink) 40%, var(--ground));
+  cursor: default;
+}
+#quick svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+#q-keep {
+  width: 48px;
+}
+#q-kept {
+  margin-right: 6px;
+}
+#q-keep.on svg {
+  fill: currentColor;
+}
+#quick b {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  margin-left: 5px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--onaccent);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+#q-kept[aria-pressed='true'] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+body:is(.boot, .idle) #quick {
   opacity: 0;
-  pointer-events: none;
+  visibility: hidden;
+}
+/* The time under the finger is told where the row stands. */
+body.scrubbing #quick {
+  opacity: 0;
+}
+@media (min-width: 821px) {
+  body[data-mode='export'] #quick {
+    bottom: 20px;
+  }
+}
+/* Of two screens, the one the controls act on */
+.screen.chosen {
+  outline: 2px solid #fff;
+  outline-offset: calc(var(--b) + 5px);
+  border-radius: var(--r);
+}
+body.light .screen.chosen {
+  outline-color: #161616;
 }
 body.apart .screen:nth-child(2) {
   opacity: 0;
@@ -429,9 +695,24 @@ body.scrubbing #stamp {
   z-index: 9;
   will-change: opacity, transform;
 }
+@media (min-width: 821px) {
+  body:not([data-mode='explore'], .zen) #toast {
+    right: var(--panel);
+  }
+}
 #toast.show {
   opacity: 1;
   transform: none;
+}
+#toast button {
+  margin: -9px -15px -9px 0;
+  padding: 9px 15px;
+  font-weight: 680;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#toast.show button {
+  pointer-events: auto;
 }
 
 /* Panel: part of the room, not a card on the picture */
@@ -505,7 +786,6 @@ body.pale #panel::before {
   opacity: 0.3;
   cursor: default;
 }
-.tool[data-do='fold'],
 .tabs {
   display: none;
 }
@@ -521,10 +801,18 @@ body.pale #panel::before {
 #sheet h4 button {
   font-weight: 480;
   color: var(--soft);
-  padding: 4px 0;
+  padding: 12px 0 12px 16px;
+  margin: -12px 0;
 }
 #sheet h4 button:hover {
   color: var(--ink);
+}
+#sheet .link {
+  padding: 12px 0;
+  color: var(--ink);
+  font-weight: 620;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 #sheet p {
   color: var(--soft);
@@ -604,12 +892,59 @@ body.pale #panel::before {
   transition: transform 0.4s var(--out);
   will-change: transform;
 }
+/* Which way a tap goes */
+.moves [data-move] {
+  position: relative;
+}
+.moves [data-move] i {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.62);
+  color: #fff;
+  font-style: normal;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1;
+}
+.grip {
+  display: none;
+}
 .moves button:hover .pic {
   transform: translateY(-3px);
 }
 .moves button:active .pic {
   transform: scale(0.97);
   transition-duration: 0.05s;
+}
+.keep {
+  position: relative;
+}
+.keep > [data-kept] {
+  width: 100%;
+}
+.moves .drop {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.drop svg {
+  width: 26px;
+  height: 26px;
+  padding: 5px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.4;
+  background: rgb(0 0 0 / 0.62);
 }
 .hues {
   display: grid;
@@ -724,6 +1059,15 @@ body.pale #panel::before {
   -webkit-user-select: none;
   --v: 0.001;
 }
+/* Where the slider starts */
+.row u {
+  position: absolute;
+  bottom: 0;
+  width: 2px;
+  height: 10px;
+  margin-left: -1px;
+  background: color-mix(in oklab, var(--ink) 55%, var(--ground));
+}
 .row span {
   font-weight: 480;
 }
@@ -824,13 +1168,117 @@ body.pale #panel::before {
   box-shadow: inset 4px 0 0 var(--accent);
 }
 
-.vary {
+#sheet h4 button:has(svg) {
   display: flex;
   align-items: center;
+  gap: 6px;
+}
+#sheet h4 svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+#sheet .part {
+  height: 10px;
+}
+#sheet .how {
+  margin-top: 8px;
+}
+#sheet .seg + .how {
+  margin-top: 14px;
+}
+.switch {
+  display: flex;
   justify-content: space-between;
-  margin: 18px -10px 0;
-  font-weight: 560;
-  font-variant-numeric: tabular-nums;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 6px;
+  text-align: left;
+  font-weight: 520;
+}
+.switch i {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 28px;
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--ink) 26%, var(--ground));
+}
+.switch i::after {
+  content: '';
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: 22px;
+  border-radius: 50%;
+  background: var(--ink);
+  transition: transform 0.3s var(--out);
+}
+.switch[aria-pressed='true'] i {
+  background: var(--ink);
+}
+.switch[aria-pressed='true'] i::after {
+  background: var(--ground);
+  transform: translateX(18px);
+}
+#reading:empty {
+  display: none;
+}
+.tip summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  list-style: none;
+  cursor: pointer;
+}
+.tip summary::-webkit-details-marker {
+  display: none;
+}
+.tip b {
+  padding: 5px 11px;
+  border-radius: 14px;
+  background: var(--raise);
+  font-size: 14px;
+  font-weight: 640;
+}
+.tip span {
+  font-size: 14px;
+  color: var(--soft);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.tip p:first-of-type {
+  margin-top: 8px;
+}
+/* What saves stays in reach however far the rest is scrolled. */
+.foot {
+  padding: 12px 26px 22px;
+  border-top: 1px solid var(--line);
+}
+.foot .note {
+  margin: 0 0 12px;
+}
+.foot .go {
+  margin-top: 0;
+}
+.shake {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 18px;
+}
+.shake svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
 }
 .pairline {
   display: flex;
@@ -909,7 +1357,6 @@ body.pale #panel::before {
   transition: opacity 0.35s;
   will-change: opacity;
 }
-body[data-mode='frame'] #screens,
 body[data-mode='export'] #screens {
   opacity: 1;
 }
@@ -931,61 +1378,6 @@ body.settled:not(.placing) .screen .os {
 .inked .os .bars,
 .inked .os .batt {
   filter: invert(1);
-}
-#framebar {
-  isolation: isolate;
-  position: absolute;
-  left: 26px;
-  bottom: 40px;
-  width: 300px;
-  color: #fff;
-}
-.segs {
-  display: grid;
-  gap: 6px;
-}
-#framebar .seg {
-  border-color: rgb(255 255 255 / 0.35);
-}
-#framebar .seg button {
-  color: rgb(255 255 255 / 0.78);
-  padding: 12px 2px;
-  font-weight: 580;
-}
-#framebar .seg [aria-pressed='true'] {
-  color: #fff;
-  border-color: #fff;
-}
-#framebar p {
-  margin-top: 14px;
-}
-#framebar p + p {
-  margin-top: 4px;
-}
-#calm,
-#peek {
-  padding: 6px 0;
-  font-weight: 620;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-@media (min-width: 821px) and (max-width: 1800px) {
-  #framebar {
-    bottom: 176px;
-  }
-}
-body.light #framebar {
-  color: #161616;
-}
-body.light #framebar .seg {
-  border-color: rgb(0 0 0 / 0.3);
-}
-body.light #framebar .seg button {
-  color: rgb(0 0 0 / 0.72);
-}
-body.light #framebar .seg [aria-pressed='true'] {
-  color: #000;
-  border-color: #000;
 }
 .screen {
   position: absolute;
@@ -1370,7 +1762,7 @@ body.light #framebar .seg [aria-pressed='true'] {
 /* Both halves of a folding phone are the same height in the hand, so its furniture is measured in heights. The phone is black: its metal is
    only light enough to tell the hinge from the glass. */
 .screen[data-pose],
-.leaf {
+#fold {
   --metal: #222226;
   --spine: #151518;
 }
@@ -1662,38 +2054,7 @@ body.light #framebar .seg [aria-pressed='true'] {
 #fold .spine {
   will-change: opacity;
   position: absolute;
-  background: linear-gradient(90deg, #9b9da2, #6f7176 60%, #3f4044);
-}
-#pose {
-  position: absolute;
-  z-index: 1;
-  translate: -50% 0;
-  height: 44px;
-  padding: 0 20px 0 14px;
-  border-radius: 22px;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  background: var(--act);
-  color: var(--onact);
-  font-size: 15px;
-  font-weight: 640;
-  white-space: nowrap;
-}
-#pose[hidden] {
-  display: none;
-}
-#pose:active {
-  scale: 0.97;
-}
-#pose svg {
-  width: 24px;
-  height: 24px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linejoin: round;
-  stroke-linecap: round;
+  background: linear-gradient(90deg, var(--metal), var(--spine) 60%, #040405);
 }
 /* Quiet states */
 body.boot #top,
@@ -1711,7 +2072,7 @@ body.idle #hub {
   opacity: 0;
 }
 /* Everything goes but the wallpaper and the screen it is on, and nothing that stays moves. */
-body.zen :is(#top, #title, #hub, #stamp, #framebar, #panel, #browse, #pose) {
+body.zen :is(#top, #title, #hub, #stamp, #panel, #quick) {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none;
@@ -1737,7 +2098,13 @@ body.zen :is(#top, #title, #hub, #stamp, #framebar, #panel, #browse, #pose) {
 }
 body.zen #toast {
   top: auto;
-  bottom: 34px;
+  bottom: 84px;
+}
+/* A sunk ring takes its buttons with it. */
+body[data-mode='export'] #hub {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(40px);
 }
 body.zen {
   cursor: none;
@@ -1771,14 +2138,18 @@ body.zen #art {
   #menu {
     right: 8px;
   }
-  #save {
-    padding: 0 14px;
+  #switch {
+    width: min(260px, calc(100vw - 154px));
+  }
+  #prev,
+  #next {
+    width: 40px;
   }
   #title {
     left: 18px;
     right: 18px;
     max-width: none;
-    bottom: 170px;
+    bottom: 232px;
   }
   #name {
     font-size: clamp(48px, 16vw, 84px);
@@ -1790,14 +2161,31 @@ body.zen #art {
     display: flex;
     align-items: center;
   }
-  #line button {
-    margin-left: 12px;
+  #hub {
+    align-items: flex-end;
   }
   #hub > button[data-go] {
     width: 100px;
+    margin-bottom: 6px;
   }
   #stamp {
     bottom: 160px;
+  }
+  #quick {
+    bottom: 174px;
+  }
+  body:is([data-mode='create'], [data-mode='kept']) #quick {
+    bottom: calc(var(--sheet) + 70px);
+    transition:
+      opacity 0.3s,
+      transform 0.5s var(--out);
+  }
+  body[data-mode='create'] #panel.folded ~ #quick {
+    transform: translateY(calc(var(--sheet) - 102px));
+  }
+  body[data-mode='export'] #quick {
+    opacity: 0;
+    visibility: hidden;
   }
   #panel {
     top: auto;
@@ -1812,9 +2200,6 @@ body.zen #art {
     height: 50svh;
     padding-bottom: 0;
   }
-  body[data-mode='export'] #hub {
-    display: none;
-  }
   #sheet {
     position: relative;
     height: 100%;
@@ -1825,14 +2210,45 @@ body.zen #art {
   .scroll {
     padding: 0 18px 22px;
   }
+  /* What has just been said takes the place of the framing. Touching the picture, or any choice, brings it back. */
+  .done :is(.framing, .part, .before, .takes, .more) {
+    display: none;
+  }
+  .done .part + .seg {
+    margin-top: 10px;
+  }
+  /* What runs under the button fades out instead of being cut. */
+  body[data-mode='export'] .scroll {
+    padding-bottom: 30px;
+    mask-image: linear-gradient(#000 calc(100% - 26px), transparent);
+  }
+  .foot {
+    padding: 10px 18px max(12px, env(safe-area-inset-bottom));
+  }
   #sheet h3 {
     font-size: 19px;
   }
-  .tool[data-do='fold'] {
+  .grip {
     display: grid;
+    place-items: center;
+    position: absolute;
+    z-index: 1;
+    top: -4px;
+    left: 50%;
+    width: 160px;
+    height: 32px;
+    margin-left: -80px;
+    touch-action: none;
   }
-  .tool[data-do='fold'] svg {
-    transition: transform 0.4s var(--out);
+  .grip::before {
+    content: '';
+    width: 40px;
+    height: 5px;
+    border-radius: 3px;
+    background: color-mix(in oklab, var(--ink) 45%, var(--ground));
+  }
+  .grip + .head {
+    padding-top: 20px;
   }
   /* Folded, all but its top 162px slides below the window. */
   #panel.folded {
@@ -1840,9 +2256,6 @@ body.zen #art {
   }
   #panel.folded :is(.tabs, .scroll) {
     display: none;
-  }
-  #panel.folded .tool[data-do='fold'] svg {
-    transform: rotate(180deg);
   }
   .tabs {
     display: flex;
@@ -1884,60 +2297,28 @@ body.zen #art {
     height: 48px;
   }
   /* The phone in the hand is already a phone: no second bezel, no second island. */
-  body[data-mode='frame']:not(.duo) :is(.island, .punch, .corner, .homebar, .os-status) {
+  body.full :is(.island, .punch, .corner, .homebar, .os-status) {
     display: none;
   }
-  body[data-mode='frame']:not(.duo) .screen::before {
+  body.full .screen::before {
     display: none;
   }
-  body[data-mode='frame']:not(.duo) .mini {
-    transform: translateY(-19cqh);
-    transition: transform 0.4s var(--out);
-    will-change: transform;
-  }
-  body.zen[data-mode='frame']:not(.duo) .mini {
-    transform: none;
-  }
-  body.zen[data-mode='frame']:not(.duo) .corner {
+  body.zen.full .corner {
     display: flex;
   }
-  body.zen[data-mode='frame']:not(.duo) .homebar {
+  body.zen.full .homebar {
     display: block;
   }
-  #framebar {
-    left: 0;
-    right: 0;
-    bottom: 176px;
-    width: auto;
-    padding: 0 18px;
-  }
-  #framebar .segs {
-    grid-template-columns: 1fr 1.3fr;
-    gap: 18px;
-  }
-  #framebar p {
-    margin-top: 8px;
-    font-size: 14px;
-  }
-  #framebar p + p {
-    margin-top: 0;
-  }
-  #framebar::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: -50px 0 -176px;
-    background: linear-gradient(transparent, rgb(10 10 10 / 0.82) 122px);
+}
+/* Where the header is short, the mark stands for the name. */
+@media (max-width: 1099px) {
+  #mark span {
+    display: none;
   }
 }
 @media (max-width: 370px) {
   #hub > button[data-go] {
     width: 92px;
-    padding: 0 6px;
-  }
-  #save {
-    padding: 0 11px;
-    font-size: 14px;
   }
 }
 @media (max-height: 640px) and (min-width: 821px) {
@@ -2002,7 +2383,7 @@ body.bare #top::before {
     bottom: 204px;
   }
 }
-/* Wide enough to stand beside the dial, but still above the Back button. */
+/* Wide enough to stand beside the dial. */
 @media (min-width: 1801px) {
   #title {
     bottom: 96px;
@@ -2011,8 +2392,14 @@ body.bare #top::before {
 @media (max-width: 820px) {
   #title::before {
     left: -18px;
-    bottom: -170px;
+    bottom: -232px;
     width: 160vw;
     height: 66vh;
+  }
+}
+/* Clear of the row of buttons over the dial. */
+@media (min-width: 821px) and (max-width: 960px) {
+  #title {
+    bottom: 250px;
   }
 }
