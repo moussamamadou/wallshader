@@ -140,6 +140,8 @@ How it carries through:
 - **Lock Screen to Home Screen** in Save is one 0.75 s movement (the owner's request; before, it cut): the clock and what is under it lift away and
   are gone before the widgets and apps come up, lowest row first, and the way back is the reverse. The camera, the bar at the foot and the
   wallpaper never move. A tap half way turns it round from where it is. The line under the choice slides across. See `unlock.ts`.
+  On the foldable the signal ring is on both screens but lower on the Home Screen, under the time. Showing both rings for a moment made them overlap (found by the
+  owner), so now there is one ring: it slides down before the time appears, and up only once the time has gone.
 - **What opens from a button comes out of it** and goes back into it (the owner's request; before, the menu cut in and out): the menu, the artwork
   list and the i card grow from their corner in half a second with their rows following, and close backwards at twice the speed. A press half way turns it round. The two lines
   of the menu button cross while it is open. The box is `hidden` from the moment it starts to close, so nothing else waits for it. See `popup.ts`.
