@@ -202,6 +202,109 @@ button {
   }
 }
 
+/* The keys, in two columns over the picture. Touch screens have no use for them. */
+@media (hover: none) {
+  #t-keys {
+    display: none !important;
+  }
+}
+#keys {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  width: min(760px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  background: var(--ground);
+  color: var(--ink);
+}
+#keys::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+#keys[open] {
+  animation: rise 0.35s var(--out);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+#keys > div {
+  padding: 22px 28px 14px;
+  columns: 2;
+  column-gap: 48px;
+}
+#keys header {
+  column-span: all;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+#keys h2 {
+  outline: none;
+  font-size: 20px;
+  font-weight: 620;
+}
+#keys .close {
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  display: grid;
+  place-items: center;
+}
+#keys svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+#keys section {
+  break-inside: avoid;
+  padding-bottom: 20px;
+}
+#keys h3 {
+  font-size: 14px;
+  font-weight: 560;
+  color: var(--soft);
+  padding-bottom: 4px;
+}
+#keys dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 36px;
+}
+#keys dt {
+  font-weight: 520;
+}
+#keys dd {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+#keys kbd {
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in oklab, var(--ink) 13%, var(--ground));
+  border-radius: 5px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
+@media (max-width: 640px) {
+  #keys > div {
+    columns: 1;
+  }
+}
+
 /* The artworks: one place in every mode, over the dial */
 #switch {
   position: absolute;

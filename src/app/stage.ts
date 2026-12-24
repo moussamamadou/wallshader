@@ -107,6 +107,8 @@ export class Stage {
     look: { ...lookOf(doc, r.w / r.h), quiet: 0 },
     zone: [0.2, 0.2, 0],
   });
+  /** The two looks to draw while one melts into the other, and how far that has come. The app replaces this. */
+  melt: (doc: Doc) => { a: Doc; b: Doc; v: number; inward: boolean } | null = () => null;
   /** While exporting, the screen holds still and the GPU belongs to the export. */
   hold = false;
   /** While a phone folds, it is drawn over the stage, which leaves its place empty. */
@@ -505,8 +507,9 @@ export class Stage {
       draw(1, this.pair.b, doc);
       e.present({ ...base, a: this.pair.a, b: this.pair.b, fadeB: this.pairFade.v, grain: [doc.grain, doc.grain] });
     } else {
-      const A = this.store.docFor(ARTS[wrap(from)].id),
-        B = this.store.docFor(ARTS[wrap(to)].id);
+      const melt = turning ? null : this.melt(doc);
+      const A = melt?.a ?? this.store.docFor(ARTS[wrap(from)].id),
+        B = melt?.b ?? this.store.docFor(ARTS[wrap(to)].id);
       // Both pictures turn with the dial, and further than it does. Where the screen is narrow they turn less, as there is less picture beside it to
       // turn in.
       const angle = Math.min(this.geared() * TURN, (1.1 * l.w) / far) * way,
@@ -515,13 +518,14 @@ export class Stage {
       const swell = 1 + (1 - go) * 0.05,
         change = go > 0 ? { r, shadow, turn, swell } : undefined;
       // Two pictures at once cost twice as much, so both are drawn smaller. As soon as only one shows, it is sharp again while it still moves.
-      const whole = !change ? 0 : r > far ? 1 : -1;
+      const whole = melt ? -1 : !change ? 0 : r > far ? 1 : -1;
       const share = whole < 0 ? 0.75 : 1;
       if (whole !== 1) draw(0, l, A, share, change && this.shown(r, far, turn[0], 1));
       if (whole !== 0) draw(1, l, B, share, change && this.shown(0, r, turn[1], swell));
       e.present({
         ...base,
         change,
+        melt: melt ? { v: melt.v, near, far, inward: melt.inward } : undefined,
         a: this.away && !this.dim.v ? { x: -9, y: -9, w: 1, h: 1, r: 0 } : l,
         grain: [A.grain, B.grain],
         dim: this.dim.v,

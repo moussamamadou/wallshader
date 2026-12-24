@@ -373,7 +373,24 @@ async function boot() {
   /** An edit being looked at before it is chosen. Nothing is stored until it is. */
   let trial: { doc: Doc; k: number } | null = null;
   const shown = (doc: Doc) =>
-    trial && trial.doc.art === doc.art && app.mode === 'create' ? between(doc, trial.doc, trial.k) : doc;
+    trial && doc === store.current && trial.doc.art === doc.art && app.mode === 'create'
+      ? between(doc, trial.doc, trial.k)
+      : doc;
+  /** What cannot be passed through in steps, such as a number of ribbons or the arrangement, melts from one picture into the other. */
+  stage.melt = (doc) => {
+    const t =
+      trip ??
+      (trial && trial.doc.art === doc.art && app.mode === 'create'
+        ? { from: doc, to: trial.doc, k: trial.k, inward: false }
+        : null);
+    if (!t || t.to.art !== doc.art || t.k <= 0 || t.k >= 1) return null;
+    if (
+      t.from.seed === t.to.seed &&
+      store.def.params.every((p) => !p.step || t.from.params[p.id] === t.to.params[p.id])
+    )
+      return null;
+    return { a: between(t.from, t.to, t.k, t.from), b: between(t.from, t.to, t.k, t.to), v: t.k, inward: t.inward };
+  };
   function tryOn(to: Doc | null) {
     if (!to) {
       if (!trial) return;
@@ -962,6 +979,16 @@ async function boot() {
   /** Travel from one look to another instead of cutting. Only numbers travel. */
   let blending: gsap.core.Tween | undefined;
   let pending: Doc | null = null;
+  /** The journey itself, for the picture. */
+  let trip: { from: Doc; to: Doc; k: number; inward: boolean } | null = null;
+  let arrive: (() => void)[] = [];
+  /** Wait for the change still travelling, and hurry it, so taps in quick succession flow into each other instead of cutting. */
+  async function arrival() {
+    while (pending) {
+      blending?.timeScale(3.5);
+      await new Promise<void>((r) => arrive.push(r));
+    }
+  }
   /** The document as it will be once the current change has landed. */
   const aim = () => pending ?? store.current;
   /** Land the change that is still travelling, so the next edit, undo or save starts from the real thing. */
@@ -969,25 +996,44 @@ async function boot() {
     if (!pending) return;
     blending?.kill();
     const to = pending;
-    pending = null;
+    pending = trip = null;
     store.set(to);
     store.commit();
+    const waiting = arrive;
+    arrive = [];
+    waiting.forEach((go) => go());
   }
-  /** A look part of the way from one to another. */
-  function between(from: Doc, to: Doc, k: number): Doc {
+  /** A look part of the way from one to another. What goes in whole steps is taken from `steps`. */
+  function between(from: Doc, to: Doc, k: number, steps = k < 0.5 ? from : to): Doc {
     if (k <= 0) return from;
     if (k >= 1) return to;
     const n = copyDoc(to);
-    n.seed = k < 0.5 ? from.seed : to.seed;
-    for (const p of store.def.params)
+    const mid = (a: number, b: number) => a + (b - a) * k;
+    n.seed = steps.seed;
+    for (const p of store.def.params) {
+      const a = from.params[p.id],
+        b = to.params[p.id];
+      // An angle goes the short way round.
       n.params[p.id] = p.step
-        ? (k < 0.5 ? from : to).params[p.id]
-        : from.params[p.id] + (to.params[p.id] - from.params[p.id]) * k;
+        ? steps.params[p.id]
+        : p.id === 'light' && p.min < -3
+          ? wrap(mid(a, a + wrap(b - a + Math.PI, 2 * Math.PI) - Math.PI) + Math.PI, 2 * Math.PI) - Math.PI
+          : mid(a, b);
+    }
+    n.motion = mid(from.motion, to.motion);
+    for (const s of SLOTS) {
+      const f = from.framing[s],
+        g = n.framing[s];
+      for (const id of ['x', 'y', 'zoom', 'turn', 'quiet'] as const) g[id] = mid(f[id], g[id]);
+      const c = from.crop[s],
+        d = n.crop[s];
+      if (c && d && c.a === d.a) for (const id of ['x', 'y', 's'] as const) d[id] = mid(c[id], d[id]);
+    }
     n.grain = from.grain + (to.grain - from.grain) * k;
     n.palette = to.palette.map((c, i) => mixHex(from.palette[i], c, k)) as Palette;
     return n;
   }
-  function blend(to: Doc) {
+  function blend(to: Doc, seconds = 0.6) {
     // Start from what is on screen, which may already be the edit itself.
     const from = copyDoc(shown(store.current));
     if (trial) {
@@ -1001,14 +1047,28 @@ async function boot() {
       landed();
       return;
     }
+    travel(from, to, seconds, false);
+  }
+  function travel(from: Doc, to: Doc, seconds: number, inward: boolean) {
     pending = to;
-    const k = { t: 0 };
-    blending = gsap.to(k, {
-      t: 1,
-      duration: 0.6,
-      ease: 'power3.inOut',
+    const t = (trip = { from, to, k: 0, inward });
+    // Undoing a move puts the picture back in its place on the screen as well.
+    const placed = JSON.stringify([from.crop, from.framing]) !== JSON.stringify([to.crop, to.framing]);
+    let toned = false;
+    blending = gsap.to(t, {
+      k: 1,
+      duration: seconds,
+      ease: 'sine.inOut',
       onUpdate: () => {
-        store.set(copyDoc(between(from, to, k.t)));
+        store.set(copyDoc(between(from, to, t.k)));
+        if (placed) {
+          Object.assign(part, partFor());
+          place();
+        }
+        if (!toned && t.k > 0.5) {
+          toned = true;
+          paintRoom(to);
+        }
       },
       onComplete: () => {
         land();
@@ -1156,7 +1216,7 @@ async function boot() {
       const x = $<HTMLButtonElement>(id);
       if (x.disabled !== none) x.disabled = none;
     };
-    off('#q-undo', !store.canUndo && !pending);
+    off('#q-undo', !store.canUndo && !(pending && !trip?.inward));
     off('#q-redo', !store.canRedo);
     const n = store.favourites.length,
       count = $('#q-kept b');
@@ -2601,29 +2661,64 @@ async function boot() {
     setDial();
     judgeSoon(400);
   }
+  /** Go back or forward one step. On the same artwork the picture travels there, an undo closing in on the dial and a redo spreading from it. */
+  async function step(way: 'undo' | 'redo') {
+    if (job) return;
+    await arrival();
+    const from = copyDoc(shown(store.current));
+    if (!store[way]()) return;
+    const to = adopt(copyDoc(store.current));
+    if (from.art !== to.art || stage.reduced) {
+      afterJump(true);
+      return;
+    }
+    if (trial) {
+      gsap.killTweensOf(trial);
+      trial = null;
+    }
+    // The history already stands at the end of the journey. Only the picture still has to get there.
+    store.set(to);
+    store.absorb();
+    store.set(copyDoc(from));
+    travel(from, to, 0.6, way === 'undo');
+    nod(`#q-${way}`, way === 'undo' ? -1 : 1);
+    build();
+    sync();
+  }
+  /** The button answers with a small turn of its icon. */
+  function nod(id: string, way: number) {
+    if (stage.reduced) return;
+    $(`${id} svg`).animate(
+      [{ transform: 'none' }, { transform: `rotate(${way * 28}deg)`, offset: 0.35 }, { transform: 'none' }],
+      { duration: 460, easing: 'cubic-bezier(0.3, 0, 0.2, 1)' },
+    );
+  }
+  let rolling = false;
   const tools = {
-    undo: () => {
-      land();
-      afterJump(store.undo());
-    },
-    redo: () => {
-      land();
-      afterJump(store.redo());
-    },
+    undo: () => void step('undo'),
+    redo: () => void step('redo'),
     kept: () => (app.mode === 'kept' ? leave() : go('kept')),
     shuffle: async () => {
-      if (job) return;
-      sound.detent();
-      // Roll a few, look at each, keep the first that is neither flat nor blown out.
+      if (job || rolling) return;
+      rolling = true;
       let pick = randomise(aim());
-      for (let i = 0; i < 5; i++) {
-        const px = await engine.sample(lookOf(pick, canvas()), stage.phase, win.w, win.h, [0.2, 0.2, 0]);
-        const s = stats(px, 0, 1, 0, 1);
-        const range = Math.sqrt(s.hi) - Math.sqrt(s.lo);
-        if (range > 0.16 && s.mid < 0.86) break;
-        pick = randomise(aim());
+      sound.detent();
+      nod('#q-random', 1);
+      try {
+        // Roll a few, look at each, keep the first that is neither flat nor blown out.
+        for (let i = 0; i < 5; i++) {
+          const px = await engine.sample(lookOf(pick, canvas()), stage.phase, win.w, win.h, [0.2, 0.2, 0]);
+          const s = stats(px, 0, 1, 0, 1);
+          const range = Math.sqrt(s.hi) - Math.sqrt(s.lo);
+          if (range > 0.16 && s.mid < 0.86) break;
+          pick = randomise(aim());
+        }
+        await arrival();
+      } finally {
+        rolling = false;
       }
-      blend(pick);
+      // The look was rolled from the artwork on screen. If that has changed meanwhile, let it go.
+      if (pick.art === store.current.art && !job) blend(pick, 0.8);
     },
     keep: () => {
       land();
@@ -2644,6 +2739,7 @@ async function boot() {
         say('This preview cannot carry a link. Add it to your favourites instead.');
         return;
       }
+      land();
       const url = `${location.origin}${location.pathname}#w=${encodeDoc(store.current, stage.playing ? undefined : wrap(stage.phase, 1))}`;
       try {
         await navigator.clipboard.writeText(url);
@@ -2687,6 +2783,22 @@ async function boot() {
       showMenu(false);
       void tools[id]();
     });
+
+  /* The list of keys, for people at a keyboard. */
+  const keys = $<HTMLDialogElement>('#keys');
+  if (!/Mac|iP(hone|ad|od)/.test(navigator.platform))
+    keys.querySelectorAll('[data-pc]').forEach((k) => (k.textContent = (k as HTMLElement).dataset.pc!));
+  const showKeys = () => {
+    showMenu(false);
+    showPieces(false);
+    keys.showModal();
+  };
+  $('#t-keys').addEventListener('click', showKeys);
+  // The dialog fills its own box, so a press on the dialog itself is a press outside that box.
+  keys.addEventListener('click', (e) => {
+    if (e.target === keys || (e.target as HTMLElement).closest('.close')) keys.close();
+  });
+  keys.addEventListener('close', () => (document.activeElement as HTMLElement | null)?.blur());
 
   for (const [id, run] of [
     ['#q-undo', tools.undo],
@@ -2750,9 +2862,21 @@ async function boot() {
     const el = e.target as HTMLElement;
     if (el.matches?.('input[type=number]')) return;
     const k = e.key.toLowerCase();
+    if (keys.open) {
+      if (k === '?') keys.close();
+      return;
+    }
     if ((e.metaKey || e.ctrlKey) && k === 'z') {
       e.preventDefault();
       tools[e.shiftKey ? 'redo' : 'undo']();
+      return;
+    }
+    // The browser would save the page, which is no use to anyone here.
+    if ((e.metaKey || e.ctrlKey) && k === 's' && !e.shiftKey && !e.altKey) {
+      e.preventDefault();
+      if (app.zen || job || e.repeat) return;
+      if (framing()) $<HTMLButtonElement>('.go', sheet).click();
+      else go('export');
       return;
     }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -2775,12 +2899,24 @@ async function boot() {
       } else if (app.mode !== 'explore') leave();
       return;
     }
-    if (k === ' ' && !el.matches?.('button, input')) {
+    // A slider has no use for the space bar or for letters, so they keep their meaning after one has been moved.
+    const slider = el.matches?.('input[type=range]');
+    if (k === ' ' && (slider || !el.matches?.('button, input'))) {
       e.preventDefault();
       shutter();
       return;
     }
-    if (el.matches?.('input') || el.closest?.('#menu, #pieces')) return;
+    if (k === '?') {
+      showKeys();
+      return;
+    }
+    if ((el.matches?.('input') && !(slider && k.length === 1)) || el.closest?.('#menu, #pieces')) return;
+    // By place on the keyboard, as some layouts need Shift for a figure.
+    const nth = /^Digit([1-4])$/.exec(e.code)?.[1];
+    if (nth && framing()) {
+      if (!job) sheet.querySelectorAll<HTMLElement>('[data-for]')[+nth - 1]?.click();
+      return;
+    }
     const arrow = (
       { arrowright: [1, 0], arrowleft: [-1, 0], arrowup: [0, -1], arrowdown: [0, 1] } as Record<
         string,
@@ -2815,6 +2951,8 @@ async function boot() {
       h: tools.hide,
       c: () => (app.mode === 'create' ? leave() : go('create')),
       s: () => (framing() ? leave() : go('export')),
+      f: tools.kept,
+      a: () => showPieces(true),
       // Preview used to be a screen of its own.
       p: () => (framing() ? leave() : go('export')),
     };
@@ -2843,6 +2981,7 @@ async function boot() {
         gesture ||
         !menu.hidden ||
         !pieces.hidden ||
+        keys.open ||
         document.activeElement?.matches(':focus-visible')
       )
         return;

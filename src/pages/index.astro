@@ -11,8 +11,41 @@ const dock = [
   ],
   [
     { id: 'keep', label: 'Keep', hint: 'Add to favourites (K)', path: 'M12 20S4 15 4 9.2A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 8 2.2C20 15 12 20 12 20Z' },
-    { id: 'kept', label: 'Favourites', hint: 'Open your favourites', path: 'M6.5 4h11v16.5L12 16l-5.5 4.5z' },
+    { id: 'kept', label: 'Favourites', hint: 'Open your favourites (F)', path: 'M6.5 4h11v16.5L12 16l-5.5 4.5z' },
   ],
+];
+
+/** Every key, grouped as the screen is. A key that differs off the Mac is written as `Mac|elsewhere`. */
+const shortcuts: [string, [string, ...string[]][]][] = [
+  ['Artwork', [
+    ['Previous or next', '↑', '↓'],
+    ['All artworks', 'A'],
+    ['Random variation', 'R'],
+    ['Undo', '⌘|Ctrl', 'Z'],
+    ['Redo', '⇧|Shift', '⌘|Ctrl', 'Z'],
+  ]],
+  ['Time', [
+    ['Freeze or play', 'Space'],
+    ['Back or forward', '←', '→'],
+  ]],
+  ['Panels', [
+    ['Customise', 'C'],
+    ['Save', 'S'],
+    ['Favourites', 'F'],
+    ['Close', 'Esc'],
+  ]],
+  ['In Save', [
+    ['Choose the screen', '1', '2', '3', '4'],
+    ['Move the picture', '⇧|Shift', '← ↑ ↓ →'],
+    ['Save the file', '⌘|Ctrl', 'S'],
+  ]],
+  ['More', [
+    ['Add to favourites', 'K'],
+    ['Hide or show controls', 'H'],
+    ['Copy design link', 'L'],
+    ['Sound', 'M'],
+    ['This list', '?'],
+  ]],
 ];
 ---
 <!doctype html>
@@ -36,7 +69,7 @@ const dock = [
         <button id="mark" type="button" aria-label="Wallshader, back to Explore"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 24a14.5 14.5 0 0 1 26 0" /><path class="tip" d="M12 6h8l-4 7z" /></svg><span>Wallshader</span></button>
         <nav id="switch" aria-label="Artworks">
           <button type="button" id="prev" aria-label="Previous artwork" title="Previous artwork (up arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
-          <button type="button" id="now" aria-expanded="false" aria-controls="pieces" title="All artworks"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg></button>
+          <button type="button" id="now" aria-expanded="false" aria-controls="pieces" title="All artworks (A)"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg></button>
           <button type="button" id="next" aria-label="Next artwork" title="Next artwork (down arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
           <div id="pieces" hidden></div>
         </nav>
@@ -47,6 +80,7 @@ const dock = [
         <div id="menu" hidden>
           <button type="button" id="t-link" aria-keyshortcuts="L"><span>Copy design link</span><kbd aria-hidden="true">L</kbd></button>
           <button type="button" id="t-sound" aria-keyshortcuts="M"><span>Turn sound on</span><kbd aria-hidden="true">M</kbd></button>
+          <button type="button" id="t-keys" aria-haspopup="dialog" aria-keyshortcuts="?"><span>Keyboard shortcuts</span><kbd aria-hidden="true">?</kbd></button>
         </div>
       </header>
 
@@ -60,13 +94,13 @@ const dock = [
 
       <canvas id="dial" role="slider" tabindex="0"></canvas>
       <nav id="hub" aria-label="Studio">
-        <button type="button" data-go="create" aria-pressed="false">Customise</button>
+        <button type="button" data-go="create" title="Customise (C)" aria-pressed="false">Customise</button>
         <button type="button" id="shutter" aria-label="Freeze">
           <canvas id="gauge" aria-hidden="true"></canvas><i id="cap"></i>
           <span class="live"><svg viewBox="-44 -44 88 88" aria-hidden="true"><path d="M-6.5 -19H-2V-5.5H-6.5ZM2 -19H6.5V-5.5H2Z" /></svg><b>Freeze</b></span>
           <span class="held"><svg viewBox="-44 -44 88 88" aria-hidden="true"><path d="M-5 -20L8 -12L-5 -4Z" /></svg><b>Play</b></span>
         </button>
-        <button type="button" data-go="export" aria-pressed="false">Save</button>
+        <button type="button" data-go="export" title="Save (S)" aria-pressed="false">Save</button>
       </nav>
       <div id="quick" role="group" aria-label="This artwork">
         {dock.map((group) => <div>{group.map((q) => <button type="button" id={`q-${q.id}`} title={q.hint}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={q.path} /></svg><span>{q.label}</span>{q.id === 'kept' && <b hidden></b>}</button>)}</div>)}
@@ -75,6 +109,12 @@ const dock = [
       <button type="button" id="show" hidden>Show controls</button>
       <p id="toast" role="status"></p>
     </main>
+    <dialog id="keys" aria-labelledby="keys-title">
+      <div>
+        <header><h2 id="keys-title" tabindex="-1" autofocus>Keyboard shortcuts</h2><button type="button" class="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button></header>
+        {shortcuts.map(([name, rows]) => <section><h3>{name}</h3><dl>{rows.map(([what, ...keys]) => <div><dt>{what}</dt><dd>{keys.map((k) => { const [mac, pc] = k.split('|'); return <kbd data-pc={pc}>{mac}</kbd>; })}</dd></div>)}</dl></section>)}
+      </div>
+    </dialog>
     <noscript><p class="stop">Wallshader draws everything live in your browser, so it needs JavaScript.</p></noscript>
     <script>import '../app/main';</script>
   </body>

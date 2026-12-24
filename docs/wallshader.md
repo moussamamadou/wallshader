@@ -58,6 +58,11 @@ nothing counts real taps.
 - **One row by the dial** holds what is done again and again: Undo, Redo and Random, then Keep and Favourites with its count. It is
   one pill just over the ring, or over the sheet, on every size of window, so the ring holds only time, Customise, Freeze and Save. It was
   inside the ring on broad windows, where it sank below the pills and crowded the curve. Undo and Redo are dimmed when there is nothing to do.
+- **Every key is listed** under Keyboard shortcuts in the menu, or with `?`. Beside the older keys, F opens Favourites, A the artworks, 1 to 4 choose
+  the screen in Save, and Ctrl or Cmd S opens Save and then saves. The list is not offered on touch screens.
+- **A change of look travels.** Colours and shape glide, and what cannot (the arrangement, a number of ribbons) melts from one picture into the
+  other over a soft edge that spreads from the dial. Before, those two cut halfway. Random takes 0.8 s, undo and redo 0.6 s, and an undo closes
+  back in on the dial. A tap during a change hurries it to its end first, so quick taps flow. With two screens in Both, the arrangement still cuts.
 - **Customise and Save** are filled pills either side of Freeze. Save is the bright one.
 - **Shape steps stack.** Each thumbnail carries a plus or a minus for the way the next tap goes.
 - **Every slider has a mark where it starts.** A double click or double tap, or Backspace, puts one back. Reset all sliders, and Reset beside the
