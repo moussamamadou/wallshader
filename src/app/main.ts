@@ -197,7 +197,7 @@ async function boot() {
     const foot =
       small() && app.mode === 'export'
         ? Math.round(win.h * 0.5) + 14
-        : hump() + (small() && app.mode === 'frame' ? 200 : 14);
+        : hump() + (small() && app.mode === 'frame' ? 216 : 14);
     // The preview's own controls stand to the left of a wide screen.
     const left = !small() && app.mode === 'frame' ? 320 : 0;
     // A folding phone keeps room below it for the button that opens and closes it.
@@ -1022,8 +1022,10 @@ async function boot() {
   };
   const tool = (id: keyof typeof icons, label: string) =>
     `<button type="button" class="tool" data-do="${id}" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[id]}"/></svg></button>`;
+  /** The way back to the collection. A wide window has its own beside the timeline; a small one needs it wherever it is. */
+  const out = '<button type="button" class="out" data-do="browse">Browse artworks</button>';
   const headOf = (name: string, tools: string) =>
-    `<div class="head"><h3 id="work">${name}</h3>${tools}${tool('close', 'Close')}</div>`;
+    `${out}<div class="head"><h3 id="work">${name}</h3>${tools}${tool('close', 'Close')}</div>`;
 
   function build() {
     const def = store.def;
@@ -1048,7 +1050,7 @@ async function boot() {
           .map(([g, l]) => `<button type="button" data-group="${g}" aria-pressed="${g === app.group}">${l}</button>`)
           .join('')}</div>
         <div class="scroll" data-show="${app.group}">
-          <section class="g-shape"><h4>Shape</h4><div class="moves">${[0, 1, 2].map((i) => `<button type="button" data-move="${i}"><span class="pic"></span><b></b></button>`).join('')}</div></section>
+          <section class="g-shape"><h4>Shape</h4><div class="moves">${[0, 1, 2].map((i) => `<button type="button" data-move="${i}"><span class="pic"></span><b></b></button>`).join('')}</div><button type="button" class="act" data-do="shuffle">Random variation</button></section>
           <section class="g-colour"><h4>Colour</h4><div class="hues">${def.presets.map((p, i) => `<button type="button" data-hue="${i}"><span class="bar">${p.palette.map((c) => `<i style="background:${c}"></i>`).join('')}</span>${esc(p.name)}</button>`).join('')}</div></section>
           <section class="g-fine"><button type="button" class="reveal" data-do="fine" aria-expanded="${app.group === 'fine'}">Fine-tune</button><div class="fine">
             ${groupsOf(def)
@@ -1065,7 +1067,7 @@ async function boot() {
       drawThumbs();
     } else if (app.mode === 'export') buildExport();
     else {
-      sheet.innerHTML = `${headOf('Favourites', '')}<div class="scroll">${store.favourites.length ? `<div class="moves">${store.favourites.map((f, i) => `<button type="button" data-kept="${i}"><span class="pic"></span><b>${esc(f.name)}</b></button>`).join('')}</div>` : '<p>Nothing kept yet. When a frame feels right, choose “Add to favourites” in the menu and it will wait for you here, with its colours, shape and crop.</p>'}</div>`;
+      sheet.innerHTML = `${headOf('Favourites', '')}<div class="scroll">${store.favourites.length ? `<div class="moves">${store.favourites.map((f, i) => `<div class="keep"><button type="button" data-kept="${i}"><span class="pic"></span><b>${esc(f.name)}</b></button><button type="button" class="drop" data-drop="${i}" aria-label="Remove ${esc(f.name)} from favourites" title="Remove"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons.close}"/></svg></button></div>`).join('')}</div>` : '<p>Nothing kept yet. When a frame feels right, choose Keep beside the artwork and it will wait for you here, with its colours, shape and crop.</p>'}</div>`;
       sheet.querySelectorAll<HTMLElement>('.pic').forEach((el, i) => {
         const d = decodeDoc(store.favourites[i].code);
         if (d) thumb(smallLook(adopt(d.doc)), d.phase ?? 0.12, el);
@@ -1092,7 +1094,7 @@ async function boot() {
       'Aim',
       [
         ['tall', 'Phone'],
-        ['duo', small() ? 'Duo' : 'iPhone Duo'],
+        ['duo', 'Foldable'],
         ['wide', 'Desktop'],
       ],
       duo ? 'duo' : tall ? 'tall' : 'wide',
@@ -1108,9 +1110,9 @@ async function boot() {
           )
         : ''
     }</div>
-      <p class="how">Drag to move the picture. ${small() ? 'Pinch' : 'Scroll'} to resize it.</p>
+      <p class="how">${small() ? 'Drag to move, pinch to resize, tap to hide controls.' : 'Drag to move the picture, scroll to resize it. Click it to hide the controls.'}</p>
       <p class="read"><span id="reading"></span> <button type="button" id="calm" data-do="calm" hidden></button></p>
-      <button type="button" id="peek" data-do="peek">Hide controls</button>`;
+      ${out}`;
     judgeSoon(0);
   }
   const dims = () => {
@@ -1125,8 +1127,8 @@ async function boot() {
       redo = sheet.querySelector<HTMLButtonElement>('[data-do=redo]');
     if (undo) undo.disabled = !store.canUndo && !pending;
     if (redo) redo.disabled = !store.canRedo;
-    write($('#t-keep'), store.isFavourite(heldPhase()) ? 'Remove from favourites' : 'Add to favourites');
-    write($('#t-kept'), `Favourites${store.favourites.length ? `, ${store.favourites.length}` : ''}`);
+    syncQuick();
+    write($('#t-kept span'), `Favourites${store.favourites.length ? `, ${store.favourites.length}` : ''}`);
     if (app.mode === 'create') write($('#work'), `${store.def.name} · ${paletteName(d)}`);
     sheet
       .querySelectorAll<HTMLElement>('[data-hue]')
@@ -1150,6 +1152,23 @@ async function boot() {
     });
     const no = sheet.querySelector('[data-seedno]');
     if (no) write(no, `Variation ${c.seed}`);
+  }
+  /** The buttons beside the artwork, and their twin in the menu for the places where they do not fit. */
+  let quickFor = '';
+  const quickKey = () => `${store.current.art} ${stage.playing ? '' : stage.phase}`;
+  function syncQuick() {
+    quickFor = quickKey();
+    const kept = store.isFavourite(heldPhase()),
+      words = kept ? 'Remove from favourites' : 'Add to favourites',
+      b = $('#q-keep');
+    write($('#t-keep span'), words);
+    write($('span', b), kept ? 'Kept' : 'Keep');
+    attr(b, 'title', `${words} (K)`);
+    attr(b, 'aria-label', words);
+    b.classList.toggle('on', kept);
+    const none = !store.canUndo && !pending,
+      undo = $('#q-undo');
+    if (undo.hidden !== none) undo.hidden = none;
   }
   const attr = (el: Element, k: string, v: string) => {
     if (el.getAttribute(k) !== v) el.setAttribute(k, v);
@@ -1287,6 +1306,21 @@ async function boot() {
     } else if (d.kept) {
       const k = decodeDoc(store.favourites[+d.kept].code);
       if (k) open(adopt(k.doc), k.phase);
+    } else if (d.drop) {
+      const back = store.dropFavourite(+d.drop);
+      build();
+      (
+        $(`[data-drop="${Math.min(+d.drop, store.favourites.length - 1)}"]`, sheet) ?? $('[data-do=close]', sheet)
+      )?.focus({
+        preventScroll: true,
+      });
+      say('Removed from favourites', {
+        label: 'Undo',
+        run: () => {
+          back();
+          if (app.mode === 'kept') build();
+        },
+      });
     } else if (d.seed) {
       land();
       store.current.seed = clamp(store.current.seed + +d.seed, 1, 999);
@@ -1319,7 +1353,9 @@ async function boot() {
       const f = panel.classList.toggle('folded');
       b.setAttribute('aria-expanded', String(!f));
     } else if (d.do === 'close') leave();
-    else if (d.do === 'peek') zen(true);
+    else if (d.do === 'browse') browse();
+    else if (d.do === 'shuffle') void tools.shuffle();
+    else if (d.do === 'link') void tools.link();
     else if (d.do === 'fine') {
       app.group = app.group === 'fine' ? 'shape' : 'fine';
       build();
@@ -1451,7 +1487,7 @@ async function boot() {
         'For',
         [
           ['phone', 'Phone'],
-          ['duo', 'Duo'],
+          ['duo', 'Foldable'],
           ['desktop', 'Desktop'],
           ['both', 'Both'],
         ],
@@ -1712,7 +1748,7 @@ async function boot() {
                   : app.device.kind === 'android'
                     ? 'Next: open it in your gallery and choose Set as wallpaper.'
                     : 'Next: choose it in your wallpaper settings.';
-      app.saved = `<p class="ok"><b>${out.length > 1 ? 'Both saved' : 'Saved'}, ${size}</b><br/>${next}</p>`;
+      app.saved = `<p class="ok"><b>${out.length > 1 ? 'Both saved' : 'Saved'}, ${size}</b><br/>${next}</p><p><button type="button" class="link" data-do="link">Copy a link to this design</button></p>`;
       say(`${out.length > 1 ? 'Both files' : store.def.name} saved, ${size}`);
     } catch (e) {
       if (e instanceof ex.Cancelled) say('Export cancelled. Nothing was saved.');
@@ -2060,6 +2096,8 @@ async function boot() {
     trailing = turning;
     gauge.draw(ph, sweepAt, dial.tone);
     dial.draw();
+    // Another artwork or another moment may or may not be a favourite. Asked once it has come to rest.
+    if (!turning && !scrubbing && quickFor !== quickKey()) syncQuick();
   };
 
   /* ---------- Hands on the picture ---------- */
@@ -2365,12 +2403,22 @@ async function boot() {
   /* ---------- Tools ---------- */
 
   let toastT = 0;
-  function say(msg: string) {
+  function say(msg: string, act?: { label: string; run: () => void }) {
     const t = $('#toast');
     t.textContent = msg;
+    if (act) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = act.label;
+      b.addEventListener('click', () => {
+        t.classList.remove('show');
+        act.run();
+      });
+      t.append(b);
+    }
     t.classList.add('show');
     clearTimeout(toastT);
-    toastT = window.setTimeout(() => t.classList.remove('show'), 3200);
+    toastT = window.setTimeout(() => t.classList.remove('show'), act ? 5000 : 3200);
   }
   function afterJump(done: boolean) {
     if (!done) return;
@@ -2423,12 +2471,13 @@ async function boot() {
             ? 'Added to favourites, with its colours and shape.'
             : 'Added to favourites, with this exact frame.'
           : 'Removed from favourites',
+        added && app.mode !== 'kept' ? { label: 'View', run: tools.kept } : undefined,
       );
       if (app.mode === 'kept') build();
     },
     link: async () => {
       if ((window as any).claude?.use) {
-        say('This preview cannot carry a link. Keep the piece from the menu instead.');
+        say('This preview cannot carry a link. Add it to your favourites instead.');
         return;
       }
       const url = `${location.origin}${location.pathname}#w=${encodeDoc(store.current, stage.playing ? undefined : wrap(stage.phase, 1))}`;
@@ -2446,7 +2495,7 @@ async function boot() {
     },
     sound: () => {
       const on = sound.toggle();
-      $('#t-sound').textContent = on ? 'Turn sound off' : 'Turn sound on';
+      $('#t-sound span').textContent = on ? 'Turn sound off' : 'Turn sound on';
       say(on ? 'Sound on' : 'Sound off');
     },
     hide: () => zen(true),
@@ -2469,10 +2518,21 @@ async function boot() {
     },
     true,
   );
-  for (const id of ['kept', 'keep', 'shuffle', 'link', 'sound', 'hide'] as const)
+  for (const id of ['kept', 'keep', 'link', 'sound', 'hide'] as const)
     $(`#t-${id}`).addEventListener('click', () => {
       showMenu(false);
       void tools[id]();
+    });
+
+  for (const [id, run] of [
+    ['undo', tools.undo],
+    ['keep', tools.keep],
+    ['random', tools.shuffle],
+  ] as const)
+    $(`#q-${id}`).addEventListener('click', (e) => {
+      // After a click the space bar should still mean Freeze and Play.
+      if (e.detail) (e.currentTarget as HTMLElement).blur();
+      void run();
     });
 
   let veiled: HTMLElement | null = null,
@@ -2646,7 +2706,11 @@ async function boot() {
   body.classList.remove('boot');
   title();
   lower();
-  gsap.fromTo(['#top', '#hub'], { opacity: 0 }, { opacity: 1, duration: 0.8, delay: 0.5, clearProps: 'opacity' });
+  gsap.fromTo(
+    ['#top', '#hub', '#quick'],
+    { opacity: 0 },
+    { opacity: 1, duration: 0.8, delay: 0.5, clearProps: 'opacity' },
+  );
   judgeSoon(150);
   wake();
   (window as any).__wallshader = { stage, store, engine, app, go, dial, part };

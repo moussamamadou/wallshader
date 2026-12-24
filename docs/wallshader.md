@@ -31,7 +31,7 @@ crop starts at a place picked by eye for each piece (`PORTRAIT` in `src/app/move
 the clock needs. A phone crop may be wider than the canvas, because the art continues past it. Closing any of them returns to exactly the moment and
 composition it was opened from.
 
-In Preview a tap on the artwork, H or the Hide controls button clears the interface and leaves the phone, its clock and
+In Preview a tap on the artwork or H clears the interface and leaves the phone, its clock and
 the picture exactly where they were. A drag or pinch never counts as a tap. Darken behind clock changes the saved phone
 file and leaves the desktop alone; the offer appears only when the clock's own colour has less than 3 to 1 contrast.
 
@@ -48,6 +48,19 @@ The shape is measured from the device drawings in Apple's Human Interface Guidel
 corners and a strip of hinge outside them, and the other side is round. Camera, time, status ring and dock stand along the right edge.
 Apple shows the Lock Screen clock at top centre on the open screen held upright. Its place on the closed screen, and on the open one
 held sideways, is still an **assumption**, as is whether iOS accepts a different photo for each screen.
+
+## Where the buttons stand
+
+Settled with the owner on 24 December 2026, after an audit of every button. How often each is needed is a judgement: nothing counts real taps.
+
+- **Beside the artwork:** Keep and Random, which are pressed again and again, and Undo above them once there is something to undo. Undo is on
+  top so the other two never move. In a small window they are icons, and they step aside in Preview, where the menu offers favourites instead.
+- **In the menu:** only what is touched now and then. Favourites, Copy design link, sound and Hide controls, each with its key.
+- **Phone, Foldable, Desktop** are the three screens, in Preview and in Save. They are Apple's: iPhone, iPhone Duo and Mac. Someone visiting on
+  an Android phone still gets their own screen under Phone. Android and every other size are under More sizes and formats.
+- **Browse artworks** is reachable from every panel, on every window size.
+- Save opens the panel; Save wallpaper, inside it, writes the file. A saved file offers a link to the design.
+- A favourite can be removed from the list itself, and put back from the message that says so.
 
 ## Three directions
 
