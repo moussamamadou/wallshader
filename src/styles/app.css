@@ -2032,9 +2032,9 @@ body.settled .shifting .screen .os {
   top: 0;
   bottom: 0;
   left: 50%;
-  width: 5cqh;
-  margin-left: -2.5cqh;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.05) 42%, rgb(0 0 0 / 0.11) 52%, transparent);
+  width: 6cqh;
+  margin-left: -3cqh;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.014) 38%, rgb(0 0 0 / 0.03) 56%, transparent);
 }
 .duo .side {
   position: absolute;
@@ -2310,15 +2310,16 @@ body.settled .shifting .screen .os {
 .leaf .shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgb(0 0 0 / 0.25), #000);
+  background: linear-gradient(90deg, transparent, #000);
   opacity: 0;
   will-change: opacity;
 }
+/* Both sides are equally bright at the hinge, so that no line is drawn there. */
 .leaf .shade.even {
-  background: #000;
+  background: linear-gradient(90deg, transparent, #000 45%);
 }
 .leaf .shade.west {
-  background: linear-gradient(270deg, rgb(0 0 0 / 0.25), #000);
+  background: linear-gradient(270deg, transparent, #000);
 }
 #fold .spine {
   will-change: opacity;

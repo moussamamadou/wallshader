@@ -23,6 +23,8 @@ const box = (cls: string, css: Partial<CSSStyleDeclaration> = {}, ...kids: HTMLE
 const px = (n: number) => `${n}px`;
 
 export const BLEED = 0.2;
+/** The still half reaches this far under the moving one, or the page shows through between their soft edges as a dark line. */
+const LAP = 1;
 /** How far the eye is from the page. The same as `perspective` on #fold. */
 const EYE = 2400;
 /** Bands of focus from the hinge out to the free edge: where each starts and is complete, and its share of the blur there. */
@@ -108,7 +110,7 @@ export function fold(host: HTMLElement, shut: Face, open: Face, opening: boolean
     const left = side === 'left';
     return box(
       'leaf',
-      { width: px(W), borderRadius: corners(o.r + edge, side) },
+      { width: px(left ? W : W + LAP), borderRadius: corners(o.r + edge, side) },
       box('black', {
         inset: left ? `${open.rim}px 0 ${open.rim}px ${open.rim}px` : `${open.rim}px ${open.rim}px ${open.rim}px 0`,
         borderRadius: corners(o.r + open.bezel, side),
@@ -118,7 +120,7 @@ export function fold(host: HTMLElement, shut: Face, open: Face, opening: boolean
         {
           left: px(left ? edge : 0),
           top: px(edge),
-          width: px(half),
+          width: px(left ? half : half + LAP),
           height: px(o.h),
           borderRadius: corners(o.r, side),
         },
@@ -135,7 +137,7 @@ export function fold(host: HTMLElement, shut: Face, open: Face, opening: boolean
     over = shade(-1),
     front = shade(1);
   const west = view(open, o.w, o.h, 0, [half, o.h / 2], -1, 'in'),
-    east = view(open, o.w, o.h, -half, [0, 0], 1, 'in', true),
+    east = view(open, o.w, o.h, LAP - half, [0, 0], 1, 'in', true),
     cover = view(shut, c.w * s, c.h * s, 0, [-lip * s, H / 2 - lip * s], 1);
   const out = box(
     'leaf out',
@@ -165,7 +167,7 @@ export function fold(host: HTMLElement, shut: Face, open: Face, opening: boolean
     borderRadius: `${thick * 0.7}px 0 0 ${thick * 0.7}px`,
   });
   const rest = inside('right', east, under),
-    tuck = box('tuck', { width: px(W) }, rest);
+    tuck = box('tuck', { left: px(-LAP), width: px(W + LAP) }, rest);
   const phone = box('phone', { top: px(o.y - edge), height: px(H), left: '0' }, tuck, spine, turn);
   host.replaceChildren(phone);
   host.style.perspectiveOrigin = `${o.x + half}px ${o.y + o.h / 2}px`;
@@ -210,7 +212,7 @@ export function fold(host: HTMLElement, shut: Face, open: Face, opening: boolean
     turn.style.transform = `rotateY(${deg}deg)`;
     spine.style.opacity = String(Math.max(0, 1 - k * 3));
     // Shut, the lower half's square corners stay tucked behind the rounded ones in front.
-    const hid = Math.max(0, 1 - k * 12) * (hinge + lip * s);
+    const hid = Math.max(back ? LAP * 3 : 0, (1 - k * 12) * (hinge + lip * s));
     tuck.style.transform = `translateX(${hid}px)`;
     rest.style.transform = `translateX(${-hid}px)`;
     over.style.opacity = String(Math.min(0.75, deg / 110));
