@@ -16,7 +16,10 @@ const N = ARTS.length;
 /** The circle comes out just after the dial starts and is gone just before it lands. */
 const LEAD = 0.015;
 /** The dial covers most of its way early and then eases in. Undoing most of that lets the circle climb at an even pace until it lands. */
-const even = (f: number) => f * 0.3 + (1 - Math.sqrt(1 - f)) * 0.7;
+const even = (f: number) => f * 0.1 + (1 - Math.sqrt(1 - f)) * 0.9;
+/** How far the dark reaches ahead of the circle and behind it, as shares of the whole journey. It comes fast and lets go slowly. */
+const AHEAD = 0.8,
+  BEHIND = 1.4;
 export const wrap = (i: number, n = N) => ((i % n) + n) % n;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
@@ -261,7 +264,7 @@ export class Stage {
       if (this.dragging) this.x = from + (hand - from) * (s / steps);
       else {
         // It arrives with a little speed left and stops dead on the mark, the way a detent catches. That stop is the beat the rest lands on.
-        const k = 38,
+        const k = 42,
           left = this.target - this.x;
         this.vx += (k * left - 2 * Math.sqrt(k) * 0.86 * this.vx) * h;
         this.x += this.vx * h;
@@ -307,7 +310,7 @@ export class Stage {
       { f, go } = this.train();
     const far = Math.hypot(Math.max(l.cx - l.x, l.x + l.w - l.cx), l.cy - l.y),
       near = l.R - 6 - this.sunk();
-    const fade = (far - near) * 0.95;
+    const fade: [ahead: number, behind: number] = [(far - near) * AHEAD, (far - near) * BEHIND];
     return {
       from: this.base,
       to: this.base + this.way,
@@ -317,7 +320,7 @@ export class Stage {
       far,
       near,
       fade,
-      r: near - fade + (far - near + fade * 2) * go,
+      r: near - fade[0] + (far - near + fade[0] + fade[1]) * go,
     };
   }
 
@@ -430,7 +433,6 @@ export class Stage {
           tile: past ? { x: -past[0], y: -past[2], w: 1 + past[0] + past[1], h: 1 + past[2] * 2 } : undefined,
         },
         zone,
-        !!past,
       );
     };
     const ground = this.groundRgb;
@@ -453,13 +455,13 @@ export class Stage {
         turn: [number, number] = [f * gap, (f - 1) * gap];
       const change = go > 0 ? { r, fade, turn, swell: 1 + (1 - go) * 0.05 } : undefined;
       // Two pictures at once cost twice as much, so both are drawn smaller. As soon as only one shows, it is sharp again while it still moves.
-      const whole = !change || r + fade * BLEND < near - 2 ? 0 : r - fade * BLEND > far ? 1 : -1;
-      const share = whole < 0 ? 0.6 : 1;
+      const whole = !change || r + fade[0] * BLEND[0] < near - 2 ? 0 : r - fade[1] * BLEND[1] > far ? 1 : -1;
+      const share = whole < 0 ? 0.75 : 1;
       // Real picture is drawn only on the side it turns in from, and only as far as the part on show needs.
       const past = (s: 0 | 1): [number, number, number] | undefined => {
         if (!change) return undefined;
         const a = turn[s],
-          side = Math.max(0.02, Math.min(0.4, (Math.abs(a) * (s ? Math.min(far, r + fade * BLEND) : far)) / l.w));
+          side = Math.max(0.02, Math.min(0.4, (Math.abs(a) * (s ? Math.min(far, r + fade[0] * BLEND[0]) : far)) / l.w));
         return [
           a > 0 ? 0.02 : side,
           a > 0 ? side : 0.02,

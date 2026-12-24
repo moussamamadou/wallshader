@@ -1,5 +1,4 @@
 import {
-  LinearMipmapLinearFilter,
   LinearSRGBColorSpace,
   NearestFilter,
   NodeMaterial,
@@ -15,7 +14,6 @@ import {
 } from 'three/webgpu';
 import {
   Fn,
-  If,
   abs,
   clamp,
   cos,
@@ -23,7 +21,6 @@ import {
   float,
   floor,
   length,
-  log2,
   max,
   min,
   mix,
@@ -34,7 +31,6 @@ import {
   smoothstep,
   step,
   texture,
-  textureBicubicLevel,
   uniform,
   uv,
   vec2,
@@ -71,26 +67,14 @@ const develop = (lin: N, pixel: N, grain: N, cell: N): N => {
   return clamp(srgb.add(d1.add(d2).sub(1).div(255)), 0, 1);
 };
 
-/** A live picture that can be shown out of focus: smaller and smaller copies of it are made, but only while the picture changes. */
-const softTarget = () => {
-  const rt = makeTarget(4, 4);
-  rt.texture.generateMipmaps = true;
-  rt.texture.mipmapsAutoUpdate = false;
-  rt.texture.minFilter = LinearMipmapLinearFilter;
-  return rt;
-};
-
-/** How much of the reach of the circle's edge, either way from its middle, the two pictures share. */
-export const BLEND = 0.42;
-/** How far out of focus the pictures go there, as a share of the height of the screen. */
-const BLUR = 0.07;
-
+/** How much of the circle's edge the two pictures share, ahead of its middle and behind it, as a share of how far it reaches that way. */
+export const BLEND = [0.15, 0.08] as const;
 export class Engine {
   renderer!: WebGPURenderer;
   backend: 'WebGPU' | 'WebGL 2' = 'WebGPU';
   readonly pieces = new Map<string, Piece>();
   /** The two live pictures the screen can hold: a pair of formats, or two pieces mid-turn. */
-  readonly live = [softTarget(), softTarget()];
+  readonly live = [makeTarget(4, 4), makeTarget(4, 4)];
   private screen!: { quad: QuadMesh; u: any; tex: [N, N] };
   private dev!: { quad: QuadMesh; u: any; tex: N };
   private probe = makeTarget(64, 64);
@@ -148,25 +132,13 @@ export class Engine {
   }
 
   /** Draw one picture into a live slot at the given pixel size. */
-  draw(
-    slot: 0 | 1,
-    look: Look,
-    phase: number,
-    w: number,
-    h: number,
-    view: View,
-    zone: [number, number, number],
-    soft = false,
-  ) {
+  draw(slot: 0 | 1, look: Look, phase: number, w: number, h: number, view: View, zone: [number, number, number]) {
     const t = view.tile ?? { x: 0, y: 0, w: 1, h: 1 };
     this.screen.u.over[slot].value.set(t.x, t.y, t.w, t.h);
     const rt = this.live[slot];
-    // The smaller copies are only even where the size halves cleanly. Otherwise what is out of focus shows steps along its edges.
-    const whole = soft ? 64 : 1;
-    w = Math.max(2, Math.round(w / whole) * whole);
-    h = Math.max(2, Math.round(h / whole) * whole);
+    w = Math.max(2, Math.round(w));
+    h = Math.max(2, Math.round(h));
     if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
-    rt.texture.mipmapsAutoUpdate = soft;
     this.piece(look.art).render(this.renderer, rt, look, phase, view, zone);
   }
 
@@ -192,9 +164,7 @@ export class Engine {
       open: uniform(0),
       /** The circle the next picture comes in through: the radius of its middle, and how far its edge fades on either side of that. */
       edge: uniform(0),
-      fade: uniform(1),
-      /** How far out of focus the pictures go in the middle of the edge, in pixels of A and of B. */
-      blur: uniform(new Vector2()),
+      fade: uniform(new Vector2(1, 1)),
       /** How far A and B are turned about the dial, and how much larger B still is. */
       turn: uniform(new Vector2()),
       swell: uniform(1),
@@ -239,32 +209,18 @@ export class Engine {
       const swell = exp(wave.mul(wave).negate()).mul(u.ripple.y).toVar();
       const stir = swell.mul(wave).mul(u.px.mul(26)).toVar();
       const from = d.sub(out.mul(stir)).toVar();
-      const ta0 = ta.sample(at(u.over[0], u.centre.add(turned(from, u.turn.x))).toVar());
-      const tb0 = tb.sample(at(u.over[1], u.centre.add(turned(from.div(u.swell), u.turn.y))).toVar());
-      const ca = ta0.level(0).rgb.toVar(),
-        cb = tb0.level(0).rgb.toVar();
+      const ca = ta.sample(at(u.over[0], u.centre.add(turned(from, u.turn.x)))).rgb;
+      const cb = tb.sample(at(u.over[1], u.centre.add(turned(from.div(u.swell), u.turn.y)))).rgb;
 
-      // A circle about the dial's own centre, with the next picture inside it and the last one outside. Its edge is one wide gradient and never
-      // a line: towards the middle of it both pictures go out of focus and slightly darker, so that what mixes is their colour and
-      // not their shapes.
-      const x = r.sub(u.edge).div(u.fade).toVar();
-      const useB = smoothstep(-BLEND, BLEND, x).oneMinus().mul(u.open).mul(float(1).sub(u.pair)).toVar();
+      // A circle about the dial's own centre, with the next picture inside it and the last one outside. Its edge is one wide, dark gradient and
+      // never a line: the last picture sinks into it, the next one comes out of it, and they change places where it is darkest.
+      const ahead = r.sub(u.edge).toVar();
+      const x = ahead.div(select(ahead.greaterThan(0), u.fade.x, u.fade.y)).toVar();
+      const useB = smoothstep(-BLEND[1], BLEND[0], x).oneMinus().mul(u.open).mul(float(1).sub(u.pair)).toVar();
       const deep = pow(clamp(x.mul(x).oneMinus(), 0, 1), 2)
         .mul(u.open)
         .toVar();
-      If(deep.greaterThan(0.001), () => {
-        const soft = log2(u.blur.mul(deep).add(1)).toVar();
-        // Each is looked up only where it shows: this is the dearest part of a turn.
-        If(useB.lessThan(0.999), () => {
-          ca.assign(textureBicubicLevel(ta0, soft.x).rgb);
-        });
-        If(useB.greaterThan(0.001), () => {
-          cb.assign(textureBicubicLevel(tb0, soft.y).rgb);
-        });
-      });
-      const col = mix(ca, cb, useB).mul(deep.mul(0.2).oneMinus()).toVar();
-      // Mixing dulls the colours, so they are pushed back out.
-      col.assign(max(mix(vec3(luma(col)), col, deep.mul(0.4).add(1)), 0));
+      const col = mix(ca, cb, useB).mul(deep.mul(0.9).oneMinus()).toVar();
       col.addAssign(swell.mul(col.mul(0.5).add(0.02)));
       col.addAssign(u.flash.mul(col.mul(0.9).add(0.03)));
 
@@ -310,7 +266,7 @@ export class Engine {
     focus?: Rect;
     dim?: number;
     /** While the picture changes: the circle B is seen through, how far its edge fades either way, how far A and B are turned, and the size of B. */
-    change?: { r: number; fade: number; turn: [a: number, b: number]; swell: number };
+    change?: { r: number; fade: [ahead: number, behind: number]; turn: [a: number, b: number]; swell: number };
     ripple?: { r: number; v: number };
   }) {
     const { u, tex } = this.screen;
@@ -336,10 +292,8 @@ export class Engine {
     u.centre.value.set(o.centre[0] * dpr, o.centre[1] * dpr);
     u.open.value = o.change ? 1 : 0;
     u.edge.value = (o.change?.r ?? 0) * dpr;
-    u.fade.value = (o.change?.fade ?? 1) * dpr;
-    this.live.forEach((rt, i) => {
-      u.blur.value.setComponent(i, (rt.height / u.over[i].value.w) * BLUR);
-    });
+    const [ahead, behind] = o.change?.fade ?? [1, 1];
+    u.fade.value.set(ahead * dpr, behind * dpr);
     u.turn.value.set(...(o.change?.turn ?? [0, 0]));
     u.swell.value = o.change?.swell ?? 1;
     u.ripple.value.set((o.ripple?.r ?? 0) * dpr, o.ripple?.v ?? 0);

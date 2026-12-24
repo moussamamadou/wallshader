@@ -64,22 +64,20 @@ the artwork itself is the interface.
 
 How it carries through:
 
-- Turning the ring sends one circle up from under the dial and out past the corners, with the next artwork inside it. Its edge is a gradient
-  almost as wide as the whole journey and never a line (the owner's request). Towards the middle of it both pictures go out of focus, so that what
-  mixes is their colour and not their shapes. It darkens by a fifth at most, and the colours are pushed back out, because mixing dulls them. Both
-  pictures turn with the dial. This is the same in both directions: turning back also sends the circle up, never down into the dial, and only the
-  way the pictures turn and the side the title comes from change.
+- Turning the ring sends one circle up from under the dial and out past the corners, with the next artwork inside it. Its edge is a dark gradient
+  wider than the screen and never a line (the owner's request): the last artwork sinks into it, the next one comes out of it, and they change
+  places where it is darkest, at a tenth of their light. The dark comes fast and lets go slowly: it reaches 0.8 of the circle's journey ahead of
+  it and 1.4 behind. Both pictures turn with the dial. This is the same in both directions: turning back also sends the circle up, never down into
+  the dial, and only the way the pictures turn and the side the title comes from change.
   Many versions led here on 24 December 2026, each changed at the owner's word: nine rings that slid the next picture in from the side, one hard
   circle, rings and circle together, then six, three, five and two circles, with wavy edges, bright edges, and light that rose in steps. Then one
-  circle with a gradient that went to black, which was too dark. Wide and light without the blur, the two pictures showed through each other.
-  The blur reads smaller copies of each picture, so a picture is drawn at a multiple of 64 pixels while it turns: at other sizes the copies are
-  uneven and blurred edges show steps. Both are drawn at 60% size meanwhile. In software rendering a frame of a turn takes about 1.5 times as
-  long as one at rest. Not measured on a real graphics card.
+  circle with a narrower gradient that went to black, which was too dark, and one where both pictures went out of focus instead of dark. The owner
+  did not like the blur, and it made a frame of a turn 1.5 times as slow to draw.
 - **One clock.** The dial's position decides where everything else is: the circle, the turn of the pictures, the title, the colours of the dial
   and the clicks. No part has a timer of its own. Before this, measured from one key press, the title and colours changed at
   once, the dial stopped at 0.3 s, the circle at 0.75 s, the last ring at 1.1 s, and the closing click came at 1.4 s. Now there is a click as the
-  circle leaves the dial (0.03 s), the title changes as the middle of the edge passes it, and the dial, the picture and the closing click
-  land together at 0.85 s. Under a finger the picture follows the hand with no delay, so a turn that is taken back lowers the circle again. On a
+  circle leaves the dial (0.04 s), the title changes as the middle of the edge passes it, and the dial, the picture and the closing click
+  land together at 0.81 s. Under a finger the picture follows the hand with no delay, so a turn that is taken back lowers the circle again. On a
   wide screen the pictures turn by the same angle as the dial; on a narrow one they turn less, as there is less picture beside the screen.
 - Nothing of the change may stay behind. A light on each ring as it locked was tried and removed on 24 December 2026: it only faded while the
   dial moved, so one line stayed on the picture for good and kept a held picture redrawing. After a turn, the picture must match the same
