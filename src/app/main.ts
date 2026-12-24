@@ -244,7 +244,8 @@ async function boot() {
   function pairRects([desk, phone] = pairOf()): { a: Rect; b: Rect } {
     const a = zone();
     const pad = small() ? 14 : 48;
-    const area = { x: a.x + pad, y: a.y, w: a.w - pad * 2, h: a.h };
+    // The phone wears a ring when it is the one being adjusted, and the column of buttons stands beside it.
+    const area = { x: a.x + pad, y: a.y, w: a.w - pad * 2 - (column() ? 20 : 0), h: a.h };
     const d = fit(area, aspectOf(desk), 0.96);
     const ph = Math.min(area.h * 0.94, d.h * (small() ? 1.02 : 0.9)),
       pw = ph * aspectOf(phone);
