@@ -1,7 +1,7 @@
 import gsap from 'gsap';
 import { ARTS } from '../arts';
 import { hexToOklab, hexToRgb, mixHex, oklabToHex, contrast, luminance, type RGB } from '../engine/color';
-import { Engine, type Rect } from '../engine/engine';
+import { Engine, OPENS, type Rect } from '../engine/engine';
 import type { Zone } from './exporter';
 import type { Look } from '../engine/types';
 import { lookOf, type Doc, type Store } from './store';
@@ -26,8 +26,6 @@ const CIRCLES = [
 ];
 /** How high a circle is when the change has come `go` of its way: 0 at the dial, 1 past the last corner. */
 const heightOf = (c: (typeof CIRCLES)[number], go: number) => (Math.max(0, go - c.from) / (c.to - c.from)) ** c.bend;
-/** Which of the circles the next picture is seen through. The ones before it cut the last picture, the ones after it the next. */
-const OPENS = 1;
 /** The first circle comes out just after the dial starts and the last is gone just before it lands. */
 const LEAD = 0.015;
 /** The dial covers most of its way early and then eases in. Undoing most of that lets the circles climb at an even pace until it lands. */
@@ -234,7 +232,7 @@ export class Stage {
     const l = this.layout, { f, go } = this.train();
     const far = Math.hypot(Math.max(l.cx - l.x, l.x + l.w - l.cx), l.cy - l.y), near = l.R - 6 - this.sunk();
     const w = clamp(Math.min(l.w, l.h) * 0.16, 56, 150);
-    const low = near - w * 0.2, span = far + w * 0.3 - low, up = heightOf(CIRCLES[OPENS], go);
+    const low = near - w * 0.2, span = far + w * 0.5 - low, up = heightOf(CIRCLES[OPENS], go);
     return { from: this.base, to: this.base + this.way, way: this.way, f, go, up, far, near, w, low, span, r: low + span * up };
   }
 
@@ -310,31 +308,33 @@ export class Stage {
       e.present({ ...base, a: this.pair.a, b: this.pair.b, fadeB: this.pairFade.v, grain: [doc.grain, doc.grain] });
     } else {
       const A = this.store.docFor(ARTS[wrap(from)].id), B = this.store.docFor(ARTS[wrap(to)].id);
-      const ring = up > 0 ? { r, w, swell: 1 + (1 - go) * 0.05, open: Math.min(1, up / 0.12) } : undefined;
+      const ring = up > 0 ? { w, swell: 1 + (1 - go) * 0.05, open: Math.min(1, up / 0.12) } : undefined;
       // First the picture no circle has reached, then the ring under each circle. Where the screen is narrow they all turn less, as there is less picture beside it to turn in.
       const gap = Math.min(this.geared(), (0.56 * l.w) / far) * way;
-      const rings: [a: number, b: number, r: number][] = [[0, -gap, 9e4]];
-      for (const c of CIRCLES) { const t = c.turn(f); rings.push([t * gap, (t - 1) * gap, low + span * heightOf(c, go)]); }
+      const rings: [a: number, b: number, r: number, wave: number][] = [[0, -gap, 9e4, 0]];
+      // The waves along the edges grow as a circle leaves the dial. They run with the change, not with time, so a circle held still is still.
+      const high = w * 0.16, sway = { long: Math.round((1.5 * far) / w), short: Math.round((2.5 * far) / w), run: go * 6 * way };
+      for (const c of CIRCLES) { const t = c.turn(f), h = heightOf(c, go); rings.push([t * gap, (t - 1) * gap, low + span * h, high * Math.min(1, h / 0.12)]); }
       // Two pictures at once cost twice as much, so both are drawn smaller. As soon as only one shows, it is sharp again while it still moves.
-      const whole = !ring || r < near - 2 ? 0 : r - w > far ? 1 : -1;
+      const whole = !ring || r + rings[OPENS + 1][3] < near - 2 ? 0 : r - w - high > far ? 1 : -1;
       const share = whole < 0 ? 0.75 : 1;
       // Real picture is drawn only on the side a ring turns in from, and only as far as the rings now on show need.
       const past = (s: 0 | 1): [number, number, number] | undefined => {
         if (!turning) return undefined;
-        let left = 0.02, right = 0.02, high = 0.02;
+        let left = 0.02, right = 0.02, up = 0.02;
         rings.forEach((ring, i) => {
-          const r1 = Math.min(ring[2], far);
+          const r1 = Math.min(ring[2] + ring[3], far);
           if (r1 - Math.max(near, rings[i + 1]?.[2] ?? 0) < 1 || (s ? i < OPENS + 1 : i > OPENS)) return;
           const a = ring[s], side = (Math.abs(a) * r1) / l.w;
           if (a > 0) right = Math.max(right, side); else left = Math.max(left, side);
-          high = Math.max(high, (Math.abs(a) * l.w * 0.5) / l.h);
+          up = Math.max(up, (Math.abs(a) * l.w * 0.5) / l.h);
         });
         const lens = whole < 0 ? (w * 0.3) / l.h : 0;
-        return [Math.min(left, 0.4), Math.min(right, 0.4), Math.min(high + lens, 0.2)];
+        return [Math.min(left, 0.4), Math.min(right, 0.4), Math.min(up + lens, 0.2)];
       };
       if (whole !== 1) draw(0, l, A, share, past(0));
       if (whole !== 0) draw(1, l, B, share, past(1));
-      e.present({ ...base, ring, rings: turning ? rings : undefined, a: this.away && !this.dim.v ? { x: -9, y: -9, w: 1, h: 1, r: 0 } : l, grain: [A.grain, B.grain], dim: this.dim.v, focus: this.away ? { x: -99, y: -99, w: 1, h: 1, r: 0 } : this.focus });
+      e.present({ ...base, ring, rings: turning ? rings : undefined, sway, a: this.away && !this.dim.v ? { x: -9, y: -9, w: 1, h: 1, r: 0 } : l, grain: [A.grain, B.grain], dim: this.dim.v, focus: this.away ? { x: -99, y: -99, w: 1, h: 1, r: 0 } : this.focus });
     }
     if (!this.compiled) { this.compiled = true; void this.warm(); }
   }

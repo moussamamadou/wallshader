@@ -70,6 +70,9 @@ How it carries through:
   No two circles move alike, which is what the owner had liked in the first version, where every ring had a weight of its own. The first shoots
   out and is gone halfway through, the second follows at a steadier pace, and the third starts late and heavily and gathers speed. They never
   overtake each other. The numbers are in `CIRCLES` in `src/app/stage.ts`.
+  Their edges are wavy, like the skin of a liquid (the owner's request, 24 December 2026). Two waves of different length run along each edge in
+  opposite directions. They move with the change and not with time, so an edge held under a finger is still. Longer, higher waves were tried
+  first and turned the circle into a hill on a wide screen.
   Three earlier versions led here on 24 December 2026. In the first, nine rings slid the next picture in from the side; the owner liked the idea
   but not the look, because the straight cut between two pictures broke into nine jagged pieces. The second was one circle alone. The third
   joined the two, but its rings appeared and faded in place and the circle closed into the dial on the way back; the owner asked for
