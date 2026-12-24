@@ -12,7 +12,7 @@ import { reel } from './reel';
 import { Gauge } from './gauge';
 import { Rim, type Edge } from './rim';
 import { Sound } from './sound';
-import { Stage, toneOf, wrap, type Layout } from './stage';
+import { Stage, toneBetween, toneOf, wrap, type Layout } from './stage';
 import { fold, type Face } from './fold';
 import { win } from './win';
 import { composedApart, copyDoc, cutOf, decodeDoc, docFrom, encodeDoc, indexOf, lookFor, lookOf, randomise, shapeOf, Store, type Crop, type Doc, type Shape, SLOTS, startCrop } from './store';
@@ -110,6 +110,7 @@ async function boot() {
   const rim = new Rim($<HTMLCanvasElement>('#rim'));
   const dial = new Dial($<HTMLCanvasElement>('#dial'), () => stage.layout, () => wake());
   stage.sunk = () => dial.drop();
+  stage.geared = () => pieces.pitch;
   if (incoming?.phase !== undefined) { stage.phase = incoming.phase; stage.stop(); app.browsing = false; }
 
   /* ---------- Layout ---------- */
@@ -453,8 +454,8 @@ async function boot() {
   let tone = toneOf(store.current);
   /** How far round the arc on Freeze has gone: the place in the loop of a held frame, or the progress of a save. */
   let sweepAt = 0;
-  function paintRoom() {
-    tone = toneOf(store.current);
+  function paintRoom(doc = stage.turning ? store.docFor(ARTS[behind.title].id) : store.current) {
+    tone = toneOf(doc);
     // A tinted wall changes how a palette looks, so the room goes grey while colours are being judged.
     if (app.mode !== 'explore') tone = { ...tone, ground: tone.dark ? '#151515' : '#ececec', ink: tone.dark ? '#f4f4f4' : '#161616' };
     const s = document.documentElement.style;
@@ -489,6 +490,10 @@ async function boot() {
     const ink = white * 1.25 >= black ? 'White' : 'Black';
     return { ink, best: ink === 'White' ? white : black };
   };
+  /** The piece that lies behind the title and behind the top bar just now, and lettering colours waiting for theirs to get there. */
+  const behind = { title: indexOf(store.current.art), top: indexOf(store.current.art) };
+  const wet: Partial<Record<'title' | 'top', { i: number; dry: () => void }>> = {};
+  const dry = (k: 'title' | 'top') => { if (wet[k]?.i === behind[k]) wet[k]!.dry(); if (wet[k]) delete wet[k]; };
   async function judge(early = false) {
     if (stage.hold || (stage.turning && !early)) return judgeSoon();
     const doc = store.current, W = win.w, H = win.h;
@@ -505,10 +510,14 @@ async function boot() {
         widen(h, stats(px, 0, 1, 0, 0.09));
       }
       const inkFor = (s: { lo: number; hi: number }) => contrast(1, s.hi) * 1.35 >= contrast(0, s.lo);
-      set($('#title'), inkFor(t)); set($('#top'), inkFor(h));
       // On a loud passage, let the letters sit on a soft pool of the opposite tone.
-      $('#title').classList.toggle('pooled', (inkFor(t) ? contrast(1, t.hi) : contrast(0, t.lo)) < 6);
-      $('#top').classList.toggle('pooled', Math.max(contrast(1, h.hi), contrast(0, h.lo)) < 4.5);
+      const ink = {
+        title: () => { set($('#title'), inkFor(t)); $('#title').classList.toggle('pooled', (inkFor(t) ? contrast(1, t.hi) : contrast(0, t.lo)) < 6); },
+        top: () => { set($('#top'), inkFor(h)); $('#top').classList.toggle('pooled', Math.max(contrast(1, h.hi), contrast(0, h.lo)) < 4.5); },
+      };
+      // Judged while the last picture is still behind the letters: the ink waits until the circle has passed them.
+      const i = indexOf(doc.art);
+      for (const k of ['title', 'top'] as const) if (behind[k] === i) ink[k](); else wet[k] = { i, dry: ink[k] };
       return;
     }
     body.classList.toggle('light', !onCanvas() && !tone.dark);
@@ -1112,7 +1121,7 @@ async function boot() {
   /** The line under the title: where this piece sits, or what the ring does now that time has stopped. */
   let said = '';
   function caption() {
-    const i = indexOf(store.current.art), two = (n: number) => String(n).padStart(2, '0');
+    const i = behind.title, two = (n: number) => String(n).padStart(2, '0');
     const held = !stage.playing;
     const line = held && !app.browsing
       ? `Turn to find a frame<button type="button" class="back">Browse artworks</button>`
@@ -1135,8 +1144,12 @@ async function boot() {
 
   function title(animate = true) {
     const nm = $('#name');
-    write(nm, store.def.name);
     document.title = `${store.def.name}, Wallshader`;
+    // While the picture is changing, the circle brings the title along.
+    if (stage.turning) { sync(); return; }
+    behind.title = behind.top = indexOf(store.current.art);
+    write(nm, store.def.name);
+    paintRoom();
     caption();
     if (animate && !stage.reduced) {
       // The letters open out as they arrive. Scaling them looks the same at this speed as widening the type, which would lay it out on every frame.
@@ -1145,7 +1158,41 @@ async function boot() {
     }
     sync();
   }
-  stage.onSettle = (i) => { land(); app.turned = true; try { localStorage.setItem('wallshader.turned', '1'); } catch { /* storage unavailable */ } store.browse(ARTS[i].id); stage.relax(); paintRoom(); title(); if (app.mode !== 'explore') build(); chooseScale(); void judge(true).then(() => judgeSoon(700)); };
+  stage.onSettle = (i) => { land(); app.turned = true; try { localStorage.setItem('wallshader.turned', '1'); } catch { /* storage unavailable */ } store.browse(ARTS[i].id); stage.relax(); title(); if (app.mode !== 'explore') build(); chooseScale(); void judge(true).then(() => judgeSoon(700)); };
+
+  /** Where the title stands, seen from the dial's centre: the circle has half covered it at this radius. Known from the stylesheet, never asked for. */
+  const titleAt = () => {
+    const l = stage.layout, s = small(), size = s ? clamp(win.w * 0.16, 48, 84) : clamp(win.w * 0.064, 44, 104);
+    return Math.hypot(l.cx - (s ? 18 : 26) - size * 1.5, l.cy - win.h + (s ? 214 : 75) + size * 0.45);
+  };
+  let posed = -1, trailing = false;
+  /** Everything outside the picture that changes with the piece, set by where the circle is: the title, the colours of the dial, the ink of the lettering. */
+  function follow() {
+    const { lo, go, r } = stage.front(), l = stage.layout, one = wrap(lo), two = wrap(lo + 1);
+    const at = titleAt(), passed = go > 0 && r > at;
+    const now = passed ? two : one, top = go > 0 && r > Math.hypot(l.cx - 80, l.cy - 40) ? two : one;
+    if (behind.title !== now) {
+      behind.title = now;
+      write($('#name'), ARTS[now].name);
+      caption();
+      paintRoom(store.docFor(ARTS[now].id));
+      dry('title');
+    }
+    if (behind.top !== top) { behind.top = top; dry('top'); }
+    if (app.mode === 'explore') dial.tone = toneBetween(toneOf(store.docFor(ARTS[one].id)), toneOf(store.docFor(ARTS[two].id)), go);
+    // The old title is carried off as the circle comes towards it, and the new one is carried in behind, the way the rings turn.
+    const away = passed ? 0 : go > 0 ? clamp((r - l.R) / (at - l.R), 0, 1) : 0;
+    const near = passed ? 1 - clamp((r - at) / ((Math.hypot(l.cx, l.cy) - l.R) * 0.5), 0, 1) : 0;
+    const e = passed ? near ** 3 : away ** 2;
+    const pose = passed ? 2 - e : e;
+    if (pose === posed) return;
+    posed = pose;
+    const nm = $('#name'), line = $('#line');
+    gsap.killTweensOf([nm, line]);
+    nm.style.opacity = line.style.opacity = String(1 - e);
+    nm.style.transform = passed ? `translateX(${(46 * e).toFixed(2)}px) scaleX(${(1 - 0.2 * e).toFixed(4)})` : `translateX(${(-34 * e).toFixed(2)}px)`;
+    line.style.transform = `translateX(${((passed ? 26 : -20) * e).toFixed(2)}px)`;
+  }
 
   /* ---------- Shutter ---------- */
 
@@ -1192,7 +1239,10 @@ async function boot() {
     if (scrubbing) stamp(ph * L);
     if (!stage.playing && !job && sweepAt !== ph) sweep(ph);
     else if (stage.playing && sweepAt && !job) sweep(0);
-    gauge.draw(ph, sweepAt, tone);
+    const turning = stage.turning;
+    if (turning || trailing || behind.title !== wrap(Math.round(stage.x))) follow();
+    trailing = turning;
+    gauge.draw(ph, sweepAt, dial.tone);
     dial.draw();
   };
 
@@ -1322,17 +1372,24 @@ async function boot() {
   art.addEventListener('pointerup', lift);
   art.addEventListener('pointercancel', lift);
   let wheelAcc = 0, wheelAt = 0;
+  /** One push turns one piece. After it, the scrolling a trackpad adds by itself is let run out: only a fresh push, or the next notch of a wheel, counts. */
+  let coasting = false, lastPush = 0;
   art.addEventListener('wheel', (e) => {
     e.preventDefault();
     if (app.zen || job) return;
     wake(); land();
     const at = rectAt(e.clientX, e.clientY);
     if (app.mode === 'explore' && !e.ctrlKey) {
-      if (e.timeStamp - wheelAt > 260) wheelAcc = 0;
+      if (e.timeStamp - wheelAt > 260) { wheelAcc = 0; coasting = false; lastPush = 0; }
       wheelAt = e.timeStamp;
       if (onTime()) { stage.phase += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) / 900 / store.def.loop; stage.poke(); afterScrub(); return; }
-      wheelAcc += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-      if (Math.abs(wheelAcc) > 60 && !stage.turning) { stage.turn(Math.sign(wheelAcc)); wheelAcc = 0; }
+      const by = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY, size = Math.abs(by);
+      if (stage.turning) { lastPush = size; return; }
+      if (coasting && (size > lastPush * 1.15 + 1 || (size >= 100 && size === lastPush))) { coasting = false; wheelAcc = 0; }
+      lastPush = size;
+      if (coasting) return;
+      wheelAcc += by;
+      if (Math.abs(wheelAcc) > 60) { stage.turn(Math.sign(wheelAcc)); wheelAcc = 0; coasting = true; }
       return;
     }
     const k = Math.exp(-e.deltaY * 0.0016);

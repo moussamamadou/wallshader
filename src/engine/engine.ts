@@ -111,8 +111,8 @@ export class Engine {
       ring: uniform(new Vector2()),
       /** Where the first ring begins and how far the last one reaches. */
       rings: uniform(new Vector2(1, 1)),
-      /** B stands this far round from A in every ring, 0 at rest; and how much larger B still is. */
-      gap: uniform(0),
+      /** 1 while any ring is turned or lit, 0 at rest; and how much larger B still is. */
+      cut: uniform(0),
       swell: uniform(1),
       /** 0 at rest, above 0 while the circle is on the picture: how strongly its rim bends, lights and shades. */
       open: uniform(0),
@@ -123,7 +123,8 @@ export class Engine {
       /** Region each live picture covers, so a turning picture can carry real image past its own edge. */
       over: [uniform(new Vector4(0, 0, 1, 1)), uniform(new Vector4(0, 0, 1, 1))],
     };
-    const angles = uniformArray(new Array(RINGS).fill(0), 'float');
+    /** For each ring: how far A and B are turned in it, and how brightly its lip is lit. */
+    const angles = uniformArray(Array.from({ length: RINGS }, () => new Vector4()), 'vec4');
     const ta = texture(this.live[0].texture), tb = texture(this.live[1].texture);
     const mirror = (t: N) => float(1).sub(abs(mod(t, 2).sub(1)));
     const box = (px: N, r: N, sides: N) => {
@@ -152,10 +153,10 @@ export class Engine {
       const i = floor(ring).toVar();
       const edge = (k: N) => pow(k.div(RINGS), WIDEN).mul(u.rings.y).add(u.rings.x);
       const dIn = r.sub(edge(i)).toVar(), dOut = edge(i.add(1)).sub(r).toVar();
-      const angle = (k: N) => angles.element(clamp(k, 0, RINGS - 1).toInt());
-      const own = angle(i).toVar();
+      const at4 = (k: N) => angles.element(clamp(k, 0, RINGS - 1).toInt());
+      const own = at4(i).toVar();
       const inner = step(dIn, dOut).toVar();
-      const next = mix(angle(i.add(1)), angle(i.sub(1)), inner).toVar();
+      const next = mix(at4(i.add(1)), at4(i.sub(1)), inner).toVar();
 
       // The rim bends light like the edge of a lens, a little more for blue than for red, and leans on the picture outside it.
       const rim = clamp(e.div(w).add(1), 0, 1).mul(step(e, 0)).toVar();
@@ -167,20 +168,20 @@ export class Engine {
       const fromA = d.sub(out.mul(push.mul(u.open).add(stir))).toVar();
       const fromB = (k: number) => d.sub(out.mul(bend.mul(k).add(stir))).div(u.swell);
       const seenA = (a: N) => ta.sample(at(u.over[0], u.centre.add(turned(fromA, a)))).rgb;
-      const seenB = (k: number, a: N) => tb.sample(at(u.over[1], u.centre.add(turned(fromB(k), a.sub(u.gap))))).rgb;
-      const ca = seenA(own).toVar();
-      const cb = vec3(seenB(0.86, own).r, seenB(1, own).g, seenB(1.14, own).b).toVar();
-      If(u.gap.greaterThan(0), () => {
+      const seenB = (k: number, a: N) => tb.sample(at(u.over[1], u.centre.add(turned(fromB(k), a)))).rgb;
+      const ca = seenA(own.x).toVar();
+      const cb = vec3(seenB(0.94, own.y).r, seenB(1, own.y).g, seenB(1.06, own.y).b).toVar();
+      If(u.cut.greaterThan(0), () => {
         // Each ring stands a hair above the one inside it: a lit lip, and a soft shadow below. Both fade as the rings line up.
-        const slip = smoothstep(0, 1, abs(own.sub(next)).mul(r).div(u.px.mul(12))).toVar();
+        const slip = smoothstep(0, 1, max(abs(own.x.sub(next.x)), abs(own.y.sub(next.y))).mul(r).div(u.px.mul(12))).toVar();
         const dark = float(1).sub(slip.mul(float(1).sub(inner)).mul(exp(dOut.div(u.px.mul(16)).negate())).mul(0.4)).toVar();
         const beside = float(1).sub(slip.mul(inner).mul(0.4)).toVar();
         const lift = mix(dOut.negate(), dIn, inner).div(u.px).sub(1.3).toVar();
-        const lip = exp(lift.mul(lift).negate()).mul(slip).mul(0.26).toVar();
+        const lip = exp(lift.mul(lift).negate()).mul(slip.mul(0.26).add(mix(next.z, own.z, inner).mul(0.5))).toVar();
         // One pixel either side of a cut the two rings mix, so the cut is a clean curve and not a staircase.
         const half = clamp(float(0.5).sub(min(dIn, dOut).div(1.6)), 0, 0.5).toVar();
-        ca.assign(mix(ca.mul(dark), seenA(next).mul(beside), half));
-        cb.assign(mix(cb.mul(dark), seenB(1, next).mul(beside), half));
+        ca.assign(mix(ca.mul(dark), seenA(next.x).mul(beside), half));
+        cb.assign(mix(cb.mul(dark), seenB(1, next.y).mul(beside), half));
         for (const c of [ca, cb]) c.addAssign(lip.mul(luma(c).mul(0.9).add(0.06)));
       });
       const shade = exp(max(e, 0).div(w.mul(0.7)).negate()).mul(0.5).mul(u.open);
@@ -216,8 +217,8 @@ export class Engine {
     centre: [number, number]; flash: number; focus?: Rect; dim?: number;
     /** The circle that B is seen through, while the picture is changing. */
     ring?: { r: number; w: number; swell: number; open: number };
-    /** The rings both pictures are cut in: where they begin, how far they reach, the angle of each, and how far round B stands from A. */
-    lock?: { from: number; span: number; angles: number[]; gap: number };
+    /** The rings both pictures are cut in: where they begin, how far they reach, and for each the angle of A, the angle of B and the light on its lip. */
+    lock?: { from: number; span: number; rings: [number, number, number][] };
     ripple?: { r: number; v: number };
   }) {
     const { u, tex, angles } = this.screen;
@@ -241,8 +242,8 @@ export class Engine {
     u.open.value = o.ring ? Math.max(1e-3, o.ring.open) : 0;
     u.ring.value.set((o.ring?.r ?? -9e3) * dpr, (o.ring?.w ?? 1) * dpr);
     if (o.lock) u.rings.value.set(o.lock.from * dpr, o.lock.span * dpr);
-    u.gap.value = o.lock?.gap ?? 0;
-    for (let i = 0; i < RINGS; i++) angles.array[i] = o.lock?.angles[i] ?? 0;
+    u.cut.value = o.lock ? 1 : 0;
+    for (let i = 0; i < RINGS; i++) { const [a, b, lit] = o.lock?.rings[i] ?? [0, 0, 0]; (angles.array[i] as Vector4).set(a, b, lit, 0); }
     u.swell.value = o.ring?.swell ?? 1;
     u.ripple.value.set((o.ripple?.r ?? 0) * dpr, o.ripple?.v ?? 0);
     u.flash.value = o.flash;

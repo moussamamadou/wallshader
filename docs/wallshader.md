@@ -68,8 +68,14 @@ How it carries through:
   after another behind it. Turning back does the same in reverse, and the circle closes into the dial.
   Two earlier versions led here on 24 December 2026. In the first, nine rings slid the next picture in from the side; the owner liked the idea
   but not the look, because the straight cut between two pictures broke into nine jagged pieces. The second was the circle alone. The owner
-  asked for the two together. Rings are now cut only along circles, both pictures share the same rings, and each ring is half way round
-  exactly as the circle crosses it, so there is never a straight cut on the screen.
+  asked for the two together. Rings are now cut only along circles and both pictures share the same rings, so there is never
+  a straight cut on the screen.
+- **One clock.** The dial's position decides where everything else is: the circle, each ring, the title, the colours of the dial, the ink of
+  the lettering and the clicks. No part has a timer of its own. Before this, measured from one key press, the title and colours changed at
+  once, the dial stopped at 0.3 s, the circle at 0.75 s, the last ring at 1.1 s, and the closing click came at 1.4 s. Now the first ring sets
+  off with the dial, the title changes as the circle passes it, and the last ring, the dial and the click land together at 0.85 s. Under a
+  finger the picture follows the hand with no delay. On a wide screen a ring turns by the same angle as the dial, as if geared to it.
+- One push on a trackpad turns one piece. The scrolling a trackpad adds after the fingers have left is let run out.
 - One turn of the shutter ring is one loop of the artwork.
 - Holding stops on the exact frame on screen, and the ring becomes a time scale to scrub. Only playing
   resumes time. A held frame can go back to browsing the collection and return to the same moment.

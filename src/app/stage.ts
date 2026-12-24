@@ -1,6 +1,6 @@
 import gsap from 'gsap';
 import { ARTS } from '../arts';
-import { hexToOklab, hexToRgb, oklabToHex, contrast, luminance, type RGB } from '../engine/color';
+import { hexToOklab, hexToRgb, mixHex, oklabToHex, contrast, luminance, type RGB } from '../engine/color';
 import { Engine, RINGS, ringAt, type Rect } from '../engine/engine';
 import type { Zone } from './exporter';
 import type { Look } from '../engine/types';
@@ -9,11 +9,15 @@ import type { Sound } from './sound';
 import { win } from './win';
 
 const N = ARTS.length;
-/** Not in strict order, so the rings fall into place one after another like the tumblers of a lock. */
-const LAG = [0, 1.5, 1, 2.6, 2, 3.2];
-/** The rings loosen before the circle comes out and lock after it has left: this much of the movement at either end. */
-const LEAD = 0.1;
-/** A spring sets off slowly and arrives slowly. Undoing most of that makes the circle appear at once and cross the screen at an even pace. */
+/*
+ * One clock. Where the dial stands, `x`, decides where everything else is: the circle, each ring, the title, the colours and the clicks.
+ * Nothing trails behind on a timer of its own, so it all starts together, follows a hand exactly and lands on the same beat.
+ */
+/** Each ring turns during this share of the movement. The first sets off with the dial, the last locks as the dial lands. */
+const TURN = 0.5;
+/** The circle comes out just after the dial starts and is gone just before it lands. */
+const LEAD = 0.04;
+/** The dial sets off slowly and arrives slowly. Undoing most of that lets the circle cross the screen at an even pace. */
 const even = (f: number) => f + (0.5 - Math.sin(Math.asin(1 - 2 * f) / 3) - f) * 0.7;
 export const wrap = (i: number, n = N) => ((i % n) + n) % n;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -34,6 +38,10 @@ export function toneOf(doc: Doc): Tone {
     .filter((s) => s.k > 3).sort((p, q) => q.c - p.c)[0];
   return { ground, ink: dark ? '#f6f2ea' : '#17150f', accent: best && best.c > 0.04 ? best.hex : dark ? '#f6f2ea' : '#17150f', dark };
 }
+
+/** The room part of the way from one piece's colours to the next. */
+export const toneBetween = (a: Tone, b: Tone, k: number): Tone =>
+  k <= 0 ? a : k >= 1 ? b : { ground: mixHex(a.ground, b.ground, k), ink: mixHex(a.ink, b.ink, k), accent: mixHex(a.accent, b.accent, k), dark: k < 0.5 ? a.dark : b.dark };
 
 export interface Layout { x: number; y: number; w: number; h: number; r: number; l: number; cx: number; cy: number; R: number }
 export interface PairLayout { a: Rect; b: Rect }
@@ -64,11 +72,12 @@ export class Stage {
   sunk: () => number = () => 0;
   onSettle?: (index: number) => void;
   onFrame?: (moving: boolean) => void;
-  /** Where the picture itself is between two pieces. It follows the dial a little behind, so the circle glides however the dial is moved. */
-  private p: number;
-  private vp = 0;
-  /** Each ring's own place between two pieces. They wait for the circle, turn as it passes, and lock behind it. */
-  private rings: { p: number; v: number; due: number }[];
+  /** How far the dial itself turns from one piece to the next, in radians. The rings of the picture turn by the same angle, as if geared to it. */
+  geared: () => number = () => 0.3;
+  /** Each ring: where it is, where the dial says it should be, and the glint on its lip as it locks. */
+  private rings: { p: number; v: number; due: number; lit: number }[];
+  /** The dial's place at the last step, so a jump of the hand is shared out over the frame. */
+  private was: number;
   private vx = 0;
   private flow = 1;
   private ripple = { t: 0, v: 0 };
@@ -86,8 +95,8 @@ export class Stage {
   private skip = false;
 
   constructor(readonly engine: Engine, private store: Store, private sound: Sound, start: number) {
-    this.x = this.target = this.p = this.announced = start;
-    this.rings = Array.from({ length: RINGS }, () => ({ p: start, v: 0, due: start }));
+    this.x = this.was = this.target = this.announced = start;
+    this.rings = Array.from({ length: RINGS }, () => ({ p: start, v: 0, due: start, lit: 0 }));
     store.on(() => this.poke());
     if (this.reduced) { this.playing = false; this.flow = 0; }
   }
@@ -97,10 +106,10 @@ export class Stage {
   get dpr() { return Math.min(devicePixelRatio || 1, 2); }
   resize() { this.engine.size(win.w, win.h, this.dpr); this.poke(); }
 
-  /** The largest distance between a mark and the picture or any of its rings. */
-  private off(mark: number) { return Math.max(Math.abs(this.p - mark), ...this.rings.map((b) => Math.abs(b.p - mark))); }
-  get turning(): boolean { return this.dragging || this.off(Math.round(this.target)) > 0.0015; }
-  private place(at: number) { this.x = this.p = at; this.vx = this.vp = 0; for (const b of this.rings) { b.p = b.due = at; b.v = 0; } }
+  /** The largest distance between a mark and the dial or any ring. */
+  private off(mark: number) { return Math.max(Math.abs(this.x - mark), ...this.rings.map((b) => Math.abs(b.p - mark))); }
+  get turning(): boolean { return this.dragging || this.x !== Math.round(this.target) || this.off(this.x) > 0.0015; }
+  private place(at: number) { this.x = this.was = at; this.vx = 0; for (const b of this.rings) { b.p = b.due = at; b.v = 0; } }
 
   /** How far the hand turns the dial, in radians, to go from one piece to the next: the width of the picture seen from the hub. */
   get slot() {
@@ -168,43 +177,52 @@ export class Stage {
     this.send(0.8, 1.3);
   }
 
-  /** How far round ring `i` should be when the change is a share `f` of the way: half way exactly as the circle crosses it. */
-  private due(i: number, f: number) {
-    const mid = LEAD + (1 - 2 * LEAD) * (ringAt(i) + ringAt(i + 1)) / 2;
-    const a = Math.max(0, mid - 0.42), b = Math.min(1, mid + 0.42);
-    if (f <= mid) { const t = clamp((f - a) / (mid - a), 0, 1); return t * t / 2; }
-    const t = clamp((b - f) / (b - mid), 0, 1);
-    return 1 - t * t / 2;
+  private get lit() { return this.rings.some((b) => b.lit > 0.01); }
+
+  /** Where ring `i` belongs when the dial stands at `x`. */
+  private due(i: number, x: number) {
+    const lo = Math.floor(x + 1e-6), t = clamp((x - lo - ((1 - TURN) * i) / (RINGS - 1)) / TURN, 0, 1);
+    // Half of the way eased, so a ring takes hold and lets go softly and still has some speed to lock with.
+    return lo + (t + t * t * (3 - 2 * t)) / 2;
   }
 
   private dial(dt: number) {
     const steps = Math.max(1, Math.ceil(dt / 0.008));
     const h = dt / steps;
-    const before = this.x;
-    for (let s = 0; s < steps; s++) {
-      if (!this.dragging) {
-        const k = 130;
-        this.vx += (k * (this.target - this.x) - 2 * Math.sqrt(k) * 0.9 * this.vx) * h;
+    const from = this.was, hand = this.x;
+    for (let s = 1; s <= steps; s++) {
+      if (this.dragging) this.x = from + (hand - from) * (s / steps);
+      else {
+        // It arrives with a little speed left and stops dead on the mark, the way a detent catches. That stop is the beat the rest lands on.
+        const k = 38, left = this.target - this.x;
+        this.vx += (k * left - 2 * Math.sqrt(k) * 0.86 * this.vx) * h;
         this.x += this.vx * h;
+        if (left * (this.target - this.x) <= 0) { this.x = this.target; this.vx = 0; }
       }
-      // No bounce: a circle that opens past its mark and comes back looks nervous.
-      const k = 70;
-      this.vp += (k * (this.x - this.p) - 2 * Math.sqrt(k) * this.vp) * h;
-      this.p += this.vp * h;
-      const lo = Math.floor(this.p + 1e-6), at = even(clamp(this.p - lo, 0, 1));
       this.rings.forEach((b, i) => {
-        const k = 420 / (1 + LAG[i] * 0.5), due = lo + this.due(i, at), pace = (due - b.due) / h;
-        b.v += (k * (due - b.p) + 2 * Math.sqrt(k) * 0.8 * (pace * 0.6 - b.v)) * h;
+        // Keeping pace with the dial, a ring is never late; when it reaches its mark it gives a little and holds.
+        const k = 640, due = this.due(i, this.x), pace = (due - b.due) / h;
+        const locks = due !== b.due && Number.isInteger(due);
+        if (Number.isInteger(b.due) && due !== b.due && this.rings.every((o) => Number.isInteger(o.due))) this.sound.detent();
+        b.v += (k * (due - b.p) + 2 * Math.sqrt(k) * 0.8 * (pace - b.v)) * h;
         b.p += b.v * h; b.due = due;
+        b.lit *= Math.exp(-h * 7);
+        if (locks) { b.lit = 1; if (this.rings.every((o) => o.due === due)) this.sound.lock(); else this.sound.notch(i); }
       });
     }
-    if (this.dragging) this.vx = (this.x - before) / Math.max(dt, 0.004);
-    if (Math.floor(before + 0.5) !== Math.floor(this.x + 0.5)) this.sound.detent();
-    if (!this.dragging && Math.abs(this.x - this.target) < 0.0015 && Math.abs(this.vx) < 0.02 && Math.abs(this.vp) < 0.03 && this.off(this.target) < 0.0015 && this.rings.every((b) => Math.abs(b.v) < 0.03)) {
-      const was = this.x !== this.target || this.off(this.target) > 0;
-      this.place(this.target);
-      if (was) { this.sound.lock(); this.poke(); }
-    }
+    if (this.dragging) this.vx = (hand - from) / Math.max(dt, 0.004);
+    this.was = this.x;
+    if (!this.dragging && this.x === this.target && this.off(this.target) < 0.0015 && this.rings.every((b) => Math.abs(b.v) < 0.03)) this.place(this.target);
+  }
+
+  /** The circle now: the two pieces either side of it, how far it has opened, and its radius about the dial's centre. */
+  front() {
+    const l = this.layout, lo = Math.floor(this.x + 1e-6);
+    const far = Math.hypot(Math.max(l.cx - l.x, l.x + l.w - l.cx), l.cy - l.y), near = l.R - 6 - this.sunk();
+    const w = clamp(Math.min(l.w, l.h) * 0.16, 56, 150);
+    const go = clamp((even(clamp(this.x - lo, 0, 1)) - LEAD) / (1 - 2 * LEAD), 0, 1);
+    // It starts out of sight under the rim of the dial and ends well past the last corner, so neither end of the movement is ever seen.
+    return { lo, go, far, near, w, r: near - w * 0.2 + (far + w * 1.6 - near) * go };
   }
 
   start() {
@@ -219,7 +237,7 @@ export class Stage {
     if (this.hold || document.hidden) { this.frameMs = 16; return; }
     const dt = Math.min(raw / 1000, 0.05);
     const turning = this.turning;
-    const busy = turning || this.ripple.v > 0.001 || this.flash.v > 0.001;
+    const busy = turning || this.lit || this.ripple.v > 0.001 || this.flash.v > 0.001;
     // After a while untouched, half the frame rate keeps phones cool. Nobody watching a slow drift can tell.
     const calm = !busy && this.dirty <= 0 && t - this.idleAt > 25_000 && raw < 24;
     if (calm) { this.skip = !this.skip; if (this.skip) { this.last = t - raw; return; } }
@@ -230,7 +248,7 @@ export class Stage {
     const art = ARTS[wrap(Math.round(this.target))];
     this.phase += (dt * this.flow) / art.loop;
     // Run until the picture stands exactly on its mark, or it stays a fraction of a pixel aside.
-    if (turning || this.x !== this.target || this.off(this.target) > 0) { this.dial(dt); this.dirty = Math.max(this.dirty, 1); }
+    if (turning || this.off(this.target) > 0) { this.dial(dt); this.dirty = Math.max(this.dirty, 1); }
     const live = this.flow > 0 || busy;
     if (!live && this.dirty <= 0) { this.onFrame?.(false); return; }
     this.dirty--;
@@ -259,7 +277,7 @@ export class Stage {
     const scale = this.dpr * q;
     const turning = this.turning;
     // The circle belongs to the later of the two pieces: it opens on the way forward and closes back into the dial on the way back.
-    const lo = Math.floor(this.p + 1e-6), f = clamp(this.p - lo, 0, 1);
+    const { lo, go, far, near, w, r } = this.front();
     /** `k` is the share of full resolution, `past` how much more picture to draw left, right, and above and below, for the turning to use. */
     const draw = (s: 0 | 1, r: { w: number; h: number }, doc: Doc, k = 1, past?: [number, number, number]) => {
       const w = Math.max(2, r.w), h = Math.max(2, r.h);
@@ -269,8 +287,6 @@ export class Stage {
       }, zone);
     };
     const ground = this.groundRgb;
-    const far = Math.hypot(Math.max(l.cx - l.x, l.x + l.w - l.cx), l.cy - l.y);
-    const near = l.R - 6 - this.sunk();
     const base = {
       ground, centre: [l.cx, l.cy] as [number, number], flash: this.flash.v,
       ripple: { r: near + (far - near + 160) * this.ripple.t, v: this.ripple.v },
@@ -282,33 +298,29 @@ export class Stage {
       e.present({ ...base, a: this.pair.a, b: this.pair.b, fadeB: this.pairFade.v, grain: [doc.grain, doc.grain] });
     } else {
       const A = this.store.docFor(ARTS[wrap(lo)].id), B = this.store.docFor(ARTS[wrap(lo + 1)].id);
-      const w = clamp(Math.min(l.w, l.h) * 0.16, 56, 150);
-      // It starts out of sight under the rim of the dial and ends well past the last corner, so neither end of the movement is ever seen.
-      const go = clamp((even(f) - LEAD) / (1 - 2 * LEAD), 0, 1);
-      const r = near - w * 0.2 + (far + w * 1.6 - near) * go;
       const ring = go > 0 ? { r, w, swell: 1 + (1 - go) * 0.05, open: Math.min(1, go / 0.12) } : undefined;
-      // How far a ring goes round from one piece to the next, the way the dial turns. A narrow screen has less picture beside it to turn in.
-      const gap = Math.min(0.34, (0.56 * l.w) / far);
-      const span = far - l.R;
+      // Every ring turns as far as the dial does. Where the screen is narrow the outer ones turn less, as there is less picture beside it to turn in.
+      const span = far - l.R, reach = (i: number) => l.R + span * ringAt(i + 1);
+      const gap = this.rings.map((_, i) => Math.min(this.geared(), (0.56 * l.w) / reach(i)));
       const turns = this.rings.map((b) => clamp(b.p - lo, -0.6, 1.6));
-      const lock = turning ? { from: l.R, span, angles: turns.map((v) => v * gap), gap } : undefined;
+      const lock = turning || this.lit ? { from: l.R, span, rings: this.rings.map((b, i): [number, number, number] => [turns[i] * gap[i], (turns[i] - 1) * gap[i], b.lit]) } : undefined;
       // Two pictures at once cost twice as much, so both are drawn smaller. As soon as only one shows, it is sharp again while it still moves.
       const whole = !ring || r < near - 2 ? 0 : r - w > far ? 1 : -1;
-      const share = whole < 0 ? 0.8 : 1;
+      const share = whole < 0 ? 0.75 : 1;
       // Real picture is drawn only on the side a ring turns in from, and only as far as the rings now on show need.
       const past = (on: (i: number) => boolean, off: number): [number, number, number] | undefined => {
-        if (!lock) return undefined;
+        if (!turning) return undefined;
         let left = 0.02, right = 0.02, up = 0.02;
         turns.forEach((v, i) => {
           if (!on(i)) return;
-          const a = (v - off) * gap, side = (Math.abs(a) * (l.R + span * ringAt(i + 1))) / l.w;
+          const a = (v - off) * gap[i], side = (Math.abs(a) * reach(i)) / l.w;
           if (a > 0) right = Math.max(right, side); else left = Math.max(left, side);
           up = Math.max(up, (Math.abs(a) * l.w * 0.5) / l.h);
         });
         const lens = whole < 0 ? (w * 0.3) / l.h : 0;
         return [Math.min(left, 0.4), Math.min(right, 0.4), Math.min(up + lens, 0.2)];
       };
-      if (whole !== 1) draw(0, l, A, share, past((i) => l.R + span * ringAt(i + 1) > r || whole === 0, 0));
+      if (whole !== 1) draw(0, l, A, share, past((i) => reach(i) > r || whole === 0, 0));
       if (whole !== 0) draw(1, l, B, share, past((i) => l.R + span * ringAt(i) < r, 1));
       e.present({ ...base, ring, lock, a: this.away && !this.dim.v ? { x: -9, y: -9, w: 1, h: 1, r: 0 } : l, grain: [A.grain, B.grain], dim: this.dim.v, focus: this.away ? { x: -99, y: -99, w: 1, h: 1, r: 0 } : this.focus });
     }
