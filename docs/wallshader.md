@@ -72,6 +72,11 @@ nothing counts real taps.
 - **Shape steps stack.** Each thumbnail carries a plus or a minus for the way the next tap goes.
 - **Every slider has a mark where it starts.** A double click or double tap, or Backspace, puts one back. Reset all sliders, and Reset beside the
   position, show only when there is something to put back.
+- **One device becomes another in a single movement** of 0.75 s (`shift.ts`), quick to start and slow to settle. Shape, frame, cut and picture
+  move on one clock. The old clock and icons are gone by a fifth of the way and the new ones come in as the shape comes right, so nothing is
+  ever seen on the wrong shape. With Both, a phone moves aside as the desktop lights up behind it, and a desktop steps back as a phone rises from
+  below. A tap on the way turns it from where it is. Before, the clock and icons cut at once, a third of a second passed before anything moved, and
+  Both filled the whole window for a few frames.
 - **Both** saves two screens and adjusts one at a time: the outlined one, chosen by touching it or in the panel.
   Lock and Home belong to the phone, so they show only while the phone is the one adjusted.
 - **On a phone, Save shows the whole wallpaper above the sheet.** Hiding the controls gives it the whole screen. The Customise sheet has a

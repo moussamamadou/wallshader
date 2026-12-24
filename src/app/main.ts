@@ -21,7 +21,8 @@ import { reel } from './reel';
 import { Gauge } from './gauge';
 import { Rim, type Edge } from './rim';
 import { Sound } from './sound';
-import { Stage, toneBetween, toneOf, wrap, type Layout } from './stage';
+import { Stage, toneBetween, toneOf, wrap, type Layout, type Panel, type Scene } from './stage';
+import { SHIFT, back, below, between as momentBetween, ramp, settle, type Body, type Cut, type Moment } from './shift';
 import { fold, type Face } from './fold';
 import { win } from './win';
 import {
@@ -238,11 +239,10 @@ async function boot() {
       side = Math.min(r.w, r.h);
     return { ...r, r: d.corner * side, l: (d.hinge ?? d.corner) * side };
   }
-  function pairRects(): { a: Rect; b: Rect } {
+  function pairRects([desk, phone] = pairOf()): { a: Rect; b: Rect } {
     const a = zone();
     const pad = small() ? 14 : 48;
     const area = { x: a.x + pad, y: a.y, w: a.w - pad * 2, h: a.h };
-    const [desk, phone] = pairOf();
     const d = fit(area, aspectOf(desk), 0.96);
     const ph = Math.min(area.h * 0.94, d.h * (small() ? 1.02 : 0.9)),
       pw = ph * aspectOf(phone);
@@ -332,21 +332,34 @@ async function boot() {
   const firstCrops = () => Promise.all((app.pair ? pairOf() : [app.device]).map(firstCrop));
   /** The part of the canvas shown in the main rectangle: its centre and height. Everything when nothing is framed. */
   const part = { x: 0.5, y: 0.5, h: 1 };
-  const partFor = () => {
-    if (onCanvas() && canvas() >= 1) {
-      // Fit the picture to the screen, and let the rest of it fill the window behind.
-      const b = cutOf(cropFor(app.device), aspectOf(app.device)),
-        p = cropRect(app.device),
-        k = b.h / p.h;
-      return {
-        x: b.x + b.w / 2 + ((win.w / 2 - p.x - p.w / 2) * k) / canvas(),
-        y: b.y + b.h / 2 + (win.h / 2 - p.y - p.h / 2) * k,
-        h: k * win.h,
-      };
-    }
-    if (!framing() || onCanvas() || composedApart(aspectOf(app.device), canvas())) return { x: 0.5, y: 0.5, h: 1 };
-    const b = cutOf(cropFor(app.device), aspectOf(app.device));
+  /** What a screen is cut from: the middle and the height. */
+  const cutFor = (d: Device): Cut => {
+    const b = cutOf(cropFor(d), aspectOf(d));
     return { x: b.x + b.w / 2, y: b.y + b.h / 2, h: b.h };
+  };
+  /** The part of the picture that fills the window when this cut of it fills this rectangle. */
+  const partAround = (c: Cut, p: Rect): Cut => {
+    const k = c.h / p.h;
+    return {
+      x: c.x + ((win.w / 2 - p.x - p.w / 2) * k) / canvas(),
+      y: c.y + (win.h / 2 - p.y - p.h / 2) * k,
+      h: k * win.h,
+    };
+  };
+  /** The other way round: what a rectangle shows of a picture that fills the window. */
+  const cutUnder = (part: Cut, p: Rect): Cut => {
+    const k = part.h / win.h;
+    return {
+      x: part.x - ((win.w / 2 - p.x - p.w / 2) * k) / canvas(),
+      y: part.y - (win.h / 2 - p.y - p.h / 2) * k,
+      h: p.h * k,
+    };
+  };
+  const partFor = () => {
+    // Fit the picture to the screen, and let the rest of it fill the window behind.
+    if (onCanvas() && canvas() >= 1) return partAround(cutFor(app.device), cropRect(app.device));
+    if (!framing() || onCanvas() || composedApart(aspectOf(app.device), canvas())) return { x: 0.5, y: 0.5, h: 1 };
+    return cutFor(app.device);
   };
   const quietOf = (d: Doc) => (framing() ? d.framing[slotOfDevice(app.device)].quiet : 0);
   stage.look = (doc, r): { look: Look; zone: [number, number, number] } => {
@@ -427,6 +440,10 @@ async function boot() {
   const square = (r: Rect) => ({ x: r.x, y: r.y, w: r.w, h: r.h, r: r.r, l: r.l ?? r.r });
   function relayout(animate = true) {
     landFold();
+    const before = cast;
+    cast = framing() && !app.zen ? castNow() : null;
+    if (animate && !stage.reduced && before && cast && named(before) !== named(cast)) return shift(before, cast);
+    endShift();
     const t = target();
     const pair = pairOn();
     const time = animate && !stage.reduced ? 0.85 : 0;
@@ -499,21 +516,32 @@ async function boot() {
           }, 400);
       },
     });
-    if (!animate) place();
+    if (!time) {
+      Object.assign(stage.layout, t);
+      Object.assign(part, partFor());
+      stage.dim.v = goal ? 1 : 0;
+      if (stage.pair) {
+        Object.assign(stage.pair.a, pairRects().a);
+        Object.assign(stage.pair.b, pairRects().b);
+        stage.pairFade.v = 1;
+      }
+      stage.poke();
+      place();
+    }
     // Shown on the whole of a phone's own screen: that needs no second frame.
     body.classList.toggle('full', onCanvas() && small() && app.device.kind !== 'duo');
     screens();
   }
 
   let aparted = false;
-  /** A rounded hole in an endless sheet, as a clip path. */
-  const holeIn = (r: { w: number; h: number }, p: Rect, g: number) => {
+  /** A rounded hole in an endless sheet, as a clip path, or only what the hole takes out of it. */
+  const holeIn = (r: { w: number; h: number }, p: Rect, g: number, taken = false) => {
     const x = p.x - g,
       y = p.y - g,
       w = p.w + g * 2,
       h = p.h + g * 2,
       c = p.r + g;
-    return `path(evenodd, "M-60 -60H${r.w + 60}V${r.h + 60}H-60ZM${x + c} ${y}h${w - 2 * c}a${c} ${c} 0 0 1 ${c} ${c}v${h - 2 * c}a${c} ${c} 0 0 1 ${-c} ${c}h${2 * c - w}a${c} ${c} 0 0 1 ${-c} ${-c}v${2 * c - h}a${c} ${c} 0 0 1 ${c} ${-c}Z")`;
+    return `path(evenodd, "${taken ? '' : `M-60 -60H${r.w + 60}V${r.h + 60}H-60Z`}M${x + c} ${y}h${w - 2 * c}a${c} ${c} 0 0 1 ${c} ${c}v${h - 2 * c}a${c} ${c} 0 0 1 ${-c} ${c}h${2 * c - w}a${c} ${c} 0 0 1 ${-c} ${-c}v${2 * c - h}a${c} ${c} 0 0 1 ${c} ${-c}Z")`;
   };
   const wrote = new WeakMap<HTMLElement, Record<string, string>>();
   /** Set styles, touching only the ones that changed. */
@@ -526,6 +554,13 @@ async function boot() {
         el.style.setProperty(k, css[k]);
       }
   }
+  /** Keep what is on a stretched screen in proportion. A phone's furniture is measured in widths, a folding phone's and a computer's in heights. */
+  function upright(s: HTMLElement, d: Device, sx: number, sy: number, odd: boolean) {
+    const k =
+      d.kind === 'duo' || d.kind === 'desktop' || d.kind === 'wide' ? sy : d.kind === 'tablet' ? Math.min(sx, sy) : sx;
+    for (const it of s.firstElementChild?.children ?? [])
+      style(it as HTMLElement, { scale: odd ? `${k / sx} ${k / sy}` : 'none' });
+  }
   const laid = new Map<HTMLElement, Rect>();
   const carry = (r: Rect, g: Rect) => `translate(${r.x - g.x}px, ${r.y - g.y}px) scale(${r.w / g.w}, ${r.h / g.h})`;
   /**
@@ -534,6 +569,7 @@ async function boot() {
    * On the way from one shape to another, each thing on the screen keeps its place and its proportions, and the frame is drawn by hand.
    */
   function place(held = false) {
+    if (shifting) return shifting.draw();
     const l = stage.layout;
     // The ring lets touches beside it through to the artwork. While it slides there is nothing to clip.
     style(dial.canvas, {
@@ -555,7 +591,7 @@ async function boot() {
       }
     }
     const edges: Edge[] = [];
-    document.querySelectorAll<HTMLElement>('.screen').forEach((s, i) => {
+    document.querySelectorAll<HTMLElement>('.screen:not(.ghost)').forEach((s, i) => {
       const r = rects[i];
       if (s.hidden !== !r) s.hidden = !r;
       if (!r) return;
@@ -585,15 +621,7 @@ async function boot() {
         odd = Math.abs(sx / sy - 1) > 0.005;
       s.classList.toggle('odd', odd);
       s.classList.toggle('chosen', pairOn() && i === app.side);
-      // A phone's furniture is measured in widths, a folding phone's and a computer's in heights.
-      const k =
-        d.kind === 'duo' || d.kind === 'desktop' || d.kind === 'wide'
-          ? sy
-          : d.kind === 'tablet'
-            ? Math.min(sx, sy)
-            : sx;
-      for (const it of s.firstElementChild?.children ?? [])
-        style(it as HTMLElement, { scale: odd ? `${k / sx} ${k / sy}` : 'none' });
+      upright(s, d, sx, sy, odd);
       if (odd && !bare) {
         const short = Math.min(r.w, r.h);
         edges.push({
@@ -601,7 +629,7 @@ async function boot() {
           bezel: d.bezel * short,
           rim: d.rim ? d.rim * short : 1.5,
           metal: pose ? '#222226' : mixHex('#08080a', tone.ink, 0.34),
-          spine: pose === 'shut',
+          spine: pose === 'shut' ? 1 : 0,
         });
       }
       // The desktop's frame passes behind the phone. It is cut once, for where the two will stand.
@@ -613,6 +641,319 @@ async function boot() {
     rim.draw(edges);
     dial.draw();
   }
+  /* ---------- From one device to another ---------- */
+
+  /** The devices being shown: one, or a computer with a phone in front of it. */
+  interface Cast {
+    behind?: Device;
+    front?: Device;
+  }
+  let cast: Cast | null = null;
+  /** A computer stands behind a phone. So does anything with a composition of its own, which no phone is cut from. */
+  const standsBehind = (d: Device) =>
+    (shapeOfDevice(d) === 'wide' && d.kind !== 'duo') || composedApart(aspectOf(d), canvas());
+  // Copies, because the size of a device can be edited.
+  function castNow(): Cast {
+    if (pairOn()) {
+      const [behind, front] = pairOf();
+      return { behind: { ...behind }, front: { ...front } };
+    }
+    return standsBehind(app.device) ? { behind: { ...app.device } } : { front: { ...app.device } };
+  }
+  const named = (c: Cast) => [c.behind, c.front].map((d) => d && `${d.id} ${d.w} ${d.h}`).join();
+
+  function bodyOf(d: Device, r: Rect): Body {
+    const side = Math.min(r.w, r.h);
+    return {
+      rect: { ...r, l: r.l ?? r.r },
+      cut: composedApart(aspectOf(d), canvas()) ? { x: 0.5, y: 0.5, h: 1 } : cutFor(d),
+      skin: {
+        bezel: d.bezel * side,
+        rim: d.rim ? d.rim * side : 1.5,
+        dark: d.kind === 'duo' ? 1 : 0,
+        spine: d.id === 'duo' ? 1 : 0,
+      },
+      quiet: store.current.framing[slotOfDevice(d)].quiet,
+    };
+  }
+  /** How it all stands at rest. */
+  function still({ behind, front }: Cast): Moment {
+    const whole = { x: 0.5, y: 0.5, h: 1 },
+      broad = canvas() >= 1;
+    if (behind && front) {
+      const p = pairRects([behind, front]),
+        a = bodyOf(behind, p.a);
+      return { part: broad ? partAround(a.cut, a.rect) : whole, a, b: bodyOf(front, p.b), lit: 1, bare: 1 };
+    }
+    const d = (behind ?? front)!,
+      a = bodyOf(d, broad ? cropRect(d) : stood(d));
+    return { part: broad ? partAround(a.cut, a.rect) : whole, a, b: null, lit: 1, bare: 0 };
+  }
+
+  /** A screen's furniture on its way: which of the two bodies carries it, and how strongly it shows at any point. */
+  interface Layer {
+    el: HTMLElement;
+    d: Device;
+    on: 'a' | 'b';
+    at: Rect;
+    seen: (t: number) => number;
+  }
+  let shifting: { now: Moment; t: number; draw: () => void; end: () => void } | null = null;
+  const endShift = () => shifting?.end();
+  stage.onTurn = () => landShift();
+  /** Go straight to the end of a change of device. */
+  function landShift() {
+    if (shifting) relayout(false);
+  }
+
+  /**
+   * One device becomes another in a single movement. A single screen changes its shape, its frame and its cut of the picture together. When a second
+   * one joins, the one already there goes to its new place: a phone moves aside as the computer lights up behind it, and a computer steps back as a
+   * phone rises in front. What was on the old screen is gone before its shape is wrong, and what is on the new one comes in as its shape is right.
+   * It can be sent somewhere else at any moment, and goes there from where it is.
+   */
+  function shift(before: Cast, after: Cast) {
+    const list = [...document.querySelectorAll<HTMLElement>('.screen:not(.ghost)')],
+      ghosts = [...document.querySelectorAll<HTMLElement>('.ghost')],
+      broad = canvas() >= 1;
+    const from: Moment = shifting ? { ...shifting.now } : still(before),
+      to = still(after),
+      both = !!(after.behind && after.front);
+    if (both && !from.b) {
+      if (before.behind) from.b = below(to.b!, win.h);
+      else {
+        from.b = broad ? { ...from.a, cut: cutUnder(from.part, from.a.rect) } : from.a;
+        from.a = back(to.a);
+        from.lit = 0;
+      }
+    } else if (!both && from.b) {
+      if (after.behind) to.b = below(from.b, win.h);
+      else {
+        to.b = to.a;
+        to.a = back(from.a);
+        to.lit = 0;
+      }
+    }
+    const single = before.behind && before.front ? null : (before.behind ?? before.front)!,
+      next = both ? null : (after.behind ?? after.front)!;
+    // On an upright window a broad screen has a composition of its own, so one picture gives way to the other inside the moving shape.
+    const apart = (d: Device) => composedApart(aspectOf(d), canvas()),
+      melts = !broad && !!single && !!next && !from.b && apart(single) !== apart(next);
+    if (melts) {
+      if (apart(single!)) from.a = { ...from.a, cut: to.a.cut };
+      else to.a = { ...to.a, cut: from.a.cut };
+    }
+
+    /* What was on the screens is handed to the ghosts, and what will be on them is laid out where it comes to rest. */
+    const wasPair = !!(before.behind && before.front),
+      layers: Layer[] = [];
+    const old = (wasPair ? [before.behind!, before.front!] : [single!]).map((d, i) => ({
+      d,
+      on: (wasPair ? (i ? 'b' : 'a') : from.b && before.front ? 'b' : 'a') as 'a' | 'b',
+      node: list[i].firstElementChild as HTMLElement | null,
+      html: filled.get(list[i]) ?? '',
+      inked: list[i].classList.contains('inked'),
+      hole: wasPair && !i,
+      at: laid.get(list[i]) ?? from.a.rect,
+      clip: list[i].style.clipPath,
+      covered: '' as '' | 'coming' | 'going',
+      seen: shifting ? +(((list[i].firstElementChild as HTMLElement | null)?.style.opacity || 1) as number) : 1,
+    }));
+    const run = shifting;
+    if (run) gsap.killTweensOf(run);
+    for (const o of old) o.node?.remove();
+    for (const el of list) filled.delete(el);
+    for (const el of ghosts) el.replaceChildren();
+    screens();
+    const ends = both ? pairRects([after.behind!, after.front!]) : null;
+    /** Where the phone stands over the computer, on a computer laid out at this size. */
+    const gapIn = (at: Rect, taken = false) => {
+      const c = both ? after : before,
+        { a, b } = pairRects([c.behind!, c.front!]),
+        k = at.w / a.w;
+      return holeIn(
+        at,
+        { x: (b.x - a.x) * k, y: (b.y - a.y) * k, w: b.w * k, h: b.h * k, r: b.r * k },
+        c.front!.bezel * b.w * k + 2,
+        taken,
+      );
+    };
+    (both ? [after.behind!, after.front!] : [next!]).forEach((d, i) => {
+      const on = both ? (i ? 'b' : 'a') : to.b && after.front ? 'b' : 'a',
+        hole = both && !i,
+        was = old.find((o) => o.on === on),
+        same = !!was && was.html === filled.get(list[i]) && was.seen > 0.9;
+      layers.push({
+        el: list[i],
+        d,
+        on,
+        at: ends ? (i ? ends.b : ends.a) : to[on]!.rect,
+        seen: same || (!was && on === 'b') ? () => 1 : (t) => ramp(t, 0.3, 0.66),
+      });
+      if (same) list[i].classList.toggle('inked', was.inked);
+      // The same things on the same screen need no ghost, unless a phone comes over them or leaves them: then it carries what the phone covers.
+      const crossed = same && hole !== was.hole;
+      style(list[i], { 'clip-path': hole || crossed ? gapIn(layers.at(-1)!.at) : 'none' });
+      if (crossed) was.covered = hole ? 'coming' : 'going';
+      else if (same) was.node = null;
+    });
+    old.forEach((o, i) => {
+      const el = ghosts[i];
+      if (!o.node) return;
+      o.node.style.opacity = '';
+      el.append(o.node);
+      el.classList.toggle('inked', o.inked);
+      style(el, { 'clip-path': o.covered ? gapIn(o.at, true) : o.clip || 'none' });
+      layers.push({
+        el,
+        d: o.d,
+        on: o.on,
+        at: o.at,
+        seen:
+          o.covered === 'going'
+            ? (t) => ramp(t, 0.35, 0.65)
+            : o.on === 'b' && !both && after.behind
+              ? () => 1
+              : (t) => o.seen * (1 - ramp(t, 0, to.b && o.on === 'a' && !o.covered ? 0.12 : 0.2)),
+      });
+    });
+    for (const s of [...list, ...ghosts]) {
+      s.hidden = !layers.some((q) => q.el === s);
+      s.classList.remove('chosen', 'odd');
+    }
+    for (const { el, at } of layers) {
+      laid.set(el, at);
+      style(el, {
+        left: `${at.x}px`,
+        top: `${at.y}px`,
+        width: `${at.w}px`,
+        height: `${at.h}px`,
+        '--r': `${at.r}px`,
+        '--l': `${at.l ?? at.r}px`,
+      });
+    }
+    const room = $('#screens');
+    room.classList.add('shifting');
+    body.classList.add('settled');
+    body.classList.remove('full');
+
+    /* The stage draws from the same moment as the frames and the furniture. */
+    const doc = () => store.current;
+    const cutLook = (b: Body, aspect: number): Look => {
+      const w = (b.cut.h * aspect) / canvas();
+      return {
+        ...lookOf(doc(), canvas()),
+        quiet: b.quiet,
+        cut: { x: b.cut.x - w / 2, y: b.cut.y - b.cut.h / 2, w, h: b.cut.h },
+      };
+    };
+    const panelOf = (b: Body, d: Device): Panel => {
+      const aspect = b.rect.w / b.rect.h;
+      return {
+        rect: b.rect,
+        look: apart(d) ? { ...lookOf(doc(), aspect, slotOfDevice(d)), quiet: b.quiet } : cutLook(b, aspect),
+        zone: zoneOf(d),
+      };
+    };
+    const lead = after.behind ?? (from.b ? before.behind : undefined) ?? next!,
+      ahead = after.front ?? before.front ?? next!;
+    const mine = {
+      now: from,
+      t: 0,
+      draw() {
+        const { a, b, lit } = mine.now;
+        for (const { el, d, on, at, seen } of layers) {
+          const r = (on === 'b' ? b : a)!.rect,
+            sx = r.w / at.w,
+            sy = r.h / at.h;
+          style(el, { transform: carry(r, at) });
+          upright(el, d, sx, sy, Math.abs(sx / sy - 1) > 0.001);
+          if (el.firstElementChild) style(el.firstElementChild as HTMLElement, { opacity: seen(mine.t).toFixed(3) });
+        }
+        const plain = mixHex('#08080a', tone.ink, 0.34);
+        rim.draw(
+          [a, b].flatMap((q, i): Edge[] =>
+            q
+              ? [
+                  {
+                    rect: q.rect,
+                    bezel: q.skin.bezel,
+                    rim: q.skin.rim,
+                    metal: mixHex(plain, '#222226', q.skin.dark),
+                    spine: q.skin.spine,
+                    alpha: i ? 1 : lit,
+                  },
+                ]
+              : [],
+          ),
+        );
+      },
+      end() {
+        gsap.killTweensOf(mine);
+        shifting = stage.scene = null;
+        for (const el of ghosts) {
+          el.replaceChildren();
+          el.hidden = true;
+        }
+        for (const el of list) if (el.firstElementChild) style(el.firstElementChild as HTMLElement, { opacity: '' });
+        room.classList.remove('shifting');
+      },
+    };
+    shifting = mine;
+    stage.scene = (): Scene => {
+      const { part: p, a, b, lit, bare } = mine.now;
+      if (broad) {
+        const H = win.h,
+          z = zoneOf(lead);
+        return {
+          a: {
+            rect: { x: 0, y: 0, w: win.w, h: H, r: 0 },
+            look: {
+              ...lookOf(doc(), canvas()),
+              quiet: a.quiet,
+              cut: { x: p.x - p.h / 2, y: p.y - p.h / 2, w: p.h, h: p.h },
+            },
+            zone: [(a.rect.y + z[0] * a.rect.h) / H, (z[1] * a.rect.h) / H, 0],
+          },
+          b: b ? { ...panelOf(b, ahead), fade: 1 } : undefined,
+          focus: a.rect,
+          dim: 1,
+          lit,
+          fadeA: 1,
+          bare,
+          gap: bare,
+        };
+      }
+      return {
+        a: panelOf(a, melts ? single! : lead),
+        b: b
+          ? { ...panelOf(b, ahead), fade: 1 }
+          : melts
+            ? { ...panelOf(a, next!), fade: ramp(mine.t, 0.06, 0.5) }
+            : undefined,
+        dim: 0,
+        lit: 1,
+        fadeA: lit,
+        bare: 0,
+        gap: 1,
+      };
+    };
+    mine.draw();
+    stage.poke();
+    judgeSoon(0);
+    gsap.to(mine, {
+      t: 1,
+      duration: SHIFT,
+      ease: 'none',
+      onUpdate: () => {
+        mine.now = momentBetween(from, to, settle(mine.t));
+        mine.draw();
+        stage.poke();
+      },
+      onComplete: landShift,
+    });
+  }
+
   /* ---------- Opening and closing a folding phone ---------- */
 
   let endFold: (() => void) | null = null,
@@ -650,6 +991,7 @@ async function boot() {
     };
   }
   async function pose() {
+    landShift();
     if (unfolding || job || app.device.kind !== 'duo' || !framing()) return;
     if (endFold) relayout(false);
     unfolding = true;
@@ -700,20 +1042,27 @@ async function boot() {
     }));
   }
 
+  const filled = new WeakMap<HTMLElement, string>();
+  /** Put things on a screen, unless they are there already. */
+  function fill(el: HTMLElement, html: string) {
+    if (filled.get(el) === html) return;
+    filled.set(el, html);
+    el.innerHTML = html;
+  }
   function screens() {
-    const list = document.querySelectorAll<HTMLElement>('.screen');
+    const list = document.querySelectorAll<HTMLElement>('.screen:not(.ghost)');
     const [desk, phone] = pairOf(),
       d = app.device;
     body.classList.toggle('duo', d.kind === 'duo');
     const see = (x: Device, v: Overlay): Overlay => (x.views.some((q) => q.id === v) ? v : x.views[0].id);
     if (pairOn()) {
-      list[0].innerHTML = overlayHTML(desk, see(desk, app.view));
-      list[1].innerHTML = overlayHTML(phone, app.view);
+      fill(list[0], overlayHTML(desk, see(desk, app.view)));
+      fill(list[1], overlayHTML(phone, app.view));
       stage.zones.wide = zoneOf(desk);
       stage.zones.tall = zoneOf(phone);
     } else {
-      list[0].innerHTML = framing() ? overlayHTML(d, see(d, app.view)) : '';
-      list[1].innerHTML = '';
+      fill(list[0], framing() ? overlayHTML(d, see(d, app.view)) : '');
+      fill(list[1], '');
       stage.zones[shapeOfDevice(d)] = zoneOf(d);
     }
   }
@@ -781,7 +1130,7 @@ async function boot() {
     if (!framing()) return;
     if (stage.hold || stage.turning) return judgeSoon();
     const doc = store.current;
-    const list = document.querySelectorAll<HTMLElement>('.screen');
+    const list = document.querySelectorAll<HTMLElement>('.screen:not(.ghost)');
     const shown = pairOn() ? pairOf() : [app.device];
     for (const [i, d] of shown.entries()) {
       const z = stage.zones[shapeOfDevice(d)];
@@ -1050,6 +1399,7 @@ async function boot() {
     travel(from, to, seconds, false);
   }
   function travel(from: Doc, to: Doc, seconds: number, inward: boolean) {
+    landShift();
     pending = to;
     const t = (trip = { from, to, k: 0, inward });
     // Undoing a move puts the picture back in its place on the screen as well.
@@ -1920,6 +2270,7 @@ async function boot() {
     const { signal } = job;
     const doc = copyDoc(store.current),
       phase = stage.phase;
+    landShift();
     stage.hold = true;
     body.dataset.busy = 'yes';
     const list = app.kind === 'live' ? [targets()[0]] : targets();
@@ -2486,6 +2837,7 @@ async function boot() {
       return;
     }
     if (job) return;
+    landShift();
     art.setPointerCapture(e.pointerId);
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
     wake();

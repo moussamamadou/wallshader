@@ -89,6 +89,24 @@ export interface PairLayout {
   b: Rect;
 }
 
+/** One rectangle with a picture of its own. */
+export interface Panel {
+  rect: Rect;
+  look: Look;
+  zone: Zone;
+}
+/** What to draw while one device becomes another. */
+export interface Scene {
+  a: Panel;
+  b?: Panel & { fade: number };
+  focus?: Rect;
+  dim: number;
+  lit: number;
+  fadeA: number;
+  bare: number;
+  gap: number;
+}
+
 export class Stage {
   /** Position on the dial in pieces, unbounded; whole numbers are detents. */
   x: number;
@@ -109,6 +127,9 @@ export class Stage {
   });
   /** The two looks to draw while one melts into the other, and how far that has come. The app replaces this. */
   melt: (doc: Doc) => { a: Doc; b: Doc; v: number; inward: boolean } | null = () => null;
+  /** While one device becomes another, the app says what stands where. A turn of the dial ends it. */
+  scene: (() => Scene) | null = null;
+  onTurn?: () => void;
   /** While exporting, the screen holds still and the GPU belongs to the export. */
   hold = false;
   /** While a phone folds, it is drawn over the stage, which leaves its place empty. */
@@ -469,6 +490,7 @@ export class Stage {
   }
 
   private paint(live: boolean) {
+    if (this.scene && this.turning) this.onTurn?.();
     const l = this.layout,
       e = this.engine;
     const q = live ? this.q : 1;
@@ -476,10 +498,10 @@ export class Stage {
     const turning = this.turning;
     const { from, to, way, f, go, far, near, shadow, r } = this.front();
     /** `k` is the share of full resolution, and `tile` the part of the picture to draw, as shares of its size. */
-    const draw = (s: 0 | 1, r: { w: number; h: number }, doc: Doc, k = 1, tile?: Tile) => {
+    const draw = (s: 0 | 1, r: { w: number; h: number }, doc: Doc, k = 1, tile?: Tile, as?: Panel) => {
       const w = Math.max(2, r.w),
         h = Math.max(2, r.h);
-      const { look, zone } = this.look(doc, { w, h });
+      const { look, zone } = as ?? this.look(doc, { w, h });
       e.draw(
         s,
         look,
@@ -502,7 +524,13 @@ export class Stage {
       ripple: { r: near + (far - near + 160) * this.ripple.t, v: this.ripple.v },
     };
     const doc = this.store.current;
-    if (this.pair && !turning) {
+    const scene = turning ? null : this.scene?.();
+    if (scene) {
+      const { a, b, ...rest } = scene;
+      draw(0, a.rect, doc, 1, undefined, a);
+      if (b) draw(1, b.rect, doc, 1, undefined, b);
+      e.present({ ...base, ...rest, a: a.rect, b: b?.rect, fadeB: b?.fade, grain: [doc.grain, doc.grain] });
+    } else if (this.pair && !turning) {
       draw(0, this.pair.a, doc);
       draw(1, this.pair.b, doc);
       e.present({ ...base, a: this.pair.a, b: this.pair.b, fadeB: this.pairFade.v, grain: [doc.grain, doc.grain] });
