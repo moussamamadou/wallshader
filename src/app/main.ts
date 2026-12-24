@@ -184,6 +184,8 @@ async function boot() {
   const hump = () => (small() ? 152 : 160);
   const PANEL = 360;
   const aside = () => (small() || app.mode === 'explore' ? 0 : PANEL);
+  /** The buttons used again and again stand in a column on the right where there is height for it, and in a row over the dial elsewhere. As in the CSS. */
+  const column = () => !small() && win.h >= 600;
   const aspectOf = (d: Device) => d.w / d.h;
   const framing = () => app.mode === 'export';
   /** A folding phone also saves two files, but it is one object: it is shown closed or open, never as two phones. */
@@ -207,8 +209,8 @@ async function boot() {
   /** The free part of the window while a wallpaper is being saved: under the header, and over the sheet or the row of buttons. */
   const zone = () => {
     const top = small() ? 68 : 78,
-      foot = small() ? Math.round(win.h * 0.5) + 14 : 92;
-    return { x: 0, y: top, w: win.w - aside(), h: win.h - top - foot };
+      foot = small() ? Math.round(win.h * 0.5) + 14 : column() ? 48 : 92;
+    return { x: 0, y: top, w: win.w - aside() - (column() ? 70 : 0), h: win.h - top - foot };
   };
   const fit = (area: { x: number; y: number; w: number; h: number }, aspect: number, share = 1): Rect => {
     let w = area.w * share,
@@ -575,9 +577,11 @@ async function boot() {
     style(dial.canvas, {
       'clip-path': bound ? 'none' : `circle(${l.R + 14}px at ${l.cx}px ${l.cy - (win.h - TALL)}px)`,
     });
-    for (const id of ['#hub', '#stamp', '#quick']) style($(id), { translate: `calc(${l.cx}px - 50%) 0` });
+    const centred = `calc(${l.cx}px - 50%) 0`;
+    for (const id of ['#hub', '#stamp']) style($(id), { translate: centred });
+    style($('#quick'), { translate: column() ? `${-aside()}px -50%` : centred });
     // The artworks stand over the dial, as far as the header leaves room.
-    const mid = small() ? (win.w - 46) / 2 : Math.min(l.cx, win.w - aside() - 252);
+    const mid = small() ? (framing() ? (win.w - 46) / 2 : win.w / 2) : Math.min(l.cx, win.w - aside() - 252);
     style($('#switch'), { translate: `calc(${mid}px - 50%) 0` });
     const over = onCanvas() ? (stand ?? cropRect(app.device)) : null;
     const rects = stage.pair ? [stage.pair.a, stage.pair.b] : [over ?? l];
@@ -1515,7 +1519,7 @@ async function boot() {
       drawThumbs();
     } else if (app.mode === 'export') buildExport();
     else {
-      sheet.innerHTML = `${headOf('Favourites', '')}<div class="scroll">${store.favourites.length ? `<div class="moves">${store.favourites.map((f, i) => `<div class="keep"><button type="button" data-kept="${i}"><span class="pic"></span><b>${esc(f.name)}</b></button><button type="button" class="drop" data-drop="${i}" aria-label="Remove ${esc(f.name)} from favourites" title="Remove"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons.close}"/></svg></button></div>`).join('')}</div>` : '<p>Nothing kept yet. When a frame feels right, choose Keep by the dial and it will wait for you here, with its colours, shape and crop.</p>'}</div>`;
+      sheet.innerHTML = `${headOf('Favourites', '')}<div class="scroll">${store.favourites.length ? `<div class="moves">${store.favourites.map((f, i) => `<div class="keep"><button type="button" data-kept="${i}"><span class="pic"></span><b>${esc(f.name)}</b></button><button type="button" class="drop" data-drop="${i}" aria-label="Remove ${esc(f.name)} from favourites" title="Remove"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons.close}"/></svg></button></div>`).join('')}</div>` : '<p>Nothing kept yet. When a frame feels right, choose Keep and it will wait for you here, with its colours, shape and crop.</p>'}</div>`;
       sheet.querySelectorAll<HTMLElement>('.pic').forEach((el, i) => {
         const d = decodeDoc(store.favourites[i].code);
         if (d) thumb(smallLook(adopt(d.doc)), d.phase ?? 0.12, el);
@@ -1575,7 +1579,7 @@ async function boot() {
       void syncExport();
     }
   }
-  /** The row of buttons by the dial. */
+  /** The buttons used again and again. */
   let quickFor = '';
   const quickKey = () => `${store.current.art} ${stage.playing ? '' : stage.phase}`;
   function syncQuick() {
@@ -3264,6 +3268,7 @@ async function boot() {
     ['#q-keep', tools.keep],
     ['#q-kept', tools.kept],
     ['#hide', tools.hide],
+    ['#q-hide', tools.hide],
   ] as const)
     $(id).addEventListener('click', (e) => {
       // After a click the space bar should still mean Freeze and Play.

@@ -28,7 +28,7 @@ an edit shows it on the whole picture before it is chosen. The first phone crop 
 `src/app/moves.ts`) and shifts only as far as the clock needs. A phone crop may be wider than the canvas, because the art continues past it.
 Closing a panel returns to exactly the moment it was opened from.
 
-In Customise and Save, the eye in the header, H, or a tap on the artwork clears the interface and leaves the phone, its clock and
+In Customise and Save, the eye, H, or a tap on the artwork clears the interface and leaves the phone, its clock and
 the picture exactly where they were. A drag or pinch never counts as a tap. Darken changes only the screen being previewed. A line under it
 speaks up when the clock's own colour has less than 3 to 1 contrast.
 
@@ -55,9 +55,10 @@ nothing counts real taps.
   playing and time once held, so the same drag did two things.
 - **The artworks have their own switcher**, in the header over the dial, in every mode: back, forward, and a list of them all. A swipe or a
   scroll on the picture also changes artwork, playing or held, and the moment is kept. This replaces Browse artworks, which moved about.
-- **One row by the dial** holds what is done again and again: Undo, Redo and Random, then Keep and Favourites with its count. It is
-  one pill just over the ring, or over the sheet, on every size of window, so the ring holds only time, Customise, Freeze and Save. It was
-  inside the ring on broad windows, where it sank below the pills and crowded the curve. Undo and Redo are dimmed when there is nothing to do.
+- **One set of buttons** holds what is done again and again: Undo, Redo and Random, then Keep and Favourites with its count, then Hide. From 821 px
+  wide and 600 px high it is a column on the right, beside the panel when one is open, so the space over the dial is the picture's. Smaller windows
+  have no free side, so there it is a row just over the ring or the sheet. In Save the preview makes room for the column. It was a row over the dial
+  everywhere, and before that inside the ring, where it crowded the curve. Undo and Redo are dimmed when there is nothing to do.
 - **Every key is listed** under Keyboard shortcuts in the menu, or with `?`. Beside the older keys, F opens Favourites, A the artworks, 1 to 4 choose
   the screen in Save, and Ctrl or Cmd S opens Save and then saves. The list is not offered on touch screens.
 - **Accessibility pass, 24 December 2026**, against WCAG 2.2 AA. Measured on the pixels of all 21 artworks, the title and header keep at least
@@ -83,7 +84,7 @@ nothing counts real taps.
   handle to pull it down by; the cross only ever closes.
 - After a save the button says so, then offers to save again. A change to the picture or the moment makes it Save once more.
 - **The ring sinks while saving**, as nothing there needs it.
-- **The eye in the header** hides the controls. The menu keeps only Copy design link and sound.
+- **The eye** hides the controls and stands with the other buttons. Only Save on a phone, which has no row, keeps it in the header. The menu keeps only Copy design link and sound.
 - **Phone, Foldable, Desktop** are Apple's: iPhone, iPhone Duo and Mac. Someone visiting on an Android phone still gets their own screen
   under Phone. Android and every other size are under More sizes and formats.
 - A saved file offers a link to the design. A favourite can be removed from the list itself, and put back from the message that says so.

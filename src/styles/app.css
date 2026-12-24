@@ -595,7 +595,7 @@ body:not(.frozen) #shutter .held {
   white-space: pre;
   will-change: transform;
 }
-/* What is done again and again, in one row by the dial: what changes the artwork, then what keeps it */
+/* What is done again and again, in one place: what changes the artwork, what keeps it, what clears the view. A row, or a column where there is room */
 #quick {
   position: absolute;
   left: 0;
@@ -683,6 +683,41 @@ body.scrubbing #quick {
 @media (min-width: 821px) {
   body[data-mode='export'] #quick {
     bottom: 20px;
+  }
+  /* The row has the eye. Only a small Save screen, which has no row, keeps it in the header. */
+  #hide {
+    display: none;
+  }
+}
+/* Down the right side, clear of the title, the dial and the middle of the picture. A panel moves it along. */
+@media (min-width: 821px) and (min-height: 600px) {
+  #quick,
+  body[data-mode='export'] #quick {
+    inset: calc(50% - 38px) 22px auto auto;
+    flex-direction: column;
+    padding: 7px 0;
+    border-radius: 30px;
+    transition:
+      opacity 0.3s,
+      translate 0.6s var(--out);
+  }
+  body[data-mode='export'] #quick {
+    top: 50%;
+  }
+  #quick > div {
+    flex-direction: column;
+  }
+  #quick > div + div {
+    margin: 4px 0 0;
+    padding: 4px 0 0;
+    box-shadow: inset 0 1px 0 var(--line);
+  }
+  #quick button {
+    width: 74px;
+    margin: 0;
+  }
+  body.scrubbing #quick {
+    opacity: 1;
   }
 }
 /* Of two screens, the one the controls act on */
@@ -2218,6 +2253,9 @@ body.zen #art {
   #quick {
     bottom: 174px;
   }
+  body:not([data-mode='export']) #hide {
+    display: none;
+  }
   body:is([data-mode='create'], [data-mode='kept']) #quick {
     bottom: calc(var(--sheet) + 70px);
     transition:
@@ -2364,6 +2402,22 @@ body.zen #art {
   }
 }
 @media (max-width: 370px) {
+  #quick {
+    padding: 0 2px;
+  }
+  #quick button {
+    min-width: 0;
+    width: auto;
+    padding: 0 5px;
+    font-size: 11px;
+  }
+  #quick > div + div {
+    margin-left: 2px;
+    padding-left: 2px;
+  }
+  #q-kept {
+    margin-right: 0;
+  }
   #hub > button[data-go] {
     width: 92px;
   }
