@@ -8,7 +8,6 @@ import { enamel } from './enamel';
 import { fade } from './fade';
 import { flip } from './flip';
 import { lines } from './lines';
-import { nacre } from './nacre';
 import { pane } from './pane';
 import { pleat } from './pleat';
 import { plume } from './plume';
@@ -41,10 +40,9 @@ export const ARTS: ArtDef[] = [
   pleat,
   silk,
   stack,
-  waves,
   pane,
   beam,
-  nacre,
+  waves,
   vortex,
   dots,
 ];
