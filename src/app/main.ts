@@ -1342,10 +1342,13 @@ async function boot() {
       sound.detent();
       landed();
     } else if (d.fold) {
+      again();
       if (d.fold !== app.device.id) void pose();
     } else if (d.side) {
+      again();
       pick(+d.side as 0 | 1);
     } else if (d.view) {
+      app.saved = null;
       app.view = d.view as Overlay;
       screens();
       build();
@@ -1505,6 +1508,12 @@ async function boot() {
     sound.tick();
     relayout();
     judgeSoon(0);
+  }
+  /** Any choice made after a save takes its message away and brings the framing back. */
+  function again() {
+    if (!app.saved) return;
+    app.saved = null;
+    void syncExport();
   }
   async function aimAt(d: Device) {
     if (d === app.device && !app.pair) return;
