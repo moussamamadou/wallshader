@@ -3,18 +3,15 @@ import {
   UnsignedByteType, Vector2, Vector3, Vector4, WebGPURenderer,
 } from 'three/webgpu';
 import {
-  Fn, If, abs, clamp, cos, exp, float, floor, length, max, min, mix, mod, pow, select, sin, smoothstep, step,
+  Fn, If, abs, clamp, cos, exp, float, floor, length, max, min, mix, mod, select, sin, smoothstep, step,
   texture, uniform, uniformArray, uv, vec2, vec3, vec4, type N,
 } from './tsl';
 import { hash21, linearToSrgb, luma } from './lib';
 import { makeTarget, Piece, type View } from './piece';
 import type { ArtDef, Look } from './types';
 
-/** How many circles rise from the dial while the picture changes. They cut it in rings, and spread out on their way up. */
+/** How many circles rise from the dial while the picture changes. They cut it in rings. */
 export const RINGS = 3;
-const SPREAD = 1.25;
-/** How high a circle is, from 0 at the dial to 1 past the last corner, when it has come `p` of the way. */
-export const riseTo = (p: number) => p ** SPREAD;
 
 /** `l` is the radius of the two left-hand corners, where it differs from the right: a folding phone is square along its hinge. */
 export interface Rect { x: number; y: number; w: number; h: number; r: number; l?: number }
@@ -37,7 +34,7 @@ export class Engine {
   readonly pieces = new Map<string, Piece>();
   /** The two live pictures the screen can hold: a pair of formats, or two pieces mid-turn. */
   readonly live = [makeTarget(4, 4), makeTarget(4, 4)];
-  private screen!: { quad: QuadMesh; u: any; tex: [N, N]; angles: N };
+  private screen!: { quad: QuadMesh; u: any; tex: [N, N]; rings: N };
   private dev!: { quad: QuadMesh; u: any; tex: N };
   private probe = makeTarget(64, 64);
   private probe8 = Engine.bytes(64, 64);
@@ -109,8 +106,6 @@ export class Engine {
       centre: uniform(new Vector2()),
       /** The opening: its edge, and how wide the bent glass inside that edge is. */
       ring: uniform(new Vector2()),
-      /** Where the circles start and how far up they go; how far the first has come, and how far apart they follow. */
-      rings: uniform(new Vector4(0, 1, 0, 1)),
       /** 1 while the circles rise, 0 at rest; and how much larger B still is. */
       cut: uniform(0),
       swell: uniform(1),
@@ -123,8 +118,8 @@ export class Engine {
       /** Region each live picture covers, so a turning picture can carry real image past its own edge. */
       over: [uniform(new Vector4(0, 0, 1, 1)), uniform(new Vector4(0, 0, 1, 1))],
     };
-    /** How far A and B are turned above the first circle, and then in the ring under each. */
-    const angles = uniformArray(Array.from({ length: RINGS + 1 }, () => new Vector2()), 'vec2');
+    /** Above the first circle and then under each: how far A and B are turned, and the radius of the circle over it. The last entry only ends the list. */
+    const rings = uniformArray(Array.from({ length: RINGS + 2 }, () => new Vector3()), 'vec3');
     const ta = texture(this.live[0].texture), tb = texture(this.live[1].texture);
     const mirror = (t: N) => float(1).sub(abs(mod(t, 2).sub(1)));
     const box = (px: N, r: N, sides: N) => {
@@ -149,14 +144,12 @@ export class Engine {
 
       // Circles rise from the dial one after another and cut both pictures into rings, and every ring has its own angle. A ring is whole
       // all the way round, so the only edges are circles: there is never a straight cut between one picture and the next.
-      const rise = pow(max(r.sub(u.rings.x).div(u.rings.y), 0), 1 / SPREAD);
-      const i = floor(u.rings.z.sub(rise).div(u.rings.w)).add(1).clamp(0, RINGS).toVar();
-      const edge = (k: N) => pow(max(u.rings.z.sub(k.sub(1).mul(u.rings.w)), 0), SPREAD).mul(u.rings.y).add(u.rings.x);
-      const dIn = r.sub(edge(i.add(1))).toVar(), dOut = edge(i).sub(r).toVar();
-      const turnOf = (k: N) => angles.element(clamp(k, 0, RINGS).toInt());
-      const own = turnOf(i).toVar();
+      const ringOf = (k: N) => rings.element(clamp(k, 0, RINGS + 1).toInt());
+      const i = Array.from({ length: RINGS }, (_, k) => step(r, rings.element(k + 1).z) as N).reduce((a, b) => a.add(b)).toVar();
+      const dIn = r.sub(ringOf(i.add(1)).z).toVar(), dOut = ringOf(i).z.sub(r).toVar();
+      const own = ringOf(i).xy.toVar();
       const inner = step(dIn, dOut).toVar();
-      const next = mix(turnOf(i.sub(1)), turnOf(i.add(1)), inner).toVar();
+      const next = mix(ringOf(i.sub(1)).xy, ringOf(i.add(1)).xy, inner).toVar();
 
       // The rim bends light like the edge of a lens, a little more for blue than for red, and leans on the picture outside it.
       const rim = clamp(e.div(w).add(1), 0, 1).mul(step(e, 0)).toVar();
@@ -208,7 +201,7 @@ export class Engine {
       const page = mix(g, pa, inA);
       return vec4(mix(mix(page, g, gutter), pb, inB), 1);
     })();
-    this.screen = { quad: new QuadMesh(mat), u, tex: [ta, tb], angles };
+    this.screen = { quad: new QuadMesh(mat), u, tex: [ta, tb], rings };
   }
 
   /** Compose the live pictures onto the page. All lengths in CSS pixels. */
@@ -217,11 +210,11 @@ export class Engine {
     centre: [number, number]; flash: number; focus?: Rect; dim?: number;
     /** The circle that B is seen through, while the picture is changing. */
     ring?: { r: number; w: number; swell: number; open: number };
-    /** The circles both pictures are cut by: where they start, how far they go, how far they have come, and the angles of A and B between them. */
-    lock?: { low: number; span: number; head: number; apart: number; angles: [number, number][] };
+    /** The rings both pictures are cut in, from the outside in: how far A and B are turned in each, and its outer radius. */
+    rings?: [a: number, b: number, r: number][];
     ripple?: { r: number; v: number };
   }) {
-    const { u, tex, angles } = this.screen;
+    const { u, tex, rings } = this.screen;
     const dpr = this.renderer.getPixelRatio();
     const size = this.renderer.getSize(new Vector2());
     u.res.value.set(size.x * dpr, size.y * dpr);
@@ -241,9 +234,8 @@ export class Engine {
     u.centre.value.set(o.centre[0] * dpr, o.centre[1] * dpr);
     u.open.value = o.ring ? Math.max(1e-3, o.ring.open) : 0;
     u.ring.value.set((o.ring?.r ?? -9e3) * dpr, (o.ring?.w ?? 1) * dpr);
-    if (o.lock) u.rings.value.set(o.lock.low * dpr, o.lock.span * dpr, o.lock.head, o.lock.apart);
-    u.cut.value = o.lock ? 1 : 0;
-    for (let i = 0; i <= RINGS; i++) (angles.array[i] as Vector2).set(...(o.lock?.angles[i] ?? [0, 0]));
+    u.cut.value = o.rings ? 1 : 0;
+    for (let i = 0; i < RINGS + 2; i++) { const [a, b, r] = o.rings?.[i] ?? [0, 0, -9e3]; (rings.array[i] as Vector3).set(a, b, r * dpr); }
     u.swell.value = o.ring?.swell ?? 1;
     u.ripple.value.set((o.ripple?.r ?? 0) * dpr, o.ripple?.v ?? 0);
     u.flash.value = o.flash;
