@@ -1215,6 +1215,7 @@ body.pale #panel::before {
   padding: 9px 2px;
   color: var(--soft);
   font-weight: 520;
+  position: relative;
   border-bottom: 3px solid transparent;
   margin-bottom: -1px;
 }
@@ -1223,7 +1224,14 @@ body.pale #panel::before {
 }
 .seg [aria-pressed='true'] {
   color: var(--ink);
-  border-color: var(--accent);
+}
+/* The line is a thing of its own, so that it can slide from one choice to the next. */
+.seg [aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -3px;
+  height: 3px;
+  background: var(--accent);
 }
 .seg button:disabled {
   opacity: 0.4;
