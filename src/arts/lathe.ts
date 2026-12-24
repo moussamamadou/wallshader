@@ -5,7 +5,6 @@ import {
   atan,
   clamp,
   cos,
-  dot,
   exp,
   float,
   floor,
@@ -116,6 +115,6 @@ export const lathe: ArtDef = {
       const shade = float(1).sub(exp(max(rim.negate(), 0).div(-0.12)).mul(k.shadow).mul(0.92));
       left.mulAssign(shade);
     });
-    return col.add(ramp(float(0.03)).mul(clamp(dot(left, 1), 0, 1)));
+    return col.add(ramp(float(0.03)).mul(clamp(left, 0, 1)));
   },
 };
