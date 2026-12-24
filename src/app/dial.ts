@@ -2,7 +2,7 @@ import { mixHex } from '../engine/color';
 import type { Layout, Tone } from './stage';
 import { win } from './win';
 
-/** What the big ring currently measures. One ring, many scales. */
+/** What the ring measures: the moment in the loop. Every artwork has a loop, and so a scale, of its own. */
 export interface Scale {
   id: string;
   /** Radians the ring turns per unit of value. */
@@ -25,8 +25,17 @@ export interface Scale {
   step: (dir: number) => void;
   /** A tap on the ring, at the value under the finger. */
   tap?: (v: number) => void;
-  /** What to engrave under the pointer while the ring rests on a mark, instead of the mark's own name. */
-  rest?: () => string;
+}
+
+/** One artwork giving way to the next. The ring turns with the change, and the next scale comes round behind the last one. */
+export interface Change {
+  from: Scale;
+  to: Scale;
+  way: number;
+  /** How far the ring has gone, from 0 to 1. */
+  f: number;
+  /** Radians it turns for one artwork. */
+  pitch: number;
 }
 
 const RING = 58;
@@ -39,9 +48,6 @@ export class Dial {
   tone: Tone = { ground: '#111111', ink: '#ffffff', accent: '#ffffff', dark: true };
   /** 0 = sunk below the edge, 1 = up. */
   rise = { v: 0 };
-  /** Cross-fade between two scales. */
-  swap = { v: 1 };
-  private old?: Scale;
   private g: CanvasRenderingContext2D;
   private key = '';
   private drag: {
@@ -60,6 +66,7 @@ export class Dial {
     readonly canvas: HTMLCanvasElement,
     private layout: () => Layout,
     private onTouch: () => void,
+    private change: () => Change | null = () => null,
   ) {
     this.g = canvas.getContext('2d')!;
     canvas.addEventListener('pointerdown', this.down);
@@ -92,10 +99,6 @@ export class Dial {
   }
 
   set(scale: Scale) {
-    if (this.scale && this.scale.id !== scale.id) {
-      this.old = this.scale;
-      this.swap.v = 0;
-    }
     this.scale = scale;
     this.key = '';
     this.aria();
@@ -177,7 +180,8 @@ export class Dial {
     // The size is known, never asked for: this runs on every frame, and asking would force a layout.
     const W = win.w,
       H = TALL;
-    const v = s.value();
+    const v = s.value(),
+      c = this.change();
     const key = [
       W,
       H,
@@ -186,12 +190,11 @@ export class Dial {
       l.R.toFixed(1),
       v.toFixed(4),
       this.rise.v.toFixed(3),
-      this.swap.v.toFixed(3),
+      c ? `${c.from.id} ${c.to.id} ${(c.way * c.f).toFixed(4)}` : '',
       this.tone.ground,
       this.tone.accent,
       s.id,
       this.hot,
-      s.rest?.(),
     ].join();
     if (!force && key === this.key) return;
     this.key = key;
@@ -237,17 +240,22 @@ export class Dial {
       g.lineTo(cx + sn * r1, cy - cs * r1);
     };
 
-    const engrave = (sc: Scale, alpha: number, shift: number) => {
+    // Two scales are never legible at once: the last one is gone before the next one shows. Only the knurling runs on between them.
+    const engrave = (sc: Scale, rim: number, shift: number, alpha = 1) => {
       const at = sc.value();
       // Knurling: turns with the ring, so movement is felt even between marks.
       const kn = 0.0052 * (900 / R);
       const off = (((-at * sc.pitch + shift) % kn) + kn) % kn;
-      g.globalAlpha = 0.34 * alpha;
+      g.globalAlpha = 0.34 * rim;
       g.strokeStyle = ink;
       g.lineWidth = 1;
       g.beginPath();
       for (let a = -half + off; a < half; a += kn) ray(a, R - 1, R - 6);
       g.stroke();
+      if (!alpha) {
+        g.globalAlpha = 1;
+        return;
+      }
       const first = Math.floor((at - half / sc.pitch) / sc.minor),
         last = Math.ceil((at + half / sc.pitch) / sc.minor);
       for (let i = first; i <= last; i++) {
@@ -260,32 +268,14 @@ export class Dial {
         const near = Math.max(0, 1 - Math.abs(a) / (half * 1.02));
         g.globalAlpha = alpha * (major ? 0.72 + 0.28 * near : 0.2 + 0.35 * near);
         if (major) {
-          // At rest the piece under the pointer is already named on the picture, so its mark is a plain notch.
-          const off = sc.rest && !this.hot ? Math.min(1, Math.max(0, (Math.abs(val - at) / sc.major - 0.02) / 0.1)) : 1;
-          const full = g.globalAlpha;
-          if (off < 1) {
-            g.globalAlpha = full * (1 - off);
-            const say = sc.rest!();
-            if (say) this.text(say, cx, cy, R - 37, a, ink);
-            else {
-              g.strokeStyle = ink;
-              g.lineWidth = 2;
-              g.beginPath();
-              ray(a, R - 17, R - 34);
-              g.stroke();
-              g.lineWidth = 1;
-            }
-          }
-          g.globalAlpha = full * off;
-          if (off > 0)
-            this.text(
-              sc.label(val),
-              cx,
-              cy,
-              R - 37,
-              a,
-              Math.abs(val - at) < sc.major * 0.5 ? ink : mixHex(ground, ink, 0.8),
-            );
+          this.text(
+            sc.label(val),
+            cx,
+            cy,
+            R - 37,
+            a,
+            Math.abs(val - at) < sc.major * 0.5 ? ink : mixHex(ground, ink, 0.8),
+          );
         } else {
           g.strokeStyle = ink;
           g.beginPath();
@@ -295,10 +285,10 @@ export class Dial {
       }
       g.globalAlpha = 1;
     };
-    const t = this.swap.v;
-    if (this.old && t < 1) engrave(this.old, (1 - t) ** 2, -0.12 * t);
-    if (t >= 1) this.old = undefined;
-    engrave(s, t, 0.12 * (1 - t));
+    if (c) {
+      engrave(c.from, 1 - c.f, -c.way * c.f * c.pitch, Math.max(0, 1 - c.f / 0.45));
+      engrave(c.to, c.f, c.way * (1 - c.f) * c.pitch, Math.max(0, (c.f - 0.45) / 0.55));
+    } else engrave(s, 1, 0);
 
     // Index mark. It is the one thing that never turns.
     g.fillStyle = accent;

@@ -19,10 +19,10 @@ npm run build    # static site in dist/
 
 ## Keys
 
-Space holds or plays. Left and right turn the dial: the collection while playing, time once held.
-C opens Customise, P opens Preview, S opens Save, Escape closes. R random variation. K adds to or removes
-from favourites. L copies a link. M sound. H hides the controls and brings them back; in Preview and Customise a tap
-on the artwork does the same, and the clock stays. Ctrl or Cmd Z undoes, with Shift to redo. While Preview
+Space holds or plays. Left and right turn the dial through time, up and down change the artwork.
+C opens Customise, S opens Save, Escape closes. R random variation. K adds to or removes
+from favourites. L copies a link. M sound. H hides the controls and brings them back; in Customise and Save a tap
+on the artwork does the same, and the clock stays. Ctrl or Cmd Z undoes, with Shift to redo. While Save
 is open, Shift with the arrow keys nudges a crop cut from a wide canvas.
 
 ## Adding a piece

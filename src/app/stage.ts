@@ -201,6 +201,12 @@ export class Stage {
     this.target = Math.round(this.target) + by;
     this.settle();
   }
+  /** Change to a neighbouring piece at once, where there is no single picture for the circle to cross. */
+  jump(by: number) {
+    this.place(Math.round(this.target) + by);
+    this.target = this.x;
+    this.settle();
+  }
   goTo(index: number) {
     const at = Math.round(this.target);
     let d = wrap(index) - wrap(at);
