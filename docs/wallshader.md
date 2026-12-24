@@ -64,29 +64,19 @@ the artwork itself is the interface.
 
 How it carries through:
 
-- Turning the ring sends two circles up from under the dial, one after the other, and out past the corners. Between them the last artwork sinks
-  into shade, and the second opens the next one. This is the same in both directions: turning back
-  also sends the circles up, never down into the dial, and only the turn of the rings and the side the title comes from change.
-  The two do not move alike, which is what the owner had liked in the first version, where every ring had a weight of its own. The first shoots
-  out and is gone a little past halfway; the second starts later and gathers speed. It never overtakes the first. The numbers are in `CIRCLES`
-  in `src/app/stage.ts`.
-  Wavy edges were tried on 24 December 2026 and removed the same day at the owner's request: the edges are plain circles.
-  One gradient lies between the two circles (the owner's request): almost black at the first, a little over half the light at the second. The
-  next artwork rises over it at full light. When the first circle has left the screen, the dark waits in the corners until the second pushes it out.
-  Three earlier versions led here on 24 December 2026. In the first, nine rings slid the next picture in from the side; the owner liked the idea
-  but not the look, because the straight cut between two pictures broke into nine jagged pieces. The second was one circle alone. The third
-  joined the two, but its rings appeared and faded in place and the circle closed into the dial on the way back; the owner asked for
-  circles that always move up. That was first built with six circles, each with a bright edge, which the owner found too lit and too close
-  together; three with a faint edge, further apart, replaced them. They were then lit in steps from dark to
-  full light, and there were five for a moment, each with a shadow of its own. That was too much; he asked for one gradient. A third circle inside
-  the next artwork was tried with it and dropped, because without a step in the light it only broke the lines of the picture. Rings are cut only along circles
-  and both pictures share them, so there is never a straight cut on the screen.
-- **One clock.** The dial's position decides where everything else is: the circles, the turn of each ring, the title, the colours of the dial
+- Turning the ring sends one circle up from under the dial and out past the corners, with the next artwork inside it. Its edge is a wide gradient
+  and never a line (the owner's request): the last artwork sinks into the dark, and the next one comes out of it. They change places where it is
+  darkest, so they never show through each other. Both pictures turn with the dial. This is the same in both directions: turning back also sends
+  the circle up, never down into the dial, and only the way the pictures turn and the side the title comes from change.
+  Many versions led here on 24 December 2026, each changed at the owner's word: nine rings that slid the next picture in from the side, one hard
+  circle, rings and circle together, then six, three, five and two circles, with wavy edges, bright edges, and light that rose in steps. What was
+  left of them each time was a line too many.
+- **One clock.** The dial's position decides where everything else is: the circle, the turn of the pictures, the title, the colours of the dial
   and the clicks. No part has a timer of its own. Before this, measured from one key press, the title and colours changed at
-  once, the dial stopped at 0.3 s, the circle at 0.75 s, the last ring at 1.1 s, and the closing click came at 1.4 s. Now each circle clicks as
-  it leaves the dial (0.03 and 0.11 s), the title changes as the second one passes it, and the dial, the picture and the last click land together
-  at 0.85 s. Under a finger the picture follows the hand with no delay, so a turn that is taken back lowers the circles again. The ring
-  beside the dial turns by the same angle as the dial on a wide screen; the first one swings out ahead of it.
+  once, the dial stopped at 0.3 s, the circle at 0.75 s, the last ring at 1.1 s, and the closing click came at 1.4 s. Now there is a click as the
+  circle leaves the dial (0.03 s), the title changes as the darkest part of the edge passes it, and the dial, the picture and the closing click
+  land together at 0.85 s. Under a finger the picture follows the hand with no delay, so a turn that is taken back lowers the circle again. On a
+  wide screen the pictures turn by the same angle as the dial; on a narrow one they turn less, as there is less picture beside the screen.
 - Nothing of the change may stay behind. A light on each ring as it locked was tried and removed on 24 December 2026: it only faded while the
   dial moved, so one line stayed on the picture for good and kept a held picture redrawing. After a turn, the picture must match the same
   picture drawn clean, pixel for pixel, and a held picture must not redraw at all.

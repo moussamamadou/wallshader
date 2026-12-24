@@ -1144,8 +1144,8 @@ async function boot() {
   let posed = -1, trailing = false;
   /** Everything outside the picture that changes with the piece, set by where the circle is: the title and the colours of the dial. */
   function follow() {
-    const { from, to, way, go, up, r } = stage.front(), l = stage.layout, one = wrap(from), two = wrap(to);
-    const at = titleAt(), passed = up > 0 && r > at, now = passed ? two : one;
+    const { from, to, way, go, r } = stage.front(), l = stage.layout, one = wrap(from), two = wrap(to);
+    const at = titleAt(), passed = go > 0 && r > at, now = passed ? two : one;
     if (behind !== now) {
       behind = now;
       write($('#name'), ARTS[now].name);
@@ -1153,8 +1153,8 @@ async function boot() {
       paintRoom(store.docFor(ARTS[now].id));
     }
     if (app.mode === 'explore') dial.tone = toneBetween(toneOf(store.docFor(ARTS[one].id)), toneOf(store.docFor(ARTS[two].id)), go);
-    // The old title is carried off as the circle comes towards it, and the new one is carried in behind, the way the rings turn.
-    const away = passed ? 0 : up > 0 ? clamp((r - l.R) / (at - l.R), 0, 1) : 0;
+    // The old title is carried off as the circle comes towards it, and the new one is carried in behind, the way the dial turns.
+    const away = passed ? 0 : go > 0 ? clamp((r - l.R) / (at - l.R), 0, 1) : 0;
     const near = passed ? 1 - clamp((r - at) / ((Math.hypot(l.cx, l.cy) - l.R) * 0.5), 0, 1) : 0;
     const e = passed ? near ** 3 : away ** 2;
     const pose = (passed ? 2 - e : e) * way;
