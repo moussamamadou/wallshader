@@ -10,11 +10,11 @@ import { hash21, linearToSrgb, luma } from './lib';
 import { makeTarget, Piece, type View } from './piece';
 import type { ArtDef, Look } from './types';
 
-/** The picture is cut in rings about the dial, each a little wider than the one inside it. */
+/** How many circles rise from the dial while the picture changes. They cut it in rings, and spread out on their way up. */
 export const RINGS = 6;
-const WIDEN = 1.25;
-/** Where ring `i` begins, from 0 at the dial to 1 at the farthest corner. */
-export const ringAt = (i: number) => (i / RINGS) ** WIDEN;
+const SPREAD = 1.25;
+/** How high a circle is, from 0 at the dial to 1 past the last corner, when it has come `p` of the way. */
+export const riseTo = (p: number) => p ** SPREAD;
 
 /** `l` is the radius of the two left-hand corners, where it differs from the right: a folding phone is square along its hinge. */
 export interface Rect { x: number; y: number; w: number; h: number; r: number; l?: number }
@@ -109,9 +109,9 @@ export class Engine {
       centre: uniform(new Vector2()),
       /** The opening: its edge, and how wide the bent glass inside that edge is. */
       ring: uniform(new Vector2()),
-      /** Where the first ring begins and how far the last one reaches. */
-      rings: uniform(new Vector2(1, 1)),
-      /** 1 while the rings turn, 0 at rest; and how much larger B still is. */
+      /** Where the circles start and how far up they go; how far the first has come, and how far apart they follow. */
+      rings: uniform(new Vector4(0, 1, 0, 1)),
+      /** 1 while the circles rise, 0 at rest; and how much larger B still is. */
       cut: uniform(0),
       swell: uniform(1),
       /** 0 at rest, above 0 while the circle is on the picture: how strongly its rim bends, lights and shades. */
@@ -123,8 +123,8 @@ export class Engine {
       /** Region each live picture covers, so a turning picture can carry real image past its own edge. */
       over: [uniform(new Vector4(0, 0, 1, 1)), uniform(new Vector4(0, 0, 1, 1))],
     };
-    /** For each ring: how far A and B are turned in it. */
-    const angles = uniformArray(Array.from({ length: RINGS }, () => new Vector2()), 'vec2');
+    /** How far A and B are turned above the first circle, and then in the ring under each. */
+    const angles = uniformArray(Array.from({ length: RINGS + 1 }, () => new Vector2()), 'vec2');
     const ta = texture(this.live[0].texture), tb = texture(this.live[1].texture);
     const mirror = (t: N) => float(1).sub(abs(mod(t, 2).sub(1)));
     const box = (px: N, r: N, sides: N) => {
@@ -147,16 +147,16 @@ export class Engine {
       const turned = (v: N, a: N) => { const c = cos(a), n = sin(a); return vec2(v.x.mul(c).sub(v.y.mul(n)), v.x.mul(n).add(v.y.mul(c))); };
       const at = (o: N, src: N) => { const m = src.sub(u.ra.xy).div(u.ra.zw).sub(o.xy).div(o.zw); return vec2(mirror(m.x), mirror(m.y)); };
 
-      // Both pictures are cut in the same rings, and every ring has its own angle. A ring is whole all the way round,
-      // so the only edges are circles: there is never a straight cut between one picture and the next.
-      const ring = pow(clamp(r.sub(u.rings.x).div(u.rings.y), 0, 0.9999), 1 / WIDEN).mul(RINGS).toVar();
-      const i = floor(ring).toVar();
-      const edge = (k: N) => pow(k.div(RINGS), WIDEN).mul(u.rings.y).add(u.rings.x);
-      const dIn = r.sub(edge(i)).toVar(), dOut = edge(i.add(1)).sub(r).toVar();
-      const turnOf = (k: N) => angles.element(clamp(k, 0, RINGS - 1).toInt());
+      // Circles rise from the dial one after another and cut both pictures into rings, and every ring has its own angle. A ring is whole
+      // all the way round, so the only edges are circles: there is never a straight cut between one picture and the next.
+      const rise = pow(max(r.sub(u.rings.x).div(u.rings.y), 0), 1 / SPREAD);
+      const i = floor(u.rings.z.sub(rise).div(u.rings.w)).add(1).clamp(0, RINGS).toVar();
+      const edge = (k: N) => pow(max(u.rings.z.sub(k.sub(1).mul(u.rings.w)), 0), SPREAD).mul(u.rings.y).add(u.rings.x);
+      const dIn = r.sub(edge(i.add(1))).toVar(), dOut = edge(i).sub(r).toVar();
+      const turnOf = (k: N) => angles.element(clamp(k, 0, RINGS).toInt());
       const own = turnOf(i).toVar();
       const inner = step(dIn, dOut).toVar();
-      const next = mix(turnOf(i.add(1)), turnOf(i.sub(1)), inner).toVar();
+      const next = mix(turnOf(i.sub(1)), turnOf(i.add(1)), inner).toVar();
 
       // The rim bends light like the edge of a lens, a little more for blue than for red, and leans on the picture outside it.
       const rim = clamp(e.div(w).add(1), 0, 1).mul(step(e, 0)).toVar();
@@ -172,8 +172,8 @@ export class Engine {
       const ca = seenA(own.x).toVar();
       const cb = vec3(seenB(0.94, own.y).r, seenB(1, own.y).g, seenB(1.06, own.y).b).toVar();
       If(u.cut.greaterThan(0), () => {
-        // Each ring stands a hair above the one inside it: a lit lip, and a soft shadow below. Both fade as the rings line up.
-        const slip = smoothstep(0, 1, max(abs(own.x.sub(next.x)), abs(own.y.sub(next.y))).mul(r).div(u.px.mul(12))).toVar();
+        // Each ring stands a hair above the one inside it: a lit lip, and a soft shadow below. They come and go with the circle, never in place.
+        const slip = mix(step(0.5, i), step(i, RINGS - 0.5), inner).toVar();
         const dark = float(1).sub(slip.mul(float(1).sub(inner)).mul(exp(dOut.div(u.px.mul(16)).negate())).mul(0.4)).toVar();
         const beside = float(1).sub(slip.mul(inner).mul(0.4)).toVar();
         const lift = mix(dOut.negate(), dIn, inner).div(u.px).sub(1.3).toVar();
@@ -217,8 +217,8 @@ export class Engine {
     centre: [number, number]; flash: number; focus?: Rect; dim?: number;
     /** The circle that B is seen through, while the picture is changing. */
     ring?: { r: number; w: number; swell: number; open: number };
-    /** The rings both pictures are cut in: where they begin, how far they reach, and for each the angle of A and the angle of B. */
-    lock?: { from: number; span: number; rings: [number, number][] };
+    /** The circles both pictures are cut by: where they start, how far they go, how far they have come, and the angles of A and B between them. */
+    lock?: { low: number; span: number; head: number; apart: number; angles: [number, number][] };
     ripple?: { r: number; v: number };
   }) {
     const { u, tex, angles } = this.screen;
@@ -241,9 +241,9 @@ export class Engine {
     u.centre.value.set(o.centre[0] * dpr, o.centre[1] * dpr);
     u.open.value = o.ring ? Math.max(1e-3, o.ring.open) : 0;
     u.ring.value.set((o.ring?.r ?? -9e3) * dpr, (o.ring?.w ?? 1) * dpr);
-    if (o.lock) u.rings.value.set(o.lock.from * dpr, o.lock.span * dpr);
+    if (o.lock) u.rings.value.set(o.lock.low * dpr, o.lock.span * dpr, o.lock.head, o.lock.apart);
     u.cut.value = o.lock ? 1 : 0;
-    for (let i = 0; i < RINGS; i++) (angles.array[i] as Vector2).set(...(o.lock?.rings[i] ?? [0, 0]));
+    for (let i = 0; i <= RINGS; i++) (angles.array[i] as Vector2).set(...(o.lock?.angles[i] ?? [0, 0]));
     u.swell.value = o.ring?.swell ?? 1;
     u.ripple.value.set((o.ripple?.r ?? 0) * dpr, o.ripple?.v ?? 0);
     u.flash.value = o.flash;

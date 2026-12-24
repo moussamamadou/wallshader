@@ -64,17 +64,19 @@ the artwork itself is the interface.
 
 How it carries through:
 
-- Turning the ring loosens the picture into six rings, opens the next artwork in one circle from under the dial, and locks the rings one
-  after another behind it. Turning back does the same in reverse, and the circle closes into the dial.
-  Two earlier versions led here on 24 December 2026. In the first, nine rings slid the next picture in from the side; the owner liked the idea
-  but not the look, because the straight cut between two pictures broke into nine jagged pieces. The second was the circle alone. The owner
-  asked for the two together. Rings are now cut only along circles and both pictures share the same rings, so there is never
-  a straight cut on the screen.
-- **One clock.** The dial's position decides where everything else is: the circle, each ring, the title, the colours of the dial, the ink of
-  the lettering and the clicks. No part has a timer of its own. Before this, measured from one key press, the title and colours changed at
-  once, the dial stopped at 0.3 s, the circle at 0.75 s, the last ring at 1.1 s, and the closing click came at 1.4 s. Now the first ring sets
-  off with the dial, the title changes as the circle passes it, and the last ring, the dial and the click land together at 0.85 s. Under a
-  finger the picture follows the hand with no delay. On a wide screen a ring turns by the same angle as the dial, as if geared to it.
+- Turning the ring sends six circles up from under the dial, one after another, and out past the corners. They cut the picture into rings;
+  the first two still belong to the last artwork, the third opens the next one. This is the same in both directions: turning back
+  also sends the circles up, never down into the dial, and only the turn of the rings and the side the title comes from change.
+  Three earlier versions led here on 24 December 2026. In the first, nine rings slid the next picture in from the side; the owner liked the idea
+  but not the look, because the straight cut between two pictures broke into nine jagged pieces. The second was one circle alone. The third
+  joined the two, but its rings appeared and faded in place and the circle closed into the dial on the way back; the owner asked for
+  circles that always move up. Rings are cut only along circles and both pictures share them, so there is never a straight cut on the screen.
+- **One clock.** The dial's position decides where everything else is: the circles, the turn of each ring, the title, the colours of the dial
+  and the clicks. No part has a timer of its own. Before this, measured from one key press, the title and colours changed at
+  once, the dial stopped at 0.3 s, the circle at 0.75 s, the last ring at 1.1 s, and the closing click came at 1.4 s. Now each circle clicks as
+  it leaves the dial (0.03 to 0.25 s), the title changes as the third one passes it, and the dial, the picture and the last click land together
+  at 0.85 s. Under a finger the picture follows the hand with no delay, so a turn that is taken back lowers the circles again. The picture beside
+  the dial turns by the same angle as the dial on a wide screen, and each ring further out by a step less.
 - Nothing of the change may stay behind. A light on each ring as it locked was tried and removed on 24 December 2026: it only faded while the
   dial moved, so one line stayed on the picture for good and kept a held picture redrawing. After a turn, the picture must match the same
   picture drawn clean, pixel for pixel, and a held picture must not redraw at all.
@@ -82,8 +84,11 @@ How it carries through:
 - One turn of the shutter ring is one loop of the artwork.
 - Holding stops on the exact frame on screen, and the ring becomes a time scale to scrub. Only playing
   resumes time. A held frame can go back to browsing the collection and return to the same moment.
-- The room colour, accent and lettering come from the artwork's palette and measured brightness, except
-  while a palette or crop is being judged, when the room turns a plain, neutral grey.
+- The colours of the dial and the panels come from the artwork's palette, except while a palette or crop is being judged, when the room
+  turns a plain, neutral grey.
+- Lettering on the artwork is always white, over a black shade in the lower left corner and along the top (the owner's choice, 24 December 2026).
+  Before that it was black or white, whichever the picture behind it asked for. The shade is strong enough for a pure white picture: at least
+  4.4 to 1 for the title, 6.1 for the line under it and 3.1 for the top bar. It is part of the page and never of a saved wallpaper.
 
 ## From the first set
 

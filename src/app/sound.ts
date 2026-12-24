@@ -37,7 +37,7 @@ export class Sound {
   }
   tick() { this.click(3400, 5, 0.1, 0.018); }
   detent() { this.click(2100, 3, 0.22, 0.03); this.thud(240, 120, 0.05, 0.04); }
-  /** One ring of the picture falling into place. Each is a little higher than the one inside it. */
+  /** One more circle leaving the dial. Each clicks a little higher than the one before it. */
   notch(ring: number) { this.click(1700 + ring * 190, 6, 0.1, 0.022); }
   lock() { this.click(1500, 2, 0.25, 0.04); this.thud(150, 62, 0.16, 0.13, 0.012); this.click(2900, 6, 0.1, 0.03, 0.05); }
   shutter() { this.click(2600, 1.5, 0.35, 0.03); this.thud(190, 70, 0.2, 0.1, 0.02); this.click(1700, 2, 0.25, 0.05, 0.085); }
