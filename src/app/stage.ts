@@ -17,15 +17,18 @@ const N = ARTS.length;
  * The circles, first to last. No two move alike. Each leaves the dial at its own moment, `from`, and passes the last corner at its own, `to`, both
  * as shares of the change; with `bend` below 1 it shoots out and slows down, above 1 it starts heavily and gathers speed. They never overtake
  * each other. `turn` is how far the ring under it has turned when the dial has turned `f`: the first swings out ahead, the second hangs back
- * and catches up, and the last touches the dial and keeps pace with it.
+ * and catches up, and the last touches the dial and keeps pace with it. `light` is how brightly the picture under it is lit: each circle is
+ * darker than the one before, so they read as layers, and the light comes back up as the last one covers the screen.
  */
 const CIRCLES = [
-  { from: 0, to: 0.5, bend: 0.95, turn: (f: number) => 0.85 * Math.sin((f * Math.PI) / 2) },
-  { from: 0.1, to: 0.8, bend: 1.15, turn: (f: number) => f ** 1.6 },
-  { from: 0.18, to: 1, bend: 1.6, turn: (f: number) => f },
+  { from: 0, to: 0.5, bend: 0.95, turn: (f: number) => 0.85 * Math.sin((f * Math.PI) / 2), light: 1 },
+  { from: 0.1, to: 0.8, bend: 1.15, turn: (f: number) => f ** 1.6, light: 0.45 },
+  { from: 0.18, to: 1, bend: 1.6, turn: (f: number) => f, light: 0.2 },
 ];
 /** How high a circle is when the change has come `go` of its way: 0 at the dial, 1 past the last corner. */
 const heightOf = (c: (typeof CIRCLES)[number], go: number) => (Math.max(0, go - c.from) / (c.to - c.from)) ** c.bend;
+/** From this point of the change the light comes back up, and is full when the dial lands. */
+const DAWN = 0.5;
 /** The first circle comes out just after the dial starts and the last is gone just before it lands. */
 const LEAD = 0.015;
 /** The dial covers most of its way early and then eases in. Undoing most of that lets the circles climb at an even pace until it lands. */
@@ -311,10 +314,11 @@ export class Stage {
       const ring = up > 0 ? { w, swell: 1 + (1 - go) * 0.05, open: Math.min(1, up / 0.12) } : undefined;
       // First the picture no circle has reached, then the ring under each circle. Where the screen is narrow they all turn less, as there is less picture beside it to turn in.
       const gap = Math.min(this.geared(), (0.56 * l.w) / far) * way;
-      const rings: [a: number, b: number, r: number, wave: number][] = [[0, -gap, 9e4, 0]];
+      const rings: [a: number, b: number, r: number, wave: number, light: number][] = [[0, -gap, 9e4, 0, 1]];
       // The waves along the edges grow as a circle leaves the dial. They run with the change, not with time, so a circle held still is still.
       const high = w * 0.16, sway = { long: Math.round((1.5 * far) / w), short: Math.round((2.5 * far) / w), run: go * 6 * way };
-      for (const c of CIRCLES) { const t = c.turn(f), h = heightOf(c, go); rings.push([t * gap, (t - 1) * gap, low + span * h, high * Math.min(1, h / 0.12)]); }
+      const dawn = clamp((go - DAWN) / (1 - DAWN), 0, 1), lit = dawn * dawn * (3 - 2 * dawn);
+      for (const c of CIRCLES) { const t = c.turn(f), h = heightOf(c, go); rings.push([t * gap, (t - 1) * gap, low + span * h, high * Math.min(1, h / 0.12), c.light + (1 - c.light) * lit]); }
       // Two pictures at once cost twice as much, so both are drawn smaller. As soon as only one shows, it is sharp again while it still moves.
       const whole = !ring || r + rings[OPENS + 1][3] < near - 2 ? 0 : r - w - high > far ? 1 : -1;
       const share = whole < 0 ? 0.75 : 1;

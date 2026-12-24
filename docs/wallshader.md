@@ -73,6 +73,8 @@ How it carries through:
   Their edges are wavy, like the skin of a liquid (the owner's request, 24 December 2026). Two waves of different length run along each edge in
   opposite directions. They move with the change and not with time, so an edge held under a finger is still. Longer, higher waves were tried
   first and turned the circle into a hill on a wide screen.
+  Each circle is darker than the one before (also the owner's request): the picture under the first keeps its full light, under the second 45% and
+  under the third 20%. From halfway through the change the light comes back up, and it is full when the dial lands.
   Three earlier versions led here on 24 December 2026. In the first, nine rings slid the next picture in from the side; the owner liked the idea
   but not the look, because the straight cut between two pictures broke into nine jagged pieces. The second was one circle alone. The third
   joined the two, but its rings appeared and faded in place and the circle closed into the dial on the way back; the owner asked for
