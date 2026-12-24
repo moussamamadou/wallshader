@@ -83,7 +83,7 @@ export class Sound {
     if (!gone) return;
     const run = gone < 0.6;
     this.odd = run && !this.odd;
-    this.play(this.odd ? 'brush' : 'sheet', run ? 0.13 : 0.26, 0.94, true);
+    this.play(this.odd ? 'brush' : 'sheet', run ? 0.09 : 0.17, 0.94, true);
   }
   /** Something falls into place: another device, a saved picture. */
   lock() {
