@@ -60,6 +60,11 @@ nothing counts real taps.
   inside the ring on broad windows, where it sank below the pills and crowded the curve. Undo and Redo are dimmed when there is nothing to do.
 - **Every key is listed** under Keyboard shortcuts in the menu, or with `?`. Beside the older keys, F opens Favourites, A the artworks, 1 to 4 choose
   the screen in Save, and Ctrl or Cmd S opens Save and then saves. The list is not offered on touch screens.
+- **Accessibility pass, 24 December 2026**, against WCAG 2.2 AA. Measured on the pixels of all 21 artworks, the title and header keep at least
+  4.5:1, and icons 3:1. Opened with a key, a panel takes focus and gives it back on closing, and focus stays put when the panel is written
+  again. Focus shows as a light ring with a dark one round it on the picture, and as a lit rim on the dial. Keys without Ctrl or Cmd can be switched
+  off in the list of keys. In Save, four arrows under More sizes and formats place the picture without dragging. A window up to 820 px wide and
+  under 460 px high, as at 400% zoom, keeps its shape and scrolls. Higher contrast and Windows high contrast are honoured.
 - **A change of look travels.** Colours and shape glide, and what cannot (the arrangement, a number of ribbons) melts from one picture into the
   other over a soft edge that spreads from the dial. Before, those two cut halfway. Random takes 0.8 s, undo and redo 0.6 s, and an undo closes
   back in on the dial. A tap during a change hurries it to its end first, so quick taps flow. With two screens in Both, the arrangement still cuts.

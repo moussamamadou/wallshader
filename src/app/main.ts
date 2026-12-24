@@ -1102,9 +1102,34 @@ async function boot() {
   const tool = (id: keyof typeof icons, label: string) =>
     `<button type="button" class="tool" data-do="${id}" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[id]}"/></svg></button>`;
   const headOf = (name: string, tools: string) =>
-    `<div class="head"><h3 id="work">${name}</h3>${tools}${tool('close', 'Close')}</div>`;
+    `<div class="head"><h3 id="work" aria-level="2" tabindex="-1">${name}</h3>${tools}${tool('close', 'Close')}</div>`;
 
+  /** Whether the last thing done was done with a key. Focus is only moved for people who are using it. */
+  let keyed = false;
+  addEventListener('keydown', (e) => (keyed = !['Shift', 'Control', 'Alt', 'Meta'].includes(e.key) || keyed), true);
+  addEventListener('pointerdown', () => (keyed = false), true);
+  /** Give focus to something that may still be on its way in. */
+  function focusOn(find: () => HTMLElement | null | undefined, tries = 12) {
+    const el = find();
+    el?.focus({ preventScroll: !win.scrolls });
+    if ((!el || document.activeElement !== el) && tries && keyed) setTimeout(() => focusOn(find, tries - 1), 60);
+  }
+  /** Where focus stands in the panel, in words that still mean the same once the panel has been written again. */
+  function footing() {
+    const el = document.activeElement as HTMLElement | null;
+    if (!keyed || !el || !sheet.contains(el)) return null;
+    if (el.id) return `#${el.id}`;
+    const row = el.closest<HTMLElement>('[data-param]');
+    if (row) return `[data-param="${row.dataset.param}"] input`;
+    const tag = [...el.attributes].find((a) => a.name.startsWith('data-'));
+    return tag ? `[${tag.name}="${CSS.escape(tag.value)}"]` : el.matches('.more summary') ? '.more summary' : '#work';
+  }
   function build() {
+    const at = footing();
+    rebuild();
+    if (at && !panel.hidden) ($(at, sheet) ?? $('#work', sheet))?.focus({ preventScroll: true });
+  }
+  function rebuild() {
     const def = store.def;
     panel.hidden = app.mode === 'explore';
     if (!app.saved || app.mode !== 'export') sheet.classList.remove('done');
@@ -1123,16 +1148,16 @@ async function boot() {
           .map(([g, l]) => `<button type="button" data-group="${g}" aria-pressed="${g === app.group}">${l}</button>`)
           .join('')}</div>
         <div class="scroll" data-show="${app.group}">
-          <section class="g-shape"><h4>Shape</h4><div class="moves">${[0, 1, 2].map((i) => `<button type="button" data-move="${i}"><span class="pic"></span><i></i><b></b></button>`).join('')}</div><p class="how">Each tap goes one step further.</p></section>
-          <section class="g-colour"><h4>Colour</h4><div class="hues">${def.presets.map((p, i) => `<button type="button" data-hue="${i}"><span class="bar">${p.palette.map((c) => `<i style="background:${c}"></i>`).join('')}</span>${esc(p.name)}</button>`).join('')}</div></section>
+          <section class="g-shape"><h4 aria-level="3">Shape</h4><div class="moves">${[0, 1, 2].map((i) => `<button type="button" data-move="${i}"><span class="pic"></span><i></i><b></b></button>`).join('')}</div><p class="how">Each tap goes one step further.</p></section>
+          <section class="g-colour"><h4 aria-level="3">Colour</h4><div class="hues">${def.presets.map((p, i) => `<button type="button" data-hue="${i}"><span class="bar">${p.palette.map((c) => `<i style="background:${c}"></i>`).join('')}</span>${esc(p.name)}</button>`).join('')}</div></section>
           <section class="g-fine"><button type="button" class="reveal" data-do="fine" aria-expanded="${app.group === 'fine'}">Fine-tune</button><div class="fine">
             ${groupsOf(def)
               .map(
                 ([name, ids], i) =>
-                  `<h4>${name}${i ? '' : ' <button type="button" data-do="reset" hidden>Reset all sliders</button>'}</h4>${ids.map(row).join('')}`,
+                  `<h4 aria-level="3">${name}${i ? '' : ' <button type="button" data-do="reset" hidden>Reset all sliders</button>'}</h4>${ids.map(row).join('')}`,
               )
               .join('')}
-            <h4>Each colour <button type="button" data-do="hue">Shift all</button></h4>
+            <h4 aria-level="3">Each colour <button type="button" data-do="hue">Shift all</button></h4>
             <div class="stops">${d.palette.map((c, i) => `<label style="background:${c}"><input type="color" value="${c}" data-stop="${i}" aria-label="${['Shadow', 'Deep', 'Middle', 'Light', 'Highlight'][i]} colour" /></label>`).join('')}</div>
             <button type="button" class="act shake" data-do="arrange"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v5h-5M18.5 10a7 7 0 1 0 .5 4"/></svg>Shuffle the arrangement</button>
           </div></section>
@@ -1210,19 +1235,25 @@ async function boot() {
       b = $('#q-keep');
     write($('span', b), kept ? 'Kept' : 'Keep');
     attr(b, 'title', `${words} (K)`);
-    attr(b, 'aria-label', words);
+    attr(b, 'aria-label', kept ? 'Kept, remove from favourites' : 'Keep, add to favourites');
     b.classList.toggle('on', kept);
     const off = (id: string, none: boolean) => {
       const x = $<HTMLButtonElement>(id);
-      if (x.disabled !== none) x.disabled = none;
+      if (x.disabled === none) return;
+      // A button that switches off lets go of focus, so its neighbour takes it.
+      const held = none && document.activeElement === x;
+      x.disabled = none;
+      if (held) $(id === '#q-undo' ? '#q-redo' : '#q-undo').focus({ preventScroll: true });
     };
+    const redo = !store.canRedo;
+    if (!redo) off('#q-redo', redo);
     off('#q-undo', !store.canUndo && !(pending && !trip?.inward));
-    off('#q-redo', !store.canRedo);
+    if (redo) off('#q-redo', redo);
     const n = store.favourites.length,
       count = $('#q-kept b');
     if (count.hidden !== !n) count.hidden = !n;
     write(count, String(n));
-    attr($('#q-kept'), 'aria-label', n ? `Favourites, ${n}` : 'Favourites');
+    attr($('#q-kept'), 'aria-label', n ? `Favourites ${n}` : 'Favourites');
     attr($('#q-kept'), 'aria-pressed', String(app.mode === 'kept'));
   }
   const attr = (el: Element, k: string, v: string) => {
@@ -1362,7 +1393,10 @@ async function boot() {
     if (d.move) {
       sound.tick();
       if (!stage.reduced)
-        $('.pic', b).animate([{ scale: 0.93 }, { scale: 1.05 }, { scale: 1 }], { duration: 420, easing: 'ease-out' });
+        $('.pic', b).animate(stage.reduced ? [] : [{ scale: 0.93 }, { scale: 1.05 }, { scale: 1 }], {
+          duration: 420,
+          easing: 'ease-out',
+        });
       blend(tryMove(aim(), +d.move).doc);
       drawThumbs();
     } else if (d.hue) {
@@ -1438,6 +1472,11 @@ async function boot() {
       const n = copyDoc(aim());
       n.palette = shiftPalette(n.palette, 0.62);
       blend(n);
+    } else if (d.shift) {
+      const [x, y] = d.shift.split(',').map(Number);
+      land();
+      nudge(subject(), x * 0.02, y * 0.02);
+      settleWheel();
     } else if (d.do === 'calm') {
       const f = store.current.framing[slotOfDevice(subject())];
       f.quiet = f.quiet > 0 ? 0 : 0.9;
@@ -1665,7 +1704,7 @@ async function boot() {
           : ''
       }
       <div class="framing">
-      <h4>Drag the picture to place it <button type="button" data-do="recentre" aria-label="Reset the position and zoom" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v5h5M5.5 10a7.5 7.5 0 1 1-1 5"/></svg>Reset</button></h4>
+      <h4 aria-level="3">Drag the picture to place it <button type="button" data-do="recentre" aria-label="Reset the position and zoom" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v5h5M5.5 10a7.5 7.5 0 1 1-1 5"/></svg>Reset</button></h4>
       ${row('zoom')}
       <button type="button" class="switch" id="calm" data-do="calm" aria-pressed="false"${clockless(subject()) ? ' hidden' : ''}><span>Darken behind the ${under(subject())}</span><i></i></button>
       <p id="reading"></p>
@@ -1675,10 +1714,24 @@ async function boot() {
       <div class="note before"></div>
       <ul class="takes" aria-label="What will be saved"></ul>
       <details class="more"${more ? ' open' : ''}><summary>More sizes and formats</summary>
-        ${app.pair ? '' : `<h4>Screen</h4><ul class="list">${list}</ul>${d.id === 'custom' ? `<h4>Size</h4>${dims()}` : `<h4>Size</h4><ul class="list">${d.sizes.map((s) => `<li><button type="button" data-size="${s.w}x${s.h}" aria-pressed="${s.w === d.w && s.h === d.h}"><span>${s.name}</span><span>${s.w} × ${s.h}</span></button></li>`).join('')}</ul>`}`}
+        ${
+          cuts(subject())
+            ? `<h4 aria-level="3">Position</h4><div class="seg" role="group" aria-label="Move the picture">${(
+                [
+                  ['1,0', 'left', '←'],
+                  ['0,1', 'up', '↑'],
+                  ['0,-1', 'down', '↓'],
+                  ['-1,0', 'right', '→'],
+                ] as const
+              )
+                .map(([v, l, a]) => `<button type="button" data-shift="${v}" aria-label="Move ${l}">${a}</button>`)
+                .join('')}</div>`
+            : ''
+        }
+        ${app.pair ? '' : `<h4 aria-level="3">Screen</h4><ul class="list">${list}</ul>${d.id === 'custom' ? `<h4 aria-level="3">Size</h4>${dims()}` : `<h4 aria-level="3">Size</h4><ul class="list">${d.sizes.map((s) => `<li><button type="button" data-size="${s.w}x${s.h}" aria-pressed="${s.w === d.w && s.h === d.h}"><span>${s.name}</span><span>${s.w} × ${s.h}</span></button></li>`).join('')}</ul>`}`}
         ${
           app.kind === 'still'
-            ? `<h4>Format</h4>${seg(
+            ? `<h4 aria-level="3">Format</h4>${seg(
                 'Still',
                 [
                   ['image/png', 'PNG'],
@@ -1691,7 +1744,7 @@ async function boot() {
         }
         ${
           app.kind === 'loop'
-            ? `<h4>Length</h4>${seg(
+            ? `<h4 aria-level="3">Length</h4>${seg(
                 'Seconds',
                 [
                   ['5', '5 s'],
@@ -1701,7 +1754,7 @@ async function boot() {
                 ],
                 String(app.seconds),
               )}
-          <h4>Frames per second</h4>${seg(
+          <h4 aria-level="3">Frames per second</h4>${seg(
             'Fps',
             [
               ['30', '30'],
@@ -1709,7 +1762,7 @@ async function boot() {
             ],
             String(app.fps),
           )}
-          <h4>Detail</h4>${seg(
+          <h4 aria-level="3">Detail</h4>${seg(
             'Clip',
             [
               ['720', '720p'],
@@ -1718,7 +1771,7 @@ async function boot() {
             ],
             String(app.clipScale),
           )}
-          <h4>Format</h4>${seg(
+          <h4 aria-level="3">Format</h4>${seg(
             'Container',
             [
               ['mp4', 'MP4'],
@@ -1997,6 +2050,7 @@ async function boot() {
     land();
     const was = app.mode;
     if (mode === was) return;
+    if (keyed && was === 'explore') opener = document.activeElement as HTMLElement | null;
     if (mode !== 'explore') {
       if (stage.playing && moment !== null) stage.phase = moment;
       holdStill();
@@ -2033,20 +2087,30 @@ async function boot() {
       setTimeout(() => body.classList.add('settled'), stage.reduced ? 0 : 620);
       if (!panel.hidden && !stage.reduced) {
         gsap.killTweensOf(panel);
-        gsap.fromTo(panel, small() ? { y: 60, autoAlpha: 0 } : { x: 90, autoAlpha: 0 }, {
+        gsap.fromTo(panel, small() ? { y: 60, opacity: 0 } : { x: 90, opacity: 0 }, {
           x: 0,
           y: 0,
-          autoAlpha: 1,
+          opacity: 1,
           duration: 0.6,
           ease: 'expo.out',
           clearProps: 'transform',
         });
+      }
+      if (keyed) {
+        if (mode !== 'explore') focusOn(() => (app.mode === mode ? $('#work', sheet) : null));
+        else if (opener !== body) {
+          const back =
+            opener && !panel.contains(opener) ? opener : $(was === 'kept' ? '#q-kept' : `#hub [data-go=${was}]`);
+          focusOn(() => (app.mode === mode ? back : null));
+        }
       }
       // Judged before the clock fades in, so it never appears in the last picture's colour and then changes.
       judgeSoon(0);
     });
     sound.detent();
   }
+  /** What opened the panel, to come back to when it closes. */
+  let opener: HTMLElement | null = null;
   /** Close what is open and return to where it was opened from, on the same frame. */
   function leave() {
     if (job) {
@@ -2088,7 +2152,11 @@ async function boot() {
     write($('#line'), stage.playing ? `Generative wallpaper · ${a.loop} s loop` : 'Turn the dial to find a frame');
     // Exploring, the name already stands large on the picture.
     write($('#now span'), app.mode === 'explore' ? `${String(behind + 1).padStart(2, '0')} / ${ARTS.length}` : a.name);
-    attr($('#now'), 'aria-label', `${a.name}, artwork ${behind + 1} of ${ARTS.length}. Show all artworks`);
+    attr(
+      $('#now'),
+      'aria-label',
+      `${$('#now span').textContent}, ${app.mode === 'explore' ? a.name : `artwork ${behind + 1} of ${ARTS.length}`}. Show all artworks`,
+    );
     if (!pieces.hidden)
       pieces.querySelectorAll('button').forEach((b, i) => attr(b, 'aria-current', String(i === behind)));
   }
@@ -2422,7 +2490,7 @@ async function boot() {
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
     wake();
     land();
-    const at = rectAt(e.clientX, e.clientY);
+    const at = rectAt(e.clientX, e.pageY);
     pick(at.shape === 'wide' ? 0 : 1);
     if (touches.size === 2) {
       if (gesture?.mode === 'turn') {
@@ -2454,7 +2522,7 @@ async function boot() {
       mode,
       ...at,
       x0: stage.x,
-      a0: bearing(e.clientX, e.clientY),
+      a0: bearing(e.clientX, e.pageY),
       sx: e.clientX,
       x: e.clientX,
       y: e.clientY,
@@ -2498,7 +2566,7 @@ async function boot() {
     if (g.mode === 'turn') {
       if (g.moved < 6 && !stage.dragging) return;
       stage.dragging = true;
-      const x = g.x0 - (bearing(e.clientX, e.clientY) - g.a0) / stage.slot;
+      const x = g.x0 - (bearing(e.clientX, e.pageY) - g.a0) / stage.slot;
       const dt = Math.max(1, e.timeStamp - g.t);
       g.vel = g.vel * 0.7 + ((x - stage.x) / dt) * 300;
       stage.x = x;
@@ -2568,11 +2636,12 @@ async function boot() {
   art.addEventListener(
     'wheel',
     (e) => {
+      if (win.scrolls && !e.ctrlKey) return;
       e.preventDefault();
       if (app.zen || job) return;
       wake();
       land();
-      const at = rectAt(e.clientX, e.clientY);
+      const at = rectAt(e.clientX, e.pageY);
       if (app.mode === 'explore' && !e.ctrlKey) {
         if (e.timeStamp - wheelAt > 260) {
           wheelAcc = 0;
@@ -2642,7 +2711,12 @@ async function boot() {
     }
     t.classList.add('show');
     clearTimeout(toastT);
-    toastT = window.setTimeout(() => t.classList.remove('show'), act ? 5000 : 3200);
+    const leave = () => {
+      // It waits for whoever is on its button.
+      if (t.matches(':hover, :focus-within')) toastT = window.setTimeout(leave, 1500);
+      else t.classList.remove('show');
+    };
+    toastT = window.setTimeout(leave, act ? 6000 : 3200);
   }
   function afterJump(done: boolean) {
     if (!done) return;
@@ -2781,6 +2855,7 @@ async function boot() {
   for (const id of ['link', 'sound'] as const)
     $(`#t-${id}`).addEventListener('click', () => {
       showMenu(false);
+      if (keyed) menuButton.focus();
       void tools[id]();
     });
 
@@ -2788,7 +2863,9 @@ async function boot() {
   const keys = $<HTMLDialogElement>('#keys');
   if (!/Mac|iP(hone|ad|od)/.test(navigator.platform))
     keys.querySelectorAll('[data-pc]').forEach((k) => (k.textContent = (k as HTMLElement).dataset.pc!));
+  let asked: HTMLElement | null = null;
   const showKeys = () => {
+    asked = menu.hidden ? (document.activeElement as HTMLElement | null) : menuButton;
     showMenu(false);
     showPieces(false);
     keys.showModal();
@@ -2798,7 +2875,35 @@ async function boot() {
   keys.addEventListener('click', (e) => {
     if (e.target === keys || (e.target as HTMLElement).closest('.close')) keys.close();
   });
-  keys.addEventListener('close', () => (document.activeElement as HTMLElement | null)?.blur());
+  keys.addEventListener('close', () => {
+    if (keyed && asked && asked !== body) asked.focus();
+    else (document.activeElement as HTMLElement | null)?.blur();
+  });
+  // Keys without Ctrl or Cmd get in the way of speech control and of shaky hands, so they can be switched off.
+  const SINGLE = 'wallshader.keys';
+  let single = true;
+  try {
+    single = localStorage.getItem(SINGLE) !== 'off';
+  } catch {
+    /* storage unavailable */
+  }
+  const singleSwitch = $('#single');
+  attr(singleSwitch, 'aria-pressed', String(single));
+  singleSwitch.addEventListener('click', () => {
+    single = !single;
+    attr(singleSwitch, 'aria-pressed', String(single));
+    try {
+      localStorage.setItem(SINGLE, single ? 'on' : 'off');
+    } catch {
+      /* storage unavailable */
+    }
+  });
+  // An open list closes when focus moves on from it.
+  addEventListener('focusin', (e) => {
+    const el = e.target as HTMLElement;
+    if (!menu.hidden && !el.closest('#menu, #more')) showMenu(false);
+    if (!pieces.hidden && !el.closest('#pieces, #now')) showPieces(false);
+  });
 
   for (const [id, run] of [
     ['#q-undo', tools.undo],
@@ -2880,6 +2985,7 @@ async function boot() {
       return;
     }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!single && k.length === 1 && k !== ' ') return;
     if (app.zen) {
       if (k === 'h' || k === 'escape') zen(false);
       else if (k === ' ') {
