@@ -1,7 +1,7 @@
 import type { ArtDef } from '../engine/types';
+import { abacus } from './abacus';
 import { beam } from './beam';
 import { blend } from './blend';
-import { check } from './check';
 import { chrome } from './chrome';
 import { dots } from './dots';
 import { enamel } from './enamel';
@@ -11,9 +11,11 @@ import { lines } from './lines';
 import { nacre } from './nacre';
 import { pane } from './pane';
 import { pleat } from './pleat';
+import { plume } from './plume';
 import { reed } from './reed';
 import { ribbon } from './ribbon';
 import { silk } from './silk';
+import { stack } from './stack';
 import { tube } from './tube';
 import { veil } from './veil';
 import { vortex } from './vortex';
@@ -24,6 +26,6 @@ import { waves } from './waves';
  * what the dial is for. Neighbours are chosen to contrast: soft, then geometric, then material.
  */
 export const ARTS: ArtDef[] = [
-  ribbon, fade, reed, enamel, flip, veil, tube, chrome, lines, blend,
-  pleat, silk, waves, pane, beam, nacre, check, vortex, dots,
+  ribbon, fade, reed, enamel, flip, veil, plume, tube, chrome, abacus, lines, blend,
+  pleat, silk, stack, waves, pane, beam, nacre, vortex, dots,
 ];

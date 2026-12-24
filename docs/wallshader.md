@@ -139,7 +139,7 @@ The fourth is about colour:
 
 4. **High saturation, high contrast.** The owner's stated preference, 24 December 2026. All 56 palettes were rendered and measured for
    saturation and tonal range, and 21 that were pale, greyish or flat were replaced or strengthened, among them Milk, Pastel, Bone (twice),
-   Meringue, Daylight and Lilac. Four black-and-white palettes stay (Lines, Waves, Check and Chrome): they have no colour, but their contrast
+   Meringue, Daylight and Lilac. Four black-and-white palettes stay (Lines, Waves, Chrome and, until it was removed later that day, Check): they have no colour, but their contrast
    is among the highest in the set. Keeping them is a judgement, not something the owner asked for.
 
 | Piece | Method | Motion |
@@ -148,7 +148,6 @@ The fourth is about colour:
 | Blend | Five fields share the surface; the strongest at each point mix | Fields drift and swirl |
 | Lines | Evenly spaced lines displaced by a relief that is never shown | One line passes per loop while the relief shifts |
 | Beam | Half-planes of light, cut hard on one side, added together | The panes tilt against each other |
-| Check | A grid laid on five crossing waves, with its edges kept one pixel soft | The waves roll and the grid slides one repeat |
 | Dots | A halftone screen large enough to see each dot | A field swells and shrinks the dots |
 
 A saved link or favourite of a removed piece is ignored, and the studio opens on Ribbon. The pre-pass in `src/engine/piece.ts`, which lets a piece
@@ -293,3 +292,18 @@ centred objects were left aside, because the collection is abstract and covers t
 In `/lab` on WebGL 2 all five close their loop (the step across the join matches the steps beside it) and tiles match a single pass
 to within 1 level of 255. Speed was only measured on a software renderer. At 1200 × 750 the best of four frames took 435 to 469 ms for
 Pane, 334 to 343 for Tube and 208 to 260 for the others, against 322 to 333 for Ribbon and 329 to 407 for Chrome.
+
+## Three pieces after three ducky3d posts
+
+The same day we looked at three animated Blender studies by ducky3d on Instagram: radiating blades, a twisted stack of glass, and rows
+of glowing beads. Only the ideas were used. No footage, tutorial file or colour scheme was, and each piece changes the subject:
+
+- **Plume**: curved blades from a hub outside the frame, with cupped rings of light running outward, each blade a little late.
+- **Stack**: folded glass slabs across the whole screen in place of one column in the middle.
+- **Abacus**: rows of beads sliding opposite ways through one field of light, exactly two beads per loop.
+
+All three close their loop in `/lab` on WebGL 2. Tiles match to within 1 level of 255 for Stack and Abacus. In Plume, isolated pixels on a
+blade edge can differ by up to 29 levels while the mean difference stays under 0.001. On the software renderer at 1200 × 750 Plume and
+Stack took 220 to 241 ms and Abacus about 350, against 271 to 340 for Ribbon in the same run.
+
+Check was removed on 24 December at the owner's request, which leaves 21 pieces.
