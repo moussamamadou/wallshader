@@ -1367,11 +1367,12 @@ body.light #framebar .seg [aria-pressed='true'] {
   position: absolute;
   right: 2cqh;
 }
-/* Both halves of a folding phone are the same height in the hand, so its furniture is measured in heights. */
+/* Both halves of a folding phone are the same height in the hand, so its furniture is measured in heights. The phone is black: its metal is
+   only light enough to tell the hinge from the glass. */
 .screen[data-pose],
 .leaf {
-  --metal: #9b9da2;
-  --spine: #6f7176;
+  --metal: #222226;
+  --spine: #151518;
 }
 /* Closed, the hinge stands out along the square side. Open, the fold is a faint change of light down the middle. */
 .screen[data-pose]::after,
@@ -1386,7 +1387,7 @@ body.light #framebar .seg [aria-pressed='true'] {
   width: 1.9cqh;
   right: calc(100% + var(--b) + var(--m));
   border-radius: 1.4cqh 0 0 1.4cqh;
-  background: linear-gradient(90deg, var(--metal), var(--spine) 60%, #3f4044);
+  background: linear-gradient(90deg, var(--metal), var(--spine) 60%, #040405);
 }
 .screen[data-pose='open']::after,
 .leaf .face.in::after {

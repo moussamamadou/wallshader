@@ -554,7 +554,7 @@ async function boot() {
           rect: r,
           bezel: d.bezel * short,
           rim: d.rim ? d.rim * short : 1.5,
-          metal: pose ? '#9b9da2' : mixHex('#08080a', tone.ink, 0.34),
+          metal: pose ? '#222226' : mixHex('#08080a', tone.ink, 0.34),
           spine: pose === 'shut',
         });
       }

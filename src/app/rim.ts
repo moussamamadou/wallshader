@@ -63,8 +63,8 @@ export class Rim {
         round = r.h * 0.014,
         fade = g.createLinearGradient(x, 0, x + w, 0);
       fade.addColorStop(0, metal);
-      fade.addColorStop(0.6, '#6f7176');
-      fade.addColorStop(1, '#3f4044');
+      fade.addColorStop(0.6, '#151518');
+      fade.addColorStop(1, '#040405');
       g.fillStyle = fade;
       g.beginPath();
       g.roundRect(x, r.y + r.h * 0.001, w, r.h * 0.998, [round, 0, 0, round]);

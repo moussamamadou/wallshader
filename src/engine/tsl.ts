@@ -19,6 +19,8 @@ export const {
   uniform,
   uniformArray,
   texture,
+  log2,
+  textureBicubicLevel,
   uv,
   varying,
   positionGeometry,
