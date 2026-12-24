@@ -39,6 +39,21 @@ body {
   position: fixed;
   inset: 0;
 }
+/* Too low for the studio, as when a page is zoomed in: it keeps its shape and the page scrolls. The height is in win.ts too. */
+html.short {
+  --sheet: 212px;
+  height: auto;
+  overflow: hidden auto;
+}
+.short body {
+  position: relative;
+  height: 460px;
+  overflow: clip;
+  overscroll-behavior: auto;
+}
+.short :is(#art, #dial) {
+  touch-action: pan-y;
+}
 button,
 input,
 select {
@@ -87,9 +102,18 @@ button {
   touch-action: none;
   cursor: ew-resize;
 }
+/* It lights its own rim, in dial.ts. */
 #dial:focus-visible {
   outline: none;
-  filter: drop-shadow(0 0 0 2px var(--accent));
+}
+/* Over the picture, a light ring with a dark one round it shows on any colour. */
+:is(#top, #hub, #quick) :focus-visible {
+  outline-color: #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px rgb(0 0 0 / 0.65);
+}
+#work:focus {
+  outline: none;
 }
 
 /* Top */
@@ -298,6 +322,16 @@ button {
   font-size: 13px;
   font-weight: 600;
   line-height: 1;
+}
+#keys footer {
+  column-span: all;
+  border-top: 1px solid var(--line);
+  padding: 4px 0 12px;
+}
+#keys footer p {
+  max-width: 56ch;
+  font-size: 14px;
+  color: var(--soft);
 }
 @media (max-width: 640px) {
   #keys > div {
@@ -2200,6 +2234,9 @@ body.zen #art {
     height: 50svh;
     padding-bottom: 0;
   }
+  .short body[data-mode='export'] #panel {
+    height: 230px;
+  }
   #sheet {
     position: relative;
     height: 100%;
@@ -2331,6 +2368,7 @@ body.zen #art {
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }
 
@@ -2401,5 +2439,34 @@ body.bare #top::before {
 @media (min-width: 821px) and (max-width: 960px) {
   #title {
     bottom: 250px;
+  }
+}
+
+/* People who ask for more contrast get full-strength small text and firmer lines. */
+@media (prefers-contrast: more) {
+  :root {
+    --soft: var(--ink);
+    --line: color-mix(in oklab, var(--ink) 60%, var(--ground));
+  }
+}
+/* Windows high contrast drops backgrounds, which is where a pressed button and a slider show their state. */
+@media (forced-colors: active) {
+  [aria-pressed='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .row,
+  .switch i,
+  .hues,
+  .stops {
+    forced-color-adjust: none;
+  }
+  #quick,
+  #hub button,
+  #menu,
+  #pieces,
+  #panel,
+  #keys {
+    border: 1px solid ButtonText;
   }
 }

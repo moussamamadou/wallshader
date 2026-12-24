@@ -62,7 +62,7 @@ const shortcuts: [string, [string, ...string[]][]][] = [
   <body data-mode="explore" class="boot">
     <main>
       <h1 class="sr">Wallshader, a studio for generative wallpapers</h1>
-      <canvas id="art" aria-label="The artwork. Drag to turn to the next piece." role="img"></canvas>
+      <canvas id="art" aria-label="The artwork, drawn live" role="img"></canvas>
       <div id="screens" aria-hidden="true"><div class="screen"></div><div class="screen"></div><canvas id="rim"></canvas></div>
 
       <header id="top">
@@ -103,7 +103,7 @@ const shortcuts: [string, [string, ...string[]][]][] = [
         <button type="button" data-go="export" title="Save (S)" aria-pressed="false">Save</button>
       </nav>
       <div id="quick" role="group" aria-label="This artwork">
-        {dock.map((group) => <div>{group.map((q) => <button type="button" id={`q-${q.id}`} title={q.hint}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={q.path} /></svg><span>{q.label}</span>{q.id === 'kept' && <b hidden></b>}</button>)}</div>)}
+        {dock.map((group) => <div>{group.map((q) => <button type="button" id={`q-${q.id}`} title={q.hint}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={q.path} /></svg><span>{q.label}</span>{q.id === 'kept' && <b hidden aria-hidden="true"></b>}</button>)}</div>)}
       </div>
       <p id="stamp" aria-hidden="true"></p>
       <button type="button" id="show" hidden>Show controls</button>
@@ -113,6 +113,7 @@ const shortcuts: [string, [string, ...string[]][]][] = [
       <div>
         <header><h2 id="keys-title" tabindex="-1" autofocus>Keyboard shortcuts</h2><button type="button" class="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button></header>
         {shortcuts.map(([name, rows]) => <section><h3>{name}</h3><dl>{rows.map(([what, ...keys]) => <div><dt>{what}</dt><dd>{keys.map((k) => { const [mac, pc] = k.split('|'); return <kbd data-pc={pc}>{mac}</kbd>; })}</dd></div>)}</dl></section>)}
+        <footer><button type="button" class="switch" id="single" aria-pressed="true"><span>Shortcuts with a single key</span><i></i></button><p>Switch off if letters are pressed by accident, or by voice control. Space, arrows, Escape and Ctrl or Cmd keep working.</p></footer>
       </div>
     </dialog>
     <noscript><p class="stop">Wallshader draws everything live in your browser, so it needs JavaScript.</p></noscript>

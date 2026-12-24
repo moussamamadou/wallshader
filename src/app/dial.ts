@@ -61,6 +61,7 @@ export class Dial {
     y: number;
   } | null = null;
   hot = false;
+  private lit = false;
 
   constructor(
     readonly canvas: HTMLCanvasElement,
@@ -77,6 +78,7 @@ export class Dial {
     canvas.addEventListener(
       'wheel',
       (e) => {
+        if (win.scrolls) return;
         e.preventDefault();
         acc += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
         if (Math.abs(acc) > 34) {
@@ -87,6 +89,12 @@ export class Dial {
       },
       { passive: false },
     );
+    // The rim lights up for whoever comes to it with the keyboard.
+    for (const type of ['focus', 'blur'] as const)
+      canvas.addEventListener(type, () => {
+        this.lit = type === 'focus' && canvas.matches(':focus-visible');
+        this.draw(true);
+      });
     canvas.addEventListener('keydown', (e) => {
       const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
       if (d) {
@@ -115,7 +123,7 @@ export class Dial {
 
   private angle(e: PointerEvent) {
     const l = this.layout();
-    return Math.atan2(e.clientX - l.cx, l.cy + this.drop() - e.clientY);
+    return Math.atan2(e.clientX - l.cx, l.cy + this.drop() - e.pageY);
   }
   drop() {
     return (1 - this.rise.v) * TALL;
@@ -127,7 +135,7 @@ export class Dial {
   }
 
   private down = (e: PointerEvent) => {
-    if (e.button > 0 || !this.hits(e.clientX, e.clientY)) return;
+    if (e.button > 0 || !this.hits(e.clientX, e.pageY)) return;
     this.canvas.setPointerCapture(e.pointerId);
     this.drag = {
       id: e.pointerId,
@@ -232,6 +240,15 @@ export class Dial {
     g.beginPath();
     g.arc(cx, cy, R - 0.5, 0, Math.PI * 2);
     g.stroke();
+
+    if (this.lit) {
+      g.lineWidth = 4;
+      g.strokeStyle = ink;
+      g.beginPath();
+      g.arc(cx, cy, R - 2, 0, Math.PI * 2);
+      g.stroke();
+      g.lineWidth = 1;
+    }
 
     const ray = (a: number, r0: number, r1: number) => {
       const sn = Math.sin(a),
