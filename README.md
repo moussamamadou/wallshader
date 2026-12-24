@@ -31,7 +31,7 @@ is open, Shift with the arrow keys nudges a crop cut from a wide canvas.
    shapes, a pose per screen shape, and `build`, which returns linear colour for a point.
 2. Use `th` and `orbit` for time, multiplied only by whole numbers, or the loop will not close.
 3. Add it to `src/arts/index.ts`. Its place there is its place on the dial.
-4. Add three one-property edits for it to `src/app/moves.ts`, for the Customise panel.
+4. Add three one-property edits for it to `src/app/moves.ts`, for the Customise panel. Group its sliders in `src/app/groups.ts`, for Fine-tune.
 5. Check it in `/lab` at phone and desktop shapes. The upper third of the phone frame belongs to the clock.
 
 Design decisions, test results and known limits are in `docs/wallshader.md`.

@@ -34,10 +34,6 @@ const GROUPS: Record<string, [string, string[]][]> = {
     ['Panes', ['count', 'width', 'fan', 'angle']],
     ['Glow', ['edge', 'glow']],
   ],
-  check: [
-    ['Grid', ['count', 'angle']],
-    ['Cloth', ['push', 'spread', 'shade', 'tint']],
-  ],
   dots: [
     ['Dots', ['count', 'size', 'round', 'angle']],
     ['Pattern', ['swell', 'spread']],
@@ -53,6 +49,38 @@ const GROUPS: Record<string, [string, string[]][]> = {
   nacre: [
     ['Film', ['size', 'film', 'swirl', 'drain']],
     ['Shine', ['gloss', 'vivid']],
+  ],
+  reed: [
+    ['Glass', ['ribs', 'bend', 'angle']],
+    ['Behind it', ['scale']],
+  ],
+  flip: [
+    ['Tiles', ['count', 'round', 'gap', 'angle']],
+    ['Turning', ['spread']],
+  ],
+  pleat: [
+    ['Pleats', ['count', 'sway', 'angle']],
+    ['Folds', ['open', 'depth']],
+  ],
+  pane: [
+    ['Panes', ['count', 'tilt', 'bevel']],
+    ['Glass', ['split']],
+  ],
+  tube: [
+    ['Tubes', ['count', 'wind', 'scale']],
+    ['Colour', ['drift']],
+  ],
+  plume: [
+    ['Blades', ['blades', 'curl', 'cup']],
+    ['Rings', ['rings', 'lag']],
+  ],
+  stack: [
+    ['Slabs', ['layers', 'folds', 'twist', 'angle']],
+    ['Glass', ['clear']],
+  ],
+  abacus: [
+    ['Beads', ['rows', 'pack', 'angle']],
+    ['Pattern', ['swell', 'scale']],
   ],
   vortex: [
     ['Spiral', ['arms', 'pull', 'gap']],
