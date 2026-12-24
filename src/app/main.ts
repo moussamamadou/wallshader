@@ -26,7 +26,7 @@ import { Sound } from './sound';
 import { Stage, toneBetween, toneOf, wrap, type Layout, type Panel, type Scene } from './stage';
 import { SHIFT, back, below, between as momentBetween, ramp, settle, type Body, type Cut, type Moment } from './shift';
 import { unlock } from './unlock';
-import { fold, type Face } from './fold';
+import { BLEED, fold, type Face } from './fold';
 import { win } from './win';
 import {
   composedApart,
@@ -976,6 +976,13 @@ async function boot() {
     stage.away = false;
     $('#screens').hidden = false;
   };
+  const painted = (data: Uint8Array, w: number, h: number) => {
+    const e = document.createElement('canvas');
+    e.width = w;
+    e.height = h;
+    e.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(data as Uint8Array<ArrayBuffer>), w, h), 0, 0);
+    return e;
+  };
   /** Everything on one of its screens, ready to be carried by the moving phone. */
   async function faceOf(d: Device): Promise<Face> {
     const doc = store.current,
@@ -987,17 +994,19 @@ async function boot() {
       h = Math.round(l.h * stage.dpr);
     const data = await engine.readRegion(look, stage.phase, { w, h }, { x: 0, y: 0, w, h }, 1, z);
     const seen = await engine.sample(look, stage.phase, d.w, d.h, z);
-    const picture = document.createElement('canvas');
-    picture.width = w;
-    picture.height = h;
-    picture
-      .getContext('2d')!
-      .putImageData(new ImageData(new Uint8ClampedArray(data as Uint8Array<ArrayBuffer>), w, h), 0, 0);
+    // Past its edges as well, at half the pixels of the page.
+    const sw = Math.round(l.w / 2),
+      sh = Math.round(l.h / 2),
+      m = Math.round(sh * BLEED),
+      bw = sw + m * 2,
+      bh = sh + m * 2;
+    const more = await engine.readRegion(look, stage.phase, { w: sw, h: sh }, { x: -m, y: -m, w: bw, h: bh }, 1, z);
     return {
       rect: { x: l.x, y: l.y, w: l.w, h: l.h, r: l.r, l: l.l },
       bezel: d.bezel * side,
       rim: (d.rim ?? 0) * side,
-      picture,
+      picture: painted(data, w, h),
+      wide: painted(more, bw, bh),
       html: overlayHTML(d, app.view),
       inked: reading(seen, clockOf(d, app.view)).ink === 'Black',
     };

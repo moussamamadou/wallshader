@@ -2281,11 +2281,23 @@ body.settled .shifting .screen .os {
   position: absolute;
   container-type: size;
 }
-.leaf .face canvas {
+.leaf .face canvas,
+.leaf .wide {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+}
+.leaf .still {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+.leaf .layer {
+  position: absolute;
+}
+.leaf .layer + .layer {
+  will-change: filter;
 }
 .leaf .os {
   border-radius: 0;
@@ -2293,9 +2305,12 @@ body.settled .shifting .screen .os {
 .leaf .shade {
   position: absolute;
   inset: 0;
-  background: #000;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.25), #000);
   opacity: 0;
   will-change: opacity;
+}
+.leaf .shade.west {
+  background: linear-gradient(270deg, rgb(0 0 0 / 0.25), #000);
 }
 #fold .spine {
   will-change: opacity;
