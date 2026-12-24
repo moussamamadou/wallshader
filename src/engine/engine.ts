@@ -3,7 +3,7 @@ import {
   UnsignedByteType, Vector2, Vector3, Vector4, WebGPURenderer,
 } from 'three/webgpu';
 import {
-  Fn, If, abs, atan, clamp, cos, exp, float, floor, length, max, min, mix, mod, select, sin, smoothstep, step,
+  Fn, If, abs, clamp, cos, exp, float, floor, length, max, min, mix, mod, select, sin, smoothstep, step,
   texture, uniform, uniformArray, uv, vec2, vec3, vec4, type N,
 } from './tsl';
 import { hash21, linearToSrgb, luma } from './lib';
@@ -36,7 +36,7 @@ export class Engine {
   readonly pieces = new Map<string, Piece>();
   /** The two live pictures the screen can hold: a pair of formats, or two pieces mid-turn. */
   readonly live = [makeTarget(4, 4), makeTarget(4, 4)];
-  private screen!: { quad: QuadMesh; u: any; tex: [N, N]; rings: N; lights: N };
+  private screen!: { quad: QuadMesh; u: any; tex: [N, N]; rings: N };
   private dev!: { quad: QuadMesh; u: any; tex: N };
   private probe = makeTarget(64, 64);
   private probe8 = Engine.bytes(64, 64);
@@ -108,8 +108,6 @@ export class Engine {
       centre: uniform(new Vector2()),
       /** How wide the bent glass inside the edge of the opening is. */
       lens: uniform(1),
-      /** The waves along the circles: how many of each of two kinds go all the way round, and how far they have run. */
-      sway: uniform(new Vector3(1, 1, 0)),
       /** 1 while the circles rise, 0 at rest; and how much larger B still is. */
       cut: uniform(0),
       swell: uniform(1),
@@ -122,10 +120,8 @@ export class Engine {
       /** Region each live picture covers, so a turning picture can carry real image past its own edge. */
       over: [uniform(new Vector4(0, 0, 1, 1)), uniform(new Vector4(0, 0, 1, 1))],
     };
-    /** Above the first circle and then under each: how far A and B are turned, the radius of the circle over it, and how high the waves on it are. */
+    /** Above the first circle and then under each: how far A and B are turned, the radius of the circle over it, and how much light it gets. */
     const rings = uniformArray(Array.from({ length: RINGS + 1 }, () => new Vector4()), 'vec4');
-    /** How much light reaches each of them, from 0 to 1. */
-    const lights = uniformArray(Array.from({ length: RINGS + 1 }, () => 1), 'float');
     const ta = texture(this.live[0].texture), tb = texture(this.live[1].texture);
     const mirror = (t: N) => float(1).sub(abs(mod(t, 2).sub(1)));
     const box = (px: N, r: N, sides: N) => {
@@ -153,12 +149,8 @@ export class Engine {
       const ringOf = (k: N) => rings.element(clamp(k, 0, RINGS).toInt());
       const i = float(0).toVar(), dIn = float(1e5).toVar(), dOut = float(1e5).toVar(), e = float(1e5).toVar();
       If(u.cut.greaterThan(0), () => {
-        // Two waves run along each edge in opposite directions, so it swells and sinks like the skin of a liquid and never repeats itself.
-        const round = atan(d.x, d.y.negate()).toVar();
         for (let k = 1; k <= RINGS; k++) {
-          const c = rings.element(k);
-          const wave = sin(round.mul(u.sway.x).add(u.sway.z).add(k * 2.1)).mul(0.62).add(sin(round.mul(u.sway.y).sub(u.sway.z.mul(1.3)).add(k * 3.7)).mul(0.38));
-          const off = r.sub(c.z).sub(wave.mul(c.w)).toVar();
+          const off = r.sub(rings.element(k).z).toVar();
           i.addAssign(step(off, 0));
           dIn.assign(min(dIn, select(off.greaterThan(0), off, 1e5)));
           dOut.assign(min(dOut, select(off.greaterThan(0), 1e5, off.negate())));
@@ -168,7 +160,6 @@ export class Engine {
       const own = ringOf(i).xy.mul(u.cut).toVar();
       const inner = step(dIn, dOut).toVar();
       const next = mix(ringOf(i.sub(1)).xy, ringOf(i.add(1)).xy, inner).toVar();
-      const lightOf = (k: N) => lights.element(clamp(k, 0, RINGS).toInt());
 
       // The rim bends light like the edge of a lens, a little more for blue than for red, and leans on the picture outside it.
       const rim = clamp(e.div(w).add(1), 0, 1).mul(step(e, 0)).toVar();
@@ -185,8 +176,8 @@ export class Engine {
       const cb = vec3(seenB(0.94, own.y).r, seenB(1, own.y).g, seenB(1.06, own.y).b).toVar();
       If(u.cut.greaterThan(0), () => {
         // Each ring stands a hair above the one inside it: a lit lip, and a soft shadow below. They come and go with the circle, never in place.
-        const dark = float(1).sub(float(1).sub(inner).mul(exp(dOut.div(u.px.mul(26)).negate())).mul(0.26)).mul(lightOf(i)).toVar();
-        const beside = float(1).sub(inner.mul(0.26)).mul(mix(lightOf(i.sub(1)), lightOf(i.add(1)), inner)).toVar();
+        const dark = float(1).sub(float(1).sub(inner).mul(exp(dOut.div(u.px.mul(26)).negate())).mul(0.26)).mul(ringOf(i).w).toVar();
+        const beside = float(1).sub(inner.mul(0.26)).mul(mix(ringOf(i.sub(1)).w, ringOf(i.add(1)).w, inner)).toVar();
         const lift = mix(dOut.negate(), dIn, inner).div(u.px).sub(1.3).toVar();
         const lip = exp(lift.mul(lift).negate()).mul(0.07).toVar();
         // One pixel either side of a cut the two rings mix, so the cut is a clean curve and not a staircase.
@@ -219,7 +210,7 @@ export class Engine {
       const page = mix(g, pa, inA);
       return vec4(mix(mix(page, g, gutter), pb, inB), 1);
     })();
-    this.screen = { quad: new QuadMesh(mat), u, tex: [ta, tb], rings, lights };
+    this.screen = { quad: new QuadMesh(mat), u, tex: [ta, tb], rings };
   }
 
   /** Compose the live pictures onto the page. All lengths in CSS pixels. */
@@ -228,12 +219,11 @@ export class Engine {
     centre: [number, number]; flash: number; focus?: Rect; dim?: number;
     /** The circle that B is seen through, while the picture is changing. */
     ring?: { w: number; swell: number; open: number };
-    /** The rings both pictures are cut in, from the outside in: how far A and B are turned in each, its outer radius, how high the waves on that edge are, and its light. */
-    rings?: [a: number, b: number, r: number, wave: number, light: number][];
-    sway?: { long: number; short: number; run: number };
+    /** The rings both pictures are cut in, from the outside in: how far A and B are turned in each, its outer radius, and its light. */
+    rings?: [a: number, b: number, r: number, light: number][];
     ripple?: { r: number; v: number };
   }) {
-    const { u, tex, rings, lights } = this.screen;
+    const { u, tex, rings } = this.screen;
     const dpr = this.renderer.getPixelRatio();
     const size = this.renderer.getSize(new Vector2());
     u.res.value.set(size.x * dpr, size.y * dpr);
@@ -253,9 +243,8 @@ export class Engine {
     u.centre.value.set(o.centre[0] * dpr, o.centre[1] * dpr);
     u.open.value = o.ring ? Math.max(1e-3, o.ring.open) : 0;
     u.lens.value = (o.ring?.w ?? 1) * dpr;
-    if (o.sway) u.sway.value.set(o.sway.long, o.sway.short, o.sway.run);
     u.cut.value = o.rings ? 1 : 0;
-    o.rings?.forEach(([a, b, r, wave, light], i) => { (rings.array[i] as Vector4).set(a, b, r * dpr, wave * dpr); lights.array[i] = light; });
+    o.rings?.forEach(([a, b, r, light], i) => (rings.array[i] as Vector4).set(a, b, r * dpr, light));
     u.swell.value = o.ring?.swell ?? 1;
     u.ripple.value.set((o.ripple?.r ?? 0) * dpr, o.ripple?.v ?? 0);
     u.flash.value = o.flash;
