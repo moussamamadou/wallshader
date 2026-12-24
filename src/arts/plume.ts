@@ -1,5 +1,6 @@
 import {
   Fn,
+  If,
   abs,
   atan,
   clamp,
@@ -8,6 +9,7 @@ import {
   floor,
   length,
   mix,
+  sign,
   sin,
   smoothstep,
   vec2,
@@ -95,18 +97,24 @@ export const plume: ArtDef = {
       const roll = float(1).sub(side.mul(side)).toVar();
       col.mulAssign(mix(float(1), roll.mul(0.85).add(0.2), clamp(k.cup, 0, 1)));
       col.addAssign(c[1].mul(roll).mul(0.07));
+      // Each blade lies on top of the next one: a crisp lit edge on one side, its shadow on the other.
+      col.mulAssign(float(1).sub(exp(u.max(0).div(0.16).negate()).mul(0.75)));
+      const lip = exp(u.oneMinus().max(0).div(aa.max(0.03)).negate());
+      const lit = sin(r.mul(k.rings).mul(3.1).sub(go).add(n.mul(0.21).mul(k.lag)).add(1.4))
+        .mul(0.5)
+        .add(0.5);
+      col.addAssign(mix(c[2], c[3], lit).mul(lip).mul(lit.mul(0.55).add(0.05)));
       return col;
     });
     const col = blade(i, f).toVar();
-    // Each blade lies on top of the next one: a crisp lit edge on one side, its shadow on the other.
-    col.mulAssign(float(1).sub(exp(f.div(0.16).negate()).mul(0.75)));
-    const lip = exp(f.oneMinus().div(aa.max(0.03)).negate());
-    const lit = sin(r.mul(k.rings).mul(3.1).sub(go).add(i.mul(0.21).mul(k.lag)).add(1.4))
-      .mul(0.5)
-      .add(0.5);
-    col.addAssign(mix(c[2], c[3], lit).mul(lip).mul(lit.mul(0.55).add(0.05)));
-    const w = clamp(aa, 0.0005, 0.5);
-    col.assign(mix(col, blade(i.add(1), float(0)).mul(0.25), smoothstep(w, 0, f.oneMinus()).mul(0.5)));
+    // Two blades share the pixels their join runs through, or it breaks into steps. Finer than that, they are an even mix.
+    const shared = float(0.5)
+      .sub(f.min(f.oneMinus()).div(aa.mul(1.5)))
+      .toVar();
+    If(shared.greaterThan(0), () => {
+      const over = sign(f.sub(0.5)).toVar();
+      col.assign(mix(col, blade(i.add(over), f.sub(over)), shared));
+    });
     return col.mul(
       noise(vec3(p.mul(0.9), seed.z))
         .mul(0.08)

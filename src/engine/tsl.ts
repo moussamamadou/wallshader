@@ -46,7 +46,6 @@ export const {
   mix,
   clamp,
   saturate,
-  smoothstep,
   step,
   pow,
   exp,
@@ -66,6 +65,13 @@ export const {
   screenCoordinate,
   instanceIndex,
 } = T;
+
+/** The built-in one is undefined when the limits run downwards, and graphics chips disagree on it. This works both ways. */
+export const smoothstep = (from: N, to: N, x: N): N => {
+  const a = float(from),
+    t = clamp(float(x).sub(a).div(float(to).sub(a)), 0, 1);
+  return t.mul(t).mul(t.mul(-2).add(3));
+};
 
 export const PI = Math.PI;
 export const TAU = Math.PI * 2;

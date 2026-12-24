@@ -1,5 +1,6 @@
 import {
   Fn,
+  If,
   Loop,
   clamp,
   cos,
@@ -7,6 +8,7 @@ import {
   exp,
   float,
   floor,
+  length,
   max,
   mix,
   normalize,
@@ -106,7 +108,10 @@ export const pane: ArtDef = {
       best.assign(less.select(d, best));
     });
     const edge = float(1e3).toVar(),
-      dir = vec2(0, 1).toVar();
+      dir = vec2(0, 1).toVar(),
+      nc = vec2(0).toVar(),
+      edge2 = float(1e3).toVar(),
+      dir2 = vec2(0, 1).toVar();
     Loop(25, ({ i }: N) => {
       const o = mc.add(vec2(float(i).mod(5), floor(float(i).div(5))).sub(2)).toVar();
       const r = o
@@ -118,38 +123,71 @@ export const pane: ArtDef = {
         .greaterThan(1e-5)
         .select(dot(mr.add(r).mul(0.5), normalize(v.add(1e-6))), 1e3)
         .toVar();
-      const less = d.lessThan(edge).toVar();
-      dir.assign(less.select(normalize(v.add(1e-6)), dir));
+      const less = d.lessThan(edge).toVar(),
+        to = normalize(v.add(1e-6)).toVar(),
+        next = less.not().and(d.lessThan(edge2)).toVar();
+      dir2.assign(less.select(dir, next.select(to, dir2)));
+      edge2.assign(less.select(edge, next.select(d, edge2)));
+      dir.assign(less.select(to, dir));
+      nc.assign(less.select(o, nc));
       edge.assign(less.select(d, edge));
     });
-    const h = hash22(ip.add(mc).add(57)).toVar();
-    const lean = h
-      .sub(0.5)
-      .mul(2)
-      .add(
-        vec2(sin(th.add(h.x.mul(6.283))), cos(th.add(h.y.mul(6.283))))
-          .mul(0.35)
-          .mul(motion),
-      )
-      .mul(k.tilt)
-      .toVar();
+    const leanOf = (o: N) => {
+      const h = hash22(ip.add(o).add(57)).toVar();
+      return h
+        .sub(0.5)
+        .mul(2)
+        .add(
+          vec2(sin(th.add(h.x.mul(6.283))), cos(th.add(h.y.mul(6.283))))
+            .mul(0.35)
+            .mul(motion),
+        )
+        .mul(k.tilt)
+        .toVar();
+    };
+    const lean = leanOf(mc);
     // The bevel is a second flat face, cut at a steep angle toward the join.
     const w = px.mul(k.count).toVar(),
       b = k.bevel.toVar();
     const cut = smoothstep(b.add(w), b.sub(w), edge).toVar();
     const base = p.add(lean.mul(0.75)).add(mr.mul(-0.35).div(k.count).mul(k.tilt)).toVar();
-    const bent = p
-      .add(lean.mul(0.3))
-      .sub(dir.mul(edge.div(b).mul(0.9).add(0.75)))
-      .toVar();
-    const see = (q: N, s: N) => {
+    const see = (q: N, s: N, dir: N) => {
       const n = k.split.mul(s),
         d = dir.mul(n);
       return vec3(ramp(light(q.sub(d))).x, ramp(light(q)).y, ramp(light(q.add(d))).z);
     };
-    const face = see(base, float(0.05)).toVar();
+    const face = see(base, float(0.05), dir).toVar();
     const facing = dot(dir, L).toVar();
-    const wall = see(bent, float(0.3)).mul(facing.mul(0.45).add(0.85)).toVar();
+    const wallOf = (lean: N, dir: N) =>
+      see(
+        p
+          .add(lean.mul(0.3))
+          .sub(dir.mul(edge.div(b).mul(0.9).add(0.75)))
+          .toVar(),
+        float(0.3),
+        dir,
+      ).mul(dot(dir, L).mul(0.45).add(0.85));
+    const wall = wallOf(lean, dir).toVar();
+    // Two bevels of one pane share the pixels where they meet in a corner, or it breaks into steps.
+    const corner = float(0.5)
+      .sub(
+        edge2
+          .sub(edge)
+          .div(length(dir2.sub(dir)).max(0.01))
+          .div(w.mul(1.5)),
+      )
+      .mul(cut)
+      .toVar();
+    If(corner.greaterThan(0), () => {
+      wall.assign(mix(wall, wallOf(lean, dir2), corner));
+    });
+    // So do two panes along their join.
+    const shared = float(0.5)
+      .sub(edge.div(w.mul(1.5)))
+      .toVar();
+    If(shared.greaterThan(0), () => {
+      wall.assign(mix(wall, wallOf(leanOf(nc), dir.negate()), shared));
+    });
     face.mulAssign(dot(lean, L).mul(0.22).add(0.95));
     // Shade gathers just inside the bevel, as it does in thick glass.
     face.mulAssign(float(1).sub(exp(max(edge.sub(b), 0).div(0.09).negate()).mul(0.38)));

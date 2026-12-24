@@ -1,4 +1,4 @@
-import { Fn, abs, clamp, cos, exp, float, floor, max, mix, sin, smoothstep, vec3, type N } from '../engine/tsl';
+import { Fn, abs, clamp, cos, exp, float, floor, max, min, mix, sin, smoothstep, vec3, type N } from '../engine/tsl';
 import { hash11, noise, rot2 } from '../engine/lib';
 import type { ArtDef } from '../engine/types';
 
@@ -62,10 +62,15 @@ export const stack: ArtDef = {
           .toVar();
       const aa = px.mul(k.folds).toVar();
       const right = smoothstep(aa.mul(-0.7), aa.mul(0.7), g.sub(cut)).toVar();
+      // Where one fold ends and the next begins the faces change over as well, across the same pixel.
+      const wrap = float(0.5)
+        .sub(g.min(g.oneMinus()).div(aa.mul(1.4)))
+        .max(0);
+      right.assign(mix(right, right.oneMinus(), wrap));
       const l = g.div(cut),
         r = g.sub(cut).div(cut.oneMinus());
       const facing = mix(cut, cut.oneMinus(), right).toVar(),
-        along = mix(l, r.oneMinus(), right).toVar();
+        along = min(l, r.oneMinus()).toVar();
       // The two faces look at different parts of the same moving studio.
       const lamp = sin(
         y

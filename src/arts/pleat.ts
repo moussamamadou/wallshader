@@ -92,28 +92,36 @@ export const pleat: ArtDef = {
       .mul(0.5)
       .add(0.5)
       .toVar();
-    const l = f.div(s).toVar(),
-      r = f.sub(s).div(float(1).sub(s)).toVar();
     const deep = k.depth.toVar();
+    const near = ramp(wash.mul(0.4).add(0.42)).toVar(),
+      away = ramp(wash.oneMinus().mul(0.36).add(0.02)).toVar();
     // Left side climbs to the crest, right side falls into the next valley.
-    const one = ramp(wash.mul(0.4).add(0.42))
-      .mul(mix(float(1), clamp(l, 0, 1).mul(0.85).add(0.3), deep))
-      .toVar();
-    const two = ramp(wash.oneMinus().mul(0.36).add(0.02))
-      .mul(mix(float(1), clamp(r, 0, 1).oneMinus().mul(0.9).add(0.25), deep))
-      .toVar();
-    const crest = exp(max(s.sub(f), 0).div(0.05).negate()).toVar();
-    one.addAssign(mix(c[3], c[4], 0.7).mul(crest).mul(0.55).mul(k.sheen));
-    two.addAssign(
-      c[2]
-        .mul(exp(max(f.sub(s), 0).div(0.12).negate()))
-        .mul(0.25)
-        .mul(k.sheen),
-    );
-    const col = mix(one, two, smoothstep(aa.mul(-0.7), aa.mul(0.7), f.sub(s))).toVar();
-    // The valley floor, soft on both sides of the wrap.
+    const one = (f: N) =>
+      near.mul(mix(float(1), clamp(f.div(s), 0, 1).mul(0.85).add(0.3), deep)).add(
+        mix(c[3], c[4], 0.7)
+          .mul(exp(max(s.sub(f), 0).div(0.05).negate()))
+          .mul(0.55)
+          .mul(k.sheen),
+      );
+    const two = (f: N) =>
+      away.mul(mix(float(1), clamp(f.sub(s).div(s.oneMinus()), 0, 1).oneMinus().mul(0.9).add(0.25), deep)).add(
+        c[2]
+          .mul(exp(max(f.sub(s), 0).div(0.12).negate()))
+          .mul(0.25)
+          .mul(k.sheen),
+      );
+    const col = mix(one(f), two(f), smoothstep(aa.mul(-0.7), aa.mul(0.7), f.sub(s))).toVar();
+    // The valley floor: both sides meet in one colour, the foot of each, so the wrap leaves no step.
     const floorD = min(f, f.oneMinus()).toVar();
-    col.assign(mix(col, one.add(two).mul(0.3), smoothstep(aa, 0, floorD).mul(0.8)));
+    col.assign(
+      mix(
+        col,
+        one(float(0))
+          .add(two(float(1)))
+          .mul(0.35),
+        smoothstep(aa, 0, floorD),
+      ),
+    );
     col.mulAssign(float(1).sub(exp(floorD.div(0.06).negate()).mul(0.55).mul(deep)));
     return col.mul(
       noise(vec3(p.mul(1.1), seed.x))

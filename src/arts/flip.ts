@@ -129,12 +129,21 @@ export const flip: ArtDef = {
     );
     const rim = exp(d.negate().max(0).div(0.018).negate()).mul(smoothstep(-0.4, 0.6, l.y.sub(l.x)));
     col.addAssign(ramp(tone.add(0.25)).mul(rim).mul(0.5).mul(k.gloss));
-    // Behind the tiles: near black, a little lit by whatever is turning above it.
+    // Behind the tiles: near black, a little lit by whatever is turning above it. It dies out before the next tile's begins.
     const under = ramp(float(0.03))
       .mul(0.5)
       .add(
         ramp(tone)
           .mul(exp(max(d, 0).mul(-9)))
+          .mul(
+            clamp(
+              float(0.5)
+                .sub(max(abs(f.x), abs(f.y)))
+                .mul(16),
+              0,
+              1,
+            ),
+          )
           .mul(0.16),
       );
     return mix(under, col, on).mul(
