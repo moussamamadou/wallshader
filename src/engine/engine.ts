@@ -67,10 +67,8 @@ const develop = (lin: N, pixel: N, grain: N, cell: N): N => {
   return clamp(srgb.add(d1.add(d2).sub(1).div(255)), 0, 1);
 };
 
-/** How much of the circle's edge the two pictures share, ahead of its middle and behind it, as a share of how far it reaches that way. */
-export const BLEND = [0.07, 0.2] as const;
-/** The circles of a change, first to last: how dark each is at its edge. From there the dark fades to nothing. */
-export const CIRCLES = [0.92, 0.7, 0.45];
+/** How dark the shadow of the circle is where it touches the edge. */
+const SHADE = 0.94;
 
 export class Engine {
   renderer!: WebGPURenderer;
@@ -165,11 +163,9 @@ export class Engine {
       centre: uniform(new Vector2()),
       /** 1 while the picture changes, 0 at rest. */
       open: uniform(0),
-      /** The circle the next picture comes in through: the radius of its middle, and how far its edge fades on either side of that. */
+      /** The circle the next picture comes in through: its radius, and how far its shadow reaches over the last picture. */
       edge: uniform(0),
-      fade: uniform(new Vector2(1, 1)),
-      /** From one circle to the next. */
-      gap: uniform(1),
+      shadow: uniform(1),
       /** How far A and B are turned about the dial, and how much larger B still is. */
       turn: uniform(new Vector2()),
       swell: uniform(1),
@@ -217,26 +213,14 @@ export class Engine {
       const ca = ta.sample(at(u.over[0], u.centre.add(turned(from, u.turn.x)))).rgb;
       const cb = tb.sample(at(u.over[1], u.centre.add(turned(from.div(u.swell), u.turn.y)))).rgb;
 
-      // Circles about the dial's own centre, one behind the other. The next picture is inside the first and the last one outside. Each is darkest at
-      // its edge and fades to nothing from there, never a line: a long way ahead and a short way behind, so the circle stands out against it. The
-      // first is the darkest and the last nearly clear, and the pictures change places at the first.
+      // A circle about the dial's own centre, with the next picture inside it. Its edge is crisp, one pixel wide, and it drops a soft shadow on the
+      // last picture outside it: darkest at the edge, and nothing at the end of its reach.
       const ahead = r.sub(u.edge).toVar();
-      const x = ahead.div(select(ahead.greaterThan(0), u.fade.x, u.fade.y)).toVar();
-      const useB = smoothstep(-BLEND[1], BLEND[0], x).oneMinus().mul(u.open).mul(float(1).sub(u.pair)).toVar();
-      const hill = (x: N) => pow(clamp(x.mul(x).oneMinus(), 0, 1), 2);
-      const light = hill(x).mul(CIRCLES[0]).oneMinus().toVar();
-      CIRCLES.slice(1).forEach((dark, i) => {
-        // The dark of this circle is gone where the one before it begins, so the last picture only has the first one's on it.
-        const past = ahead.add(u.gap.mul(i + 1)).toVar();
-        light.mulAssign(
-          hill(past.div(select(past.greaterThan(0), u.gap, u.fade.y.mul(0.6))))
-            .mul(dark)
-            .oneMinus(),
-        );
-      });
-      const col = mix(ca, cb, useB)
-        .mul(mix(1, light, u.open))
-        .toVar();
+      const useB = clamp(float(0.5).sub(ahead), 0, 1).mul(u.open).mul(float(1).sub(u.pair)).toVar();
+      const shade = pow(clamp(ahead.div(u.shadow).oneMinus(), 0, 1), 1.7)
+        .mul(SHADE)
+        .mul(u.open);
+      const col = mix(ca.mul(shade.oneMinus()), cb, useB).toVar();
       col.addAssign(swell.mul(col.mul(0.5).add(0.02)));
       col.addAssign(u.flash.mul(col.mul(0.9).add(0.03)));
 
@@ -281,11 +265,10 @@ export class Engine {
     flash: number;
     focus?: Rect;
     dim?: number;
-    /** While the picture changes: the circle B is seen through, how far its edge fades either way, how far A and B are turned, and the size of B. */
+    /** While the picture changes: the circle B is seen through, how far its shadow reaches, how far A and B are turned, and the size of B. */
     change?: {
       r: number;
-      fade: [ahead: number, behind: number];
-      gap: number;
+      shadow: number;
       turn: [a: number, b: number];
       swell: number;
     };
@@ -314,9 +297,7 @@ export class Engine {
     u.centre.value.set(o.centre[0] * dpr, o.centre[1] * dpr);
     u.open.value = o.change ? 1 : 0;
     u.edge.value = (o.change?.r ?? 0) * dpr;
-    const [ahead, behind] = o.change?.fade ?? [1, 1];
-    u.fade.value.set(ahead * dpr, behind * dpr);
-    u.gap.value = (o.change?.gap ?? 1) * dpr;
+    u.shadow.value = (o.change?.shadow ?? 1) * dpr;
     u.turn.value.set(...(o.change?.turn ?? [0, 0]));
     u.swell.value = o.change?.swell ?? 1;
     u.ripple.value.set((o.ripple?.r ?? 0) * dpr, o.ripple?.v ?? 0);

@@ -2320,7 +2320,8 @@ async function boot() {
         }
         const by = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY,
           size = Math.abs(by);
-        if (stage.turning) {
+        // A push made while the next picture is still coming in does nothing. Once it is nearly in place, a fresh one counts.
+        if (Math.abs(stage.target - stage.x) > 0.08) {
           lastPush = size;
           return;
         }

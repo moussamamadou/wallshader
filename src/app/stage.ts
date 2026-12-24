@@ -1,7 +1,8 @@
 import gsap from 'gsap';
 import { ARTS } from '../arts';
 import { hexToOklab, hexToRgb, mixHex, oklabToHex, contrast, luminance, type RGB } from '../engine/color';
-import { BLEND, CIRCLES, Engine, type Rect } from '../engine/engine';
+import { Engine, type Rect } from '../engine/engine';
+import type { View } from '../engine/piece';
 import type { Zone } from './exporter';
 import type { Look } from '../engine/types';
 import { lookOf, type Doc, type Store } from './store';
@@ -10,20 +11,25 @@ import { win } from './win';
 
 const N = ARTS.length;
 /*
- * One clock. Where the dial stands, `x`, decides where everything else is: the circles, how far the pictures have turned, the title, the colours
+ * One clock. Where the dial stands, `x`, decides where everything else is: the circle, how far the pictures have turned, the title, the colours
  * and the clicks. Nothing trails behind on a timer of its own, so it all starts together, follows a hand exactly and lands on the same beat.
  */
-/** The first circle comes out just after the dial starts and the last is gone just before it lands. */
+/** The circle comes out just after the dial starts. */
 const LEAD = 0.015;
-/** The dial covers most of its way early and then eases in. Undoing most of that lets the circles climb at an even pace until it lands. */
+/** The dial covers most of its way early and then eases in. Undoing most of that lets the circle climb at an even pace until it lands. */
 const even = (f: number) => f * 0.4 + (1 - Math.sqrt(1 - f)) * 0.6;
-/** How far the dark reaches ahead of the first circle and behind it, as shares of the whole journey. Short behind, so the circle stands out against it. */
-const AHEAD = 0.7,
-  BEHIND = 0.2,
-  /** From one circle to the next. They keep this distance the whole way, so they move at one speed. */
-  GAP = 0.34;
+/** The circle has covered the last corner at this share of the change, so the next picture is already sharp when it settles. */
+const COVERED = 0.92;
+/** How far the shadow of the circle reaches over the last picture, as a share of the circle's whole journey. */
+const SHADOW = 0.45;
+/** How much further the pictures turn than the dial beside them, and how much later in the change, so the turn is still going on as the circle passes. */
+const TURN = 1.9,
+  LATER = 1.5;
 export const wrap = (i: number, n = N) => ((i % n) + n) % n;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+
+/** Part of a picture, as shares of its size. */
+type Tile = NonNullable<View['tile']>;
 
 export interface Tone {
   ground: string;
@@ -112,7 +118,7 @@ export class Stage {
   sunk: () => number = () => 0;
   onSettle?: (index: number) => void;
   onFrame?: (moving: boolean) => void;
-  /** How far the dial itself turns from one piece to the next, in radians. The picture beside it turns by the same angle, as if geared to it. */
+  /** How far the dial itself turns from one piece to the next, in radians. The pictures beside it turn the same way, and further. */
   geared: () => number = () => 0.3;
   /** The piece the dial last stood on. The circle rises from it whichever way the dial turns. */
   private base: number;
@@ -266,7 +272,7 @@ export class Stage {
       if (this.dragging) this.x = from + (hand - from) * (s / steps);
       else {
         // It arrives with a little speed left and stops dead on the mark, the way a detent catches. That stop is the beat the rest lands on.
-        const k = 38,
+        const k = 26,
           left = this.target - this.x;
         this.vx += (k * left - 2 * Math.sqrt(k) * 0.86 * this.vx) * h;
         this.x += this.vx * h;
@@ -303,17 +309,15 @@ export class Stage {
   }
 
   /**
-   * The change now: the piece the dial comes from and the one it goes to, how far it has come, and the circles between the two pictures.
-   * `r` is the edge of the first, `gap` how far each follows the one before, and `fade` how far the dark reaches ahead of the first and behind each.
-   * They leave from under the rim of the dial and go up past the last corner, on the way back as on the way forward.
+   * The change now: the piece the dial comes from and the one it goes to, how far it has come, and the circle between the two pictures. `r` is its
+   * edge and `shadow` how far its shadow reaches. It leaves from under the rim of the dial, its shadow growing as it rises, and goes up past the last
+   * corner, on the way back as on the way forward.
    */
   front() {
     const l = this.layout,
       { f, go } = this.train();
     const far = Math.hypot(Math.max(l.cx - l.x, l.x + l.w - l.cx), l.cy - l.y),
       near = l.R - 6 - this.sunk();
-    const fade: [ahead: number, behind: number] = [(far - near) * AHEAD, (far - near) * BEHIND],
-      gap = (far - near) * GAP;
     return {
       from: this.base,
       to: this.base + this.way,
@@ -322,10 +326,53 @@ export class Stage {
       go,
       far,
       near,
-      fade,
-      gap,
-      r: near - fade[0] + (far - near + fade[0] + fade[1] + gap * (CIRCLES.length - 1)) * go,
+      shadow: (far - near) * SHADOW * (1 - (1 - go) ** 4),
+      r: near + (far + 1 - near) * Math.min(1, go / COVERED),
     };
+  }
+
+  /**
+   * The part of a picture that shows between two distances from the dial's centre while it is turned by `angle` and `swell` times its size, as shares
+   * of the picture. It can run past the picture's own edge. Only this part is drawn, so there is picture wherever it turns in from and none to spare.
+   */
+  private shown(inner: number, outer: number, angle: number, swell: number): Tile {
+    const { x, y, w, h, cx, cy } = this.layout,
+      c = Math.cos(angle) / swell,
+      n = Math.sin(angle) / swell;
+    let left = Infinity,
+      top = Infinity,
+      right = -Infinity,
+      foot = -Infinity;
+    const add = (px: number, py: number) => {
+      const u = (px * c - py * n + cx - x) / w,
+        v = (px * n + py * c + cy - y) / h;
+      left = Math.min(left, u);
+      right = Math.max(right, u);
+      top = Math.min(top, v);
+      foot = Math.max(foot, v);
+    };
+    // Its outline is made of the sides of the screen and the circle, so points along those are enough.
+    const side = (px: number, py: number) => {
+      const d = Math.hypot(px, py);
+      if (d >= inner - 1 && d <= outer + 1) add(px, py);
+    };
+    const STEPS = 64;
+    for (let i = 0; i <= STEPS; i++) {
+      const across = x - cx + (w * i) / STEPS,
+        down = y - cy + (h * i) / STEPS;
+      side(across, y - cy);
+      side(across, y + h - cy);
+      side(x - cx, down);
+      side(x + w - cx, down);
+      for (const d of [inner, outer]) {
+        const px = across,
+          py = -Math.sqrt(Math.max(0, d * d - px * px));
+        if (d > Math.abs(px) && py >= y - cy && py <= y + h - cy) add(px, py);
+      }
+    }
+    if (left > right) return { x: 0, y: 0, w: 1, h: 1 };
+    const spare = 0.03;
+    return { x: left - spare, y: top - spare, w: right - left + 2 * spare, h: foot - top + 2 * spare };
   }
 
   start() {
@@ -419,9 +466,9 @@ export class Stage {
     const q = live ? this.q : 1;
     const scale = this.dpr * q;
     const turning = this.turning;
-    const { from, to, way, f, go, far, near, fade, gap, r } = this.front();
-    /** `k` is the share of full resolution, `past` how much more picture to draw left, right, and above and below, for the turning to use. */
-    const draw = (s: 0 | 1, r: { w: number; h: number }, doc: Doc, k = 1, past?: [number, number, number]) => {
+    const { from, to, way, f, go, far, near, shadow, r } = this.front();
+    /** `k` is the share of full resolution, and `tile` the part of the picture to draw, as shares of its size. */
+    const draw = (s: 0 | 1, r: { w: number; h: number }, doc: Doc, k = 1, tile?: Tile) => {
       const w = Math.max(2, r.w),
         h = Math.max(2, r.h);
       const { look, zone } = this.look(doc, { w, h });
@@ -434,7 +481,7 @@ export class Stage {
         {
           width: w * this.dpr,
           height: h * this.dpr,
-          tile: past ? { x: -past[0], y: -past[2], w: 1 + past[0] + past[1], h: 1 + past[2] * 2 } : undefined,
+          tile,
         },
         zone,
       );
@@ -454,26 +501,18 @@ export class Stage {
     } else {
       const A = this.store.docFor(ARTS[wrap(from)].id),
         B = this.store.docFor(ARTS[wrap(to)].id);
-      // Both pictures turn with the dial, as if geared to it. Where the screen is narrow they turn less, as there is less picture beside it to turn in.
-      const angle = Math.min(this.geared(), (0.56 * l.w) / far) * way,
-        turn: [number, number] = [f * angle, (f - 1) * angle];
-      const change = go > 0 ? { r, fade, gap, turn, swell: 1 + (1 - go) * 0.05 } : undefined;
+      // Both pictures turn with the dial, and further than it does. Where the screen is narrow they turn less, as there is less picture beside it to
+      // turn in.
+      const angle = Math.min(this.geared() * TURN, (1.1 * l.w) / far) * way,
+        turned = f ** LATER,
+        turn: [number, number] = [turned * angle, (turned - 1) * angle];
+      const swell = 1 + (1 - go) * 0.05,
+        change = go > 0 ? { r, shadow, turn, swell } : undefined;
       // Two pictures at once cost twice as much, so both are drawn smaller. As soon as only one shows, it is sharp again while it still moves.
-      const whole = !change || r + fade[0] * BLEND[0] < near - 2 ? 0 : r - fade[1] * BLEND[1] > far ? 1 : -1;
+      const whole = !change ? 0 : r > far ? 1 : -1;
       const share = whole < 0 ? 0.75 : 1;
-      // Real picture is drawn only on the side it turns in from, and only as far as the part on show needs.
-      const past = (s: 0 | 1): [number, number, number] | undefined => {
-        if (!change) return undefined;
-        const a = turn[s],
-          side = Math.max(0.02, Math.min(0.4, (Math.abs(a) * (s ? Math.min(far, r + fade[0] * BLEND[0]) : far)) / l.w));
-        return [
-          a > 0 ? 0.02 : side,
-          a > 0 ? side : 0.02,
-          Math.max(0.02, Math.min(s ? 0.3 : 0.2, (Math.abs(a) * l.w * 0.5) / l.h)),
-        ];
-      };
-      if (whole !== 1) draw(0, l, A, share, past(0));
-      if (whole !== 0) draw(1, l, B, share, past(1));
+      if (whole !== 1) draw(0, l, A, share, change && this.shown(r, far, turn[0], 1));
+      if (whole !== 0) draw(1, l, B, share, change && this.shown(0, r, turn[1], swell));
       e.present({
         ...base,
         change,
