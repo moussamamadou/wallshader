@@ -114,6 +114,8 @@ const app = {
   device: own,
   view: 'lock' as Overlay,
   pair: false,
+  /** Of two screens saved together, the one the controls act on: the desktop, 0, or the phone, 1. */
+  side: 1 as 0 | 1,
   group: 'shape' as Group,
   turned: false,
   kind: 'still' as 'still' | 'loop' | 'live',
@@ -123,6 +125,9 @@ const app = {
   fps: 30,
   clipScale: 1080,
   saved: null as string | null,
+  /** When it was saved, and exactly what, so the panel stops saying so once the picture has moved on. */
+  savedAt: 0,
+  savedFor: '',
   zen: false,
 };
 const sizeName = (d: Device) => d.sizes.find((s) => s.w === d.w && s.h === d.h)?.name ?? 'Custom';
@@ -186,12 +191,18 @@ async function boot() {
   /** Two screens saved together, the broad one first: the two halves of a folding phone, or a desktop and a phone. */
   const pairOf = (): [Device, Device] =>
     app.device.kind === 'duo' ? [device('duo-open'), device('duo')] : [device('desktop'), pairPhone()];
-  /** One screen is previewed on the canvas itself, with the rest of the picture grey around it. One too broad for an upright window is shown as an object in the room. */
+  /**
+   * On a wide window one screen is previewed on the canvas itself, with the rest of the picture grey around it. On an upright one it is an object
+   * in the room, small enough to be seen whole over the sheet. With the controls hidden, a phone takes the whole of the phone it is seen on.
+   */
   const onCanvas = () =>
     framing() &&
     !pairOn() &&
     (canvas() >= 1 ||
-      (app.device.kind !== 'duo' && shapeOfDevice(app.device) === 'tall' && aspectOf(app.device) < canvas() * 1.2));
+      (app.zen &&
+        app.device.kind !== 'duo' &&
+        shapeOfDevice(app.device) === 'tall' &&
+        aspectOf(app.device) < canvas() * 1.2));
   /** The free part of the window while a wallpaper is being saved: under the header, and over the sheet or the row of buttons. */
   const zone = () => {
     const top = small() ? 68 : 78,
@@ -300,7 +311,23 @@ async function boot() {
     if (store.current !== doc) return;
     store.commit();
     doc.crop[slot] = best.c;
+    firsts.set(firstKey(d), { ...best.c });
     store.absorb();
+  }
+  /** The screen being framed. */
+  const subject = () => (pairOn() ? pairOf()[app.side] : app.device);
+  /** Where each artwork was first cut for each screen, to know whether anyone has moved it since. */
+  const firsts = new Map<string, Crop>();
+  const firstKey = (d: Device) => `${store.current.art} ${slotOfDevice(d)}`;
+  function framed(d: Device) {
+    if (!cuts(d)) {
+      const f = framingOf(hereNow());
+      return !!(f.x || f.y || f.turn) || Math.abs(f.zoom - 1) > 0.005;
+    }
+    const c = store.current.crop[slotOfDevice(d)];
+    if (!c) return false;
+    const o = firsts.get(firstKey(d)) ?? startCrop(aspectOf(d), canvas());
+    return Math.hypot(c.x - o.x, c.y - o.y) > 0.002 || Math.abs(c.s / o.s - 1) > 0.005;
   }
   const firstCrops = () => Promise.all((app.pair ? pairOf() : [app.device]).map(firstCrop));
   /** The part of the canvas shown in the main rectangle: its centre and height. Everything when nothing is framed. */
@@ -540,6 +567,7 @@ async function boot() {
         sy = r.h / g.h,
         odd = Math.abs(sx / sy - 1) > 0.005;
       s.classList.toggle('odd', odd);
+      s.classList.toggle('chosen', pairOn() && i === app.side);
       // A phone's furniture is measured in widths, a folding phone's and a computer's in heights.
       const k =
         d.kind === 'duo' || d.kind === 'desktop' || d.kind === 'wide'
@@ -577,10 +605,6 @@ async function boot() {
     endFold = null;
     stage.away = false;
     $('#screens').hidden = false;
-  };
-  const poseFace = () => {
-    const shut = app.device.id === 'duo';
-    return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${shut ? 'M12 5v14M12 5l-8 2v10l8 2M12 5h8v14h-8' : 'M7 4h7a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H7zM4.5 5v14'}"/></svg><span>${shut ? 'Open iPhone Duo' : 'Close iPhone Duo'}</span>`;
   };
   /** Everything on one of its screens, ready to be carried by the moving phone. */
   async function faceOf(d: Device): Promise<Face> {
@@ -747,7 +771,7 @@ async function boot() {
       const px = await engine.sample(lookFor(doc, aspectOf(d), canvas()), stage.phase, d.w, d.h, z);
       const r = reading(px, clockOf(d, d.views.some((v) => v.id === app.view) ? app.view : 'home'));
       list[i].classList.toggle('inked', r.ink === 'Black');
-      if (d === app.device && !pairOn() && sheet.querySelector('#calm')) {
+      if (d === subject() && sheet.querySelector('#calm')) {
         const what = under(d),
           calm = doc.framing[slotOfDevice(d)].quiet > 0;
         // Speak only when there is something to do: under 3 to 1, the least for lettering this large. The Home Screen has no large clock to judge.
@@ -829,10 +853,10 @@ async function boot() {
     shapeOfDevice(d) === 'wide' && d.kind !== 'duo'
       ? startCrop(aspectOf(d), canvas()).s
       : (PORTRAIT[store.current.art]?.[2] ?? 1);
-  const hereNow = () => ({ shape: shapeOf(canvas()), device: app.device });
-  const readZoom = () => (cuts(app.device) ? plain(app.device) / cropFor(app.device).s : framingOf(hereNow()).zoom);
+  const hereNow = () => ({ shape: shapeOf(canvas()), device: subject() });
+  const readZoom = () => (cuts(subject()) ? plain(subject()) / cropFor(subject()).s : framingOf(hereNow()).zoom);
   function writeZoom(z: number) {
-    if (cuts(app.device)) nudge(app.device, 0, 0, readZoom() / z);
+    if (cuts(subject())) nudge(subject(), 0, 0, readZoom() / z);
     else {
       framingOf(hereNow()).zoom = clamp(z, 0.4, 3.2);
       store.touch();
@@ -859,6 +883,22 @@ async function boot() {
     else store.current.params[id] = v;
     store.touch();
   };
+  /** What a slider stands at before anyone touches it. */
+  const start = (id: string): number => {
+    const d = docFrom(store.def);
+    return id === 'zoom' ? 0 : id === 'motion' ? d.motion : id === 'grain' ? d.grain : d.params[id];
+  };
+  const moved = (id: string) => {
+    const p = paramOf(id);
+    return Math.abs(readParam(id) - start(id)) > (p.max - p.min) / 250;
+  };
+  function putBack(id: string) {
+    land();
+    writeParam(id, start(id));
+    store.commit();
+    sound.detent();
+    landed();
+  }
   const show = (id: string, v = readParam(id)) => {
     const p = paramOf(id) as ArtDef['params'][number];
     if (id === 'zoom') return `${Math.round(Math.exp(v) * 100)}%`;
@@ -990,13 +1030,13 @@ async function boot() {
   const row = (id: string) => {
     const p = paramOf(id);
     const ends = (p as any).ends ? `, from ${(p as any).ends[0]} to ${(p as any).ends[1]}` : '';
-    return `<label class="row" data-param="${id}"><span>${p.label}</span><output></output><input type="range" min="${p.min}" max="${p.max}" step="${(p as any).step ?? (p.max - p.min) / 400}" aria-label="${p.label}${ends}" /></label>`;
+    const at = ((start(id) - p.min) / (p.max - p.min)) * 100;
+    return `<label class="row" data-param="${id}" title="Double-click to go back to the mark"><u style="left:${at.toFixed(2)}%"></u><span>${p.label}</span><output></output><input type="range" min="${p.min}" max="${p.max}" step="${(p as any).step ?? (p.max - p.min) / 400}" aria-label="${p.label}${ends}" /></label>`;
   };
   const seg = (name: string, items: [string, string][], current: string) =>
     `<div class="seg" role="group" aria-label="${name}">${items.map(([v, l]) => `<button type="button" data-${name.toLowerCase().replace(/\W/g, '')}="${v}" aria-pressed="${v === current}">${l}</button>`).join('')}</div>`;
 
   const icons = {
-    fold: 'M5 9l7 7 7-7',
     close: 'M6 6l12 12M18 6L6 18',
   };
   const tool = (id: keyof typeof icons, label: string) =>
@@ -1011,7 +1051,7 @@ async function boot() {
     const top = $('.scroll', sheet)?.scrollTop ?? 0;
     if (app.mode === 'create') {
       const d = aim();
-      sheet.innerHTML = `${headOf('', tool('fold', 'Fold the controls away'))}
+      sheet.innerHTML = `<button type="button" class="grip" data-do="fold" aria-label="Fold the controls away" aria-expanded="true"></button>${headOf('', '')}
         <div class="tabs" role="group" aria-label="Controls">${(
           [
             ['shape', 'Shape'],
@@ -1022,18 +1062,18 @@ async function boot() {
           .map(([g, l]) => `<button type="button" data-group="${g}" aria-pressed="${g === app.group}">${l}</button>`)
           .join('')}</div>
         <div class="scroll" data-show="${app.group}">
-          <section class="g-shape"><h4>Shape</h4><div class="moves">${[0, 1, 2].map((i) => `<button type="button" data-move="${i}"><span class="pic"></span><b></b></button>`).join('')}</div></section>
+          <section class="g-shape"><h4>Shape</h4><div class="moves">${[0, 1, 2].map((i) => `<button type="button" data-move="${i}"><span class="pic"></span><i></i><b></b></button>`).join('')}</div><p class="how">Each tap goes one step further.</p></section>
           <section class="g-colour"><h4>Colour</h4><div class="hues">${def.presets.map((p, i) => `<button type="button" data-hue="${i}"><span class="bar">${p.palette.map((c) => `<i style="background:${c}"></i>`).join('')}</span>${esc(p.name)}</button>`).join('')}</div></section>
           <section class="g-fine"><button type="button" class="reveal" data-do="fine" aria-expanded="${app.group === 'fine'}">Fine-tune</button><div class="fine">
             ${groupsOf(def)
               .map(
                 ([name, ids], i) =>
-                  `<h4>${name}${i ? '' : ' <button type="button" data-do="reset">Reset</button>'}</h4>${ids.map(row).join('')}`,
+                  `<h4>${name}${i ? '' : ' <button type="button" data-do="reset" hidden>Reset all sliders</button>'}</h4>${ids.map(row).join('')}`,
               )
               .join('')}
             <h4>Each colour <button type="button" data-do="hue">Shift all</button></h4>
             <div class="stops">${d.palette.map((c, i) => `<label style="background:${c}"><input type="color" value="${c}" data-stop="${i}" aria-label="${['Shadow', 'Deep', 'Middle', 'Light', 'Highlight'][i]} colour" /></label>`).join('')}</div>
-            <div class="vary"><button type="button" class="tool" data-seed="-1" aria-label="Previous variation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><output data-seedno aria-live="polite"></output><button type="button" class="tool" data-seed="1" aria-label="Next variation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+            <button type="button" class="act shake" data-do="arrange"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v5h-5M18.5 10a7 7 0 1 0 .5 4"/></svg>Shuffle the arrangement</button>
           </div></section>
         </div>`;
       drawThumbs();
@@ -1055,6 +1095,7 @@ async function boot() {
     sheet.querySelectorAll<HTMLElement>('[data-move]').forEach((b, i) => {
       const t = tryMove(aim(), i);
       write($('b', b), t.label);
+      write($('i', b), t.up ? '+' : '\u2212');
       thumb(smallLook(t.doc), stage.phase, $('.pic', b));
     });
   }
@@ -1064,8 +1105,7 @@ async function boot() {
   };
 
   function sync() {
-    const c = store.current,
-      d = aim();
+    const d = aim();
     syncQuick();
     if (app.mode === 'create') write($('#work'), `${store.def.name} · ${paletteName(d)}`);
     sheet
@@ -1090,8 +1130,14 @@ async function boot() {
       if (el.value !== h) el.value = h;
       style(el.parentElement!, { background: h });
     });
-    const no = sheet.querySelector('[data-seedno]');
-    if (no) write(no, `Variation ${c.seed}`);
+    const all = sheet.querySelector<HTMLElement>('[data-do=reset]');
+    if (all) all.hidden = ![...store.def.params, ...common].some((p) => moved(p.id));
+    const back = sheet.querySelector<HTMLElement>('[data-do=recentre]');
+    if (back) back.hidden = !framed(subject());
+    if (app.saved && app.savedFor !== savedKey()) {
+      app.saved = null;
+      void syncExport();
+    }
   }
   /** The row of buttons by the dial. */
   let quickFor = '';
@@ -1144,6 +1190,7 @@ async function boot() {
       s.to = undefined;
     } else s.to(i);
   }
+  const savedKey = () => encodeDoc(store.current, wrap(stage.phase, 1));
   const heldPhase = () => (stage.playing ? undefined : wrap(stage.phase, 1));
 
   /**
@@ -1151,9 +1198,18 @@ async function boot() {
    * every step, so the input is only told where it ended up; it still answers the keyboard and screen readers.
    */
   let pulled: HTMLElement | null = null;
+  /** The last press on a slider. A second one in the same place puts it back to where it started. */
+  let tapped: { id: string; at: number; x: number } | null = null;
   sheet.addEventListener('pointerdown', (e) => {
     const r = (e.target as HTMLElement).closest<HTMLElement>('[data-param]');
     if (!r || e.button || pulled) return;
+    const again =
+      !!tapped && tapped.id === r.dataset.param && e.timeStamp - tapped.at < 340 && Math.abs(e.clientX - tapped.x) < 24;
+    tapped = again ? null : { id: r.dataset.param!, at: e.timeStamp, x: e.clientX };
+    if (again) {
+      putBack(r.dataset.param!);
+      return;
+    }
     const i = $<HTMLInputElement>('input', r),
       box = r.getBoundingClientRect(),
       min = +i.min,
@@ -1211,6 +1267,12 @@ async function boot() {
     }
   });
 
+  sheet.addEventListener('keydown', (e) => {
+    const id = (e.target as HTMLElement).closest<HTMLElement>('[data-param]')?.dataset.param;
+    if (!id || (e.key !== 'Backspace' && e.key !== 'Delete')) return;
+    e.preventDefault();
+    putBack(id);
+  });
   sheet.addEventListener('input', (e) => {
     const el = e.target as HTMLInputElement;
     const param = el.closest<HTMLElement>('[data-param]')?.dataset.param;
@@ -1238,6 +1300,8 @@ async function boot() {
     const d = b.dataset;
     if (d.move) {
       sound.tick();
+      if (!stage.reduced)
+        $('.pic', b).animate([{ scale: 0.93 }, { scale: 1.05 }, { scale: 1 }], { duration: 420, easing: 'ease-out' });
       blend(tryMove(aim(), +d.move).doc);
       drawThumbs();
     } else if (d.hue) {
@@ -1269,23 +1333,25 @@ async function boot() {
           if (app.mode === 'kept') build();
         },
       });
-    } else if (d.seed) {
+    } else if (d.do === 'arrange') {
       land();
-      store.current.seed = clamp(store.current.seed + +d.seed, 1, 999);
+      store.current.seed = 1 + ((store.current.seed + Math.floor(Math.random() * 996)) % 998);
       store.touch();
       store.commit();
       sound.detent();
       landed();
+    } else if (d.fold) {
+      if (d.fold !== app.device.id) void pose();
+    } else if (d.side) {
+      pick(+d.side as 0 | 1);
     } else if (d.view) {
       app.view = d.view as Overlay;
       screens();
       build();
       judgeSoon(0);
     } else if (d.do === 'fold') {
-      const f = panel.classList.toggle('folded');
-      b.setAttribute('aria-expanded', String(!f));
+      folded(!panel.classList.contains('folded'));
     } else if (d.do === 'close') leave();
-    else if (d.do === 'pose') void pose();
     else if (d.do === 'recentre') void recentre();
     else if (d.do === 'link') void tools.link();
     else if (d.do === 'fine') {
@@ -1309,7 +1375,7 @@ async function boot() {
       n.palette = shiftPalette(n.palette, 0.62);
       blend(n);
     } else if (d.do === 'calm') {
-      const f = store.current.framing[slotOfDevice(app.device)];
+      const f = store.current.framing[slotOfDevice(subject())];
       f.quiet = f.quiet > 0 ? 0 : 0.9;
       store.touch();
       store.commit();
@@ -1371,12 +1437,66 @@ async function boot() {
     if (!sheet.contains(e.relatedTarget as Node)) offer(null);
   });
 
+  /** Which of two screens the controls act on. */
+  function pick(side: 0 | 1) {
+    if (!pairOn() || app.side === side || job) return;
+    app.side = side;
+    sound.tick();
+    build();
+    place();
+  }
+
+  /** On a small screen the Customise sheet is pulled down by its handle to see the picture, and up again. A press on the handle does the same. */
+  function folded(on: boolean) {
+    panel.classList.toggle('folded', on);
+    sheet.querySelector('.grip')?.setAttribute('aria-expanded', String(!on));
+  }
+  let hauled = false;
+  sheet.addEventListener('pointerdown', (e) => {
+    const grip = (e.target as HTMLElement).closest<HTMLElement>('.grip');
+    if (!grip || e.button) return;
+    hauled = false;
+    const was = panel.classList.contains('folded'),
+      depth = win.h * 0.46 - 102,
+      row = $('#quick');
+    let by = 0;
+    const drag = (n: PointerEvent) => {
+      by = n.clientY - e.clientY;
+      if (!hauled && Math.abs(by) < 5) return;
+      hauled = true;
+      if (was) panel.classList.remove('folded');
+      const y = clamp((was ? depth : 0) + by, 0, depth);
+      for (const el of [panel, row]) el.style.transition = 'none';
+      panel.style.translate = `0 ${y}px`;
+      row.style.transform = `translateY(${y}px)`;
+    };
+    const drop = () => {
+      grip.removeEventListener('pointermove', drag);
+      for (const el of [panel, row]) el.style.transition = '';
+      panel.style.translate = row.style.transform = '';
+      if (hauled) folded(was ? by > -40 : by > 40);
+    };
+    grip.setPointerCapture(e.pointerId);
+    grip.addEventListener('pointermove', drag);
+    grip.addEventListener('pointerup', drop, { once: true });
+    grip.addEventListener('pointercancel', drop, { once: true });
+  });
+  // The click that ends a pull is not a press.
+  sheet.addEventListener(
+    'click',
+    (e) => {
+      if (hauled && (e.target as HTMLElement).closest('.grip')) e.stopImmediatePropagation();
+      hauled = false;
+    },
+    true,
+  );
+
   /** Put the picture back where this artwork starts on this screen. */
   async function recentre() {
-    const d = app.device,
-      f = framingOf(hereNow());
+    const d = subject();
     if (job) return;
-    Object.assign(f, { x: 0, y: 0, zoom: 1, turn: 0 });
+    // A cut is a window on the picture. Moving it back leaves the picture as it was made.
+    if (!cuts(d)) Object.assign(framingOf(hereNow()), { x: 0, y: 0, zoom: 1, turn: 0 });
     delete store.current.crop[slotOfDevice(d)];
     await firstCrop(d);
     store.touch();
@@ -1450,15 +1570,31 @@ async function boot() {
             )
           : ''
       }
-      ${duo ? `<button type="button" class="act" id="pose" data-do="pose">${poseFace()}</button>` : ''}
       ${
-        both
-          ? '<p class="how">Drag either screen to move its picture.</p>'
-          : `<h4>Drag the picture to place it <button type="button" data-do="recentre" aria-label="Reset the position and zoom"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v5h5M5.5 10a7.5 7.5 0 1 1-1 5"/></svg>Reset</button></h4>
-      ${row('zoom')}
-      <button type="button" class="switch" id="calm" data-do="calm" aria-pressed="false"${clockless(d) ? ' hidden' : ''}><span>Darken behind the ${under(d)}</span><i></i></button>
-      <p id="reading"></p>`
+        duo
+          ? seg(
+              'Fold',
+              [
+                ['duo', 'Closed'],
+                ['duo-open', 'Open'],
+              ],
+              d.id,
+            )
+          : both
+            ? seg(
+                'Side',
+                [
+                  ['1', 'Adjust phone'],
+                  ['0', 'Adjust desktop'],
+                ],
+                String(app.side),
+              )
+            : ''
       }
+      <h4>Drag the picture to place it <button type="button" data-do="recentre" aria-label="Reset the position and zoom" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v5h5M5.5 10a7.5 7.5 0 1 1-1 5"/></svg>Reset</button></h4>
+      ${row('zoom')}
+      <button type="button" class="switch" id="calm" data-do="calm" aria-pressed="false"${clockless(subject()) ? ' hidden' : ''}><span>Darken behind the ${under(subject())}</span><i></i></button>
+      <p id="reading"></p>
       <div class="part"></div>
       ${seg('Kind', [['still', 'Still'], ['loop', 'Loop'], ...(tall || app.pair ? [['live', 'Live Photo'] as [string, string]] : [])], app.kind)}
       <div class="note before"></div>
@@ -1518,13 +1654,16 @@ async function boot() {
             : ''
         }
       </details></div>
-      <div class="foot"><div class="note after"></div><button type="button" class="go" data-do="export"><i></i><b></b></button></div>`;
+      <div class="foot"><div class="note after" role="status"></div><button type="button" class="go" data-do="export"><i></i><b></b></button></div>`;
     judgeSoon(0);
     $<HTMLDetailsElement>('.more', sheet).addEventListener('toggle', (e) => {
       more = (e.target as HTMLDetailsElement).open;
     });
     void syncExport();
   }
+  /** What to know about a kind of file: a few words, and the rest for whoever asks. */
+  const tip = (badge: string, more: string) =>
+    `<details class="tip"><summary><b>${badge}</b><span>How it works</span></summary>${more}</details>`;
   async function syncExport() {
     const go = sheet.querySelector<HTMLButtonElement>('.go');
     if (!go || job) return;
@@ -1537,18 +1676,20 @@ async function boot() {
     const kind = app.kind,
       s = t[0];
     go.disabled = false;
+    // A clip holds whole loops, so its length sets how fast the artwork moves in it.
+    const pace = (Math.max(1, Math.round(app.seconds / store.def.loop)) * store.def.loop) / app.seconds;
     const form =
       kind === 'still'
         ? { 'image/png': 'PNG', 'image/jpeg': 'JPEG', 'image/webp': 'WebP' }[app.still]
         : kind === 'loop'
-          ? `${app.container.toUpperCase()}, ${app.seconds} s`
+          ? `${app.container.toUpperCase()} · ${app.seconds} s${Math.abs(pace - 1) > 0.05 ? ` · ${pace.toFixed(1)}×` : ''}`
           : 'Zip';
     const of = app.pair ? pairOf().reverse() : [app.device];
     $('.takes', sheet).innerHTML = (kind === 'live' ? t.slice(0, 1) : t)
       .map((x, i) => {
         const n = of[i],
           c = kind === 'loop' ? clipSize(x) : x;
-        return `<li><span>${n.id === 'custom' || n.name === sizeName(n) ? n.name : /iPhone/.test(sizeName(n)) ? sizeName(n) : `${n.name}, ${sizeName(n)}`}</span><span>${c.w} × ${c.h} ${form}</span></li>`;
+        return `<li><span>${n.id === 'custom' || n.name === sizeName(n) ? n.name : /iPhone/.test(sizeName(n)) ? sizeName(n) : `${n.name}, ${sizeName(n)}`}</span><span>${c.w} × ${c.h} · ${form}</span></li>`;
       })
       .join('');
     before.innerHTML = '';
@@ -1569,22 +1710,35 @@ async function boot() {
         if (b) b.disabled = !can;
         if (k === app.container) {
           go.disabled = !can;
-          const pace = (Math.max(1, Math.round(app.seconds / store.def.loop)) * store.def.loop) / app.seconds;
           before.innerHTML = can
-            ? `<p>A seamless ${k.toUpperCase()} for Android and desktop wallpaper apps. ${shapeOf(s.w / s.h) === 'tall' ? 'iPhone does not accept video as wallpaper; use Live Photo there.' : ''}${pace > 1.3 || pace < 0.77 ? ` At this length ${store.def.name} moves ${pace.toFixed(1)} times its usual speed.` : ''}</p>`
+            ? tip(
+                'Android & desktop',
+                `<p>A seamless ${k.toUpperCase()} for wallpaper apps on Android and computers. iPhone does not take video as wallpaper: use Live Photo there.</p>${Math.abs(pace - 1) > 0.05 ? `<p>At this length ${store.def.name} moves ${pace.toFixed(1)} times its usual speed.</p>` : ''}`,
+              )
             : `<p>This browser cannot encode ${k.toUpperCase()} at this size. Try ${k === 'mp4' ? 'WebM' : 'MP4'} or a smaller size.</p>`;
         }
       }
     } else {
       const codec = await exporter.codecFor('mov', 1080, 1920, 30);
       go.disabled = !codec;
-      label.textContent = 'Save Live Photo files';
+      label.textContent = 'Save Live Photo';
       before.innerHTML = !codec
         ? '<p>This browser cannot encode the movie half of a Live Photo. Safari and Chrome on a recent Mac can.</p>'
-        : `<details class="tip"><summary><b>Needs a Mac</b><span>How it works</span></summary><p>A website cannot put a Live Photo on an iPhone. You get a zip with a photo and a three second movie. On a Mac, unzip it and drag both files into Photos together; iCloud or AirDrop then brings it to your iPhone.</p>
-        <p>It plays in Photos. Motion on the Lock Screen is not guaranteed, because Apple does not document what it checks for.${codec === 'avc' ? ' This browser writes H.264, which the Lock Screen is reported to refuse; Safari can write HEVC.' : ''} No Mac? Save the still.</p></details>`;
+        : tip(
+            'Needs a Mac',
+            `<p>A website cannot put a Live Photo on an iPhone. You get a zip with a photo and a three second movie. On a Mac, unzip it and drag both files into Photos together; iCloud or AirDrop then brings it to your iPhone.</p>
+        <p>It plays in Photos. Motion on the Lock Screen is not guaranteed, because Apple does not document what it checks for.${codec === 'avc' ? ' This browser writes H.264, which the Lock Screen is reported to refuse; Safari can write HEVC.' : ''} No Mac? Save the still.</p>`,
+          );
     }
     body.dataset.busy = '';
+    if (app.saved) {
+      const fresh = 2400 - (performance.now() - app.savedAt);
+      label.textContent = fresh > 0 ? '✓ Saved' : 'Save again';
+      if (fresh > 0)
+        setTimeout(() => {
+          if (app.saved && !job) void syncExport();
+        }, fresh + 20);
+    }
   }
   function exportClick(b: HTMLButtonElement) {
     const d = b.dataset;
@@ -1693,22 +1847,29 @@ async function boot() {
       stage.salute();
       const mb = out.reduce((n, f) => n + f.blob.size, 0) / 1e6;
       const size = `${mb < 10 ? mb.toFixed(1) : Math.round(mb)} MB`;
+      // Saving on the very phone it is for is a shorter road than handing the file over from a computer.
+      const here = own.kind === app.device.kind && matchMedia('(pointer: coarse)').matches;
       const next =
         app.kind === 'live'
           ? 'Next: unzip it on a Mac and drag both files into Photos.'
           : app.kind === 'loop'
             ? 'Next: open it in your wallpaper app.'
             : app.device.kind === 'duo'
-              ? 'Next: open on your iPhone Duo and save to Photos, then Settings, Wallpaper, Add New Wallpaper.'
+              ? here
+                ? 'Open them from Downloads, save to Photos, then Settings, Wallpaper, Add New Wallpaper.'
+                : 'Next: open on your iPhone Duo and save to Photos, then Settings, Wallpaper, Add New Wallpaper.'
               : app.pair
                 ? 'Next: set each one from the settings of its own device.'
                 : app.device.kind === 'iphone'
-                  ? 'Next: open it on your iPhone, save it to Photos, then Share, Use as Wallpaper.'
+                  ? here
+                    ? 'Open it from Downloads, save to Photos, then Share, Use as Wallpaper.'
+                    : 'Next: open it on your iPhone, save it to Photos, then Share, Use as Wallpaper.'
                   : app.device.kind === 'android'
                     ? 'Next: open it in your gallery and choose Set as wallpaper.'
                     : 'Next: choose it in your wallpaper settings.';
       app.saved = `<p class="ok"><b>${out.length > 1 ? 'Both saved' : 'Saved'}, ${size}</b><br/>${next}</p><p><button type="button" class="link" data-do="link">Copy a link to this design</button></p>`;
-      say(`${out.length > 1 ? 'Both files' : store.def.name} saved, ${size}`);
+      app.savedAt = performance.now();
+      app.savedFor = savedKey();
     } catch (e) {
       if (e instanceof ex.Cancelled) say('Export cancelled. Nothing was saved.');
       else {
@@ -1759,6 +1920,7 @@ async function boot() {
       app.from = was;
       app.saved = null;
       app.pair = app.device.kind === 'duo';
+      app.side = 1;
     }
     if (trial) {
       gsap.killTweensOf(trial);
@@ -1838,7 +2000,7 @@ async function boot() {
     const a = ARTS[behind];
     write($('#line'), stage.playing ? `Generative wallpaper · ${a.loop} s loop` : 'Turn the dial to find a frame');
     // Exploring, the name already stands large on the picture.
-    write($('#now'), app.mode === 'explore' ? `${String(behind + 1).padStart(2, '0')} / ${ARTS.length}` : a.name);
+    write($('#now span'), app.mode === 'explore' ? `${String(behind + 1).padStart(2, '0')} / ${ARTS.length}` : a.name);
     attr($('#now'), 'aria-label', `${a.name}, artwork ${behind + 1} of ${ARTS.length}. Show all artworks`);
     if (!pieces.hidden)
       pieces.querySelectorAll('button').forEach((b, i) => attr(b, 'aria-current', String(i === behind)));
@@ -2174,6 +2336,7 @@ async function boot() {
     wake();
     land();
     const at = rectAt(e.clientX, e.clientY);
+    pick(at.shape === 'wide' ? 0 : 1);
     if (touches.size === 2) {
       if (gesture?.mode === 'turn') {
         stage.dragging = false;
@@ -2295,7 +2458,8 @@ async function boot() {
       stage.settle();
     } else if (g.moved < 6) {
       // While a wallpaper is being judged or changed, a tap clears everything else away. Elsewhere a double tap stops or starts time.
-      if (app.mode === 'create' || framing()) zen(true);
+      // Of two screens, the one tapped is the one adjusted.
+      if (app.mode === 'create' || (framing() && !pairOn())) zen(true);
       else if (e.timeStamp - lastTap < 320) {
         shutter();
         lastTap = 0;
@@ -2536,6 +2700,8 @@ async function boot() {
           : 'Click or press Escape to bring the controls back.',
       );
     }
+    // On an upright window a phone grows to fill the screen, and goes back above the sheet.
+    if (framing() && canvas() < 1) relayout();
     lower();
     if (!on) wake();
   }
@@ -2594,10 +2760,10 @@ async function boot() {
         [number, number]
       >
     )[k];
-    if (arrow && e.shiftKey && framing() && !pairOn() && cuts(app.device)) {
+    if (arrow && e.shiftKey && framing() && cuts(subject())) {
       e.preventDefault();
       const way = -0.01;
-      nudge(app.device, arrow[0] * way, arrow[1] * way);
+      nudge(subject(), arrow[0] * way, arrow[1] * way);
       settleWheel();
       return;
     }

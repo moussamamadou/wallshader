@@ -224,13 +224,24 @@ button {
 #switch #now {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   font-weight: 620;
   font-size: 16px;
   font-variant-numeric: tabular-nums;
+}
+#now span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#switch #now svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.2;
 }
 #pieces {
   position: absolute;
@@ -358,9 +369,9 @@ body:not([data-mode='explore']) #title {
   color: var(--onact);
   font-weight: 680;
 }
+/* Open, it is outlined: Save stays the one bright button. */
 #hub > button[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--ground);
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
 #shutter {
   position: relative;
@@ -541,31 +552,38 @@ body:is(.boot, .idle) #quick {
 /* A broad dial has room for the row inside its ring, either side of the pills. */
 @media (min-width: 1360px) {
   body:not([data-mode='export']) #quick {
-    bottom: 8px;
+    bottom: 4px;
     padding: 0;
     gap: 320px;
     background: none;
     pointer-events: none;
   }
   body:not([data-mode='export']) #quick > div {
-    width: 138px;
+    width: 142px;
     margin: 0;
     padding: 0;
     box-shadow: none;
   }
+  body:not([data-mode='export']) #quick > div:first-child {
+    justify-content: flex-end;
+  }
   body:not([data-mode='export']) #quick button {
     pointer-events: auto;
-    width: 46px;
-    min-width: 0;
-    height: 44px;
+    min-width: 46px;
+    height: 46px;
     margin: 0;
+    padding: 0 2px;
+    gap: 2px;
   }
-  body:not([data-mode='export']) #quick span {
-    display: none;
-  }
-  body:not([data-mode='export']) #q-kept[aria-pressed='true'] svg {
-    fill: currentColor;
-  }
+}
+/* Of two screens, the one the controls act on */
+.screen.chosen {
+  outline: 2px solid #fff;
+  outline-offset: calc(var(--b) + 5px);
+  border-radius: var(--r);
+}
+body.light .screen.chosen {
+  outline-color: #161616;
 }
 body.apart .screen:nth-child(2) {
   opacity: 0;
@@ -693,7 +711,6 @@ body.pale #panel::before {
   opacity: 0.3;
   cursor: default;
 }
-.tool[data-do='fold'],
 .tabs {
   display: none;
 }
@@ -799,6 +816,29 @@ body.pale #panel::before {
   margin-bottom: 8px;
   transition: transform 0.4s var(--out);
   will-change: transform;
+}
+/* Which way a tap goes */
+.moves [data-move] {
+  position: relative;
+}
+.moves [data-move] i {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.62);
+  color: #fff;
+  font-style: normal;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1;
+}
+.grip {
+  display: none;
 }
 .moves button:hover .pic {
   transform: translateY(-3px);
@@ -944,6 +984,15 @@ body.pale #panel::before {
   -webkit-user-select: none;
   --v: 0.001;
 }
+/* Where the slider starts */
+.row u {
+  position: absolute;
+  bottom: 0;
+  width: 2px;
+  height: 10px;
+  margin-left: -1px;
+  background: color-mix(in oklab, var(--ink) 55%, var(--ground));
+}
 .row span {
   font-weight: 480;
 }
@@ -1065,22 +1114,6 @@ body.pale #panel::before {
 #sheet .seg + .how {
   margin-top: 14px;
 }
-#pose {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  width: 100%;
-  margin-top: 14px;
-}
-#pose svg {
-  width: 22px;
-  height: 22px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linejoin: round;
-}
 .switch {
   display: flex;
   justify-content: space-between;
@@ -1156,13 +1189,21 @@ body.pale #panel::before {
 .foot .go {
   margin-top: 0;
 }
-.vary {
+.shake {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin: 18px -10px 0;
-  font-weight: 560;
-  font-variant-numeric: tabular-nums;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 18px;
+}
+.shake svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
 }
 .pairline {
   display: flex;
@@ -2100,11 +2141,27 @@ body.zen #art {
   #sheet h3 {
     font-size: 19px;
   }
-  .tool[data-do='fold'] {
+  .grip {
     display: grid;
+    place-items: center;
+    position: absolute;
+    z-index: 1;
+    top: -4px;
+    left: 50%;
+    width: 160px;
+    height: 32px;
+    margin-left: -80px;
+    touch-action: none;
   }
-  .tool[data-do='fold'] svg {
-    transition: transform 0.4s var(--out);
+  .grip::before {
+    content: '';
+    width: 40px;
+    height: 5px;
+    border-radius: 3px;
+    background: color-mix(in oklab, var(--ink) 45%, var(--ground));
+  }
+  .grip + .head {
+    padding-top: 20px;
   }
   /* Folded, all but its top 162px slides below the window. */
   #panel.folded {
@@ -2112,9 +2169,6 @@ body.zen #art {
   }
   #panel.folded :is(.tabs, .scroll) {
     display: none;
-  }
-  #panel.folded .tool[data-do='fold'] svg {
-    transform: rotate(180deg);
   }
   .tabs {
     display: flex;

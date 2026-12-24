@@ -58,6 +58,13 @@ nothing counts real taps.
 - **One row by the dial** holds what is done again and again: Undo, Redo and Random, then Keep and Favourites with its count. On a
   broad window it stands inside the ring; elsewhere just over it, or over the sheet. Undo and Redo are dimmed when there is nothing to do.
 - **Customise and Save** are filled pills either side of Freeze. Save is the bright one.
+- **Shape steps stack.** Each thumbnail carries a plus or a minus for the way the next tap goes.
+- **Every slider has a mark where it starts.** A double click or double tap, or Backspace, puts one back. Reset all sliders, and Reset beside the
+  position, show only when there is something to put back.
+- **Both** saves two screens and adjusts one at a time: the outlined one, chosen by touching it or in the panel.
+- **On a phone, Save shows the whole wallpaper above the sheet.** Hiding the controls gives it the whole screen. The Customise sheet has a
+  handle to pull it down by; the cross only ever closes.
+- After a save the button says so, then offers to save again. A change to the picture or the moment makes it Save once more.
 - **The ring sinks while saving**, as nothing there needs it.
 - **The eye in the header** hides the controls. The menu keeps only Copy design link and sound.
 - **Phone, Foldable, Desktop** are Apple's: iPhone, iPhone Duo and Mac. Someone visiting on an Android phone still gets their own screen

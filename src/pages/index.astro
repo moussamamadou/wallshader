@@ -11,7 +11,7 @@ const dock = [
   ],
   [
     { id: 'keep', label: 'Keep', hint: 'Add to favourites (K)', path: 'M12 20S4 15 4 9.2A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 8 2.2C20 15 12 20 12 20Z' },
-    { id: 'kept', label: 'Favourites', hint: 'Open your favourites', path: 'M8 4h12v12M4 8h12v12H4z' },
+    { id: 'kept', label: 'Favourites', hint: 'Open your favourites', path: 'M6.5 4h11v16.5L12 16l-5.5 4.5z' },
   ],
 ];
 ---
@@ -36,7 +36,7 @@ const dock = [
         <button id="mark" type="button" aria-label="Wallshader, back to Explore"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 24a14.5 14.5 0 0 1 26 0" /><path class="tip" d="M12 6h8l-4 7z" /></svg><span>Wallshader</span></button>
         <nav id="switch" aria-label="Artworks">
           <button type="button" id="prev" aria-label="Previous artwork" title="Previous artwork (up arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
-          <button type="button" id="now" aria-expanded="false" aria-controls="pieces" title="All artworks"></button>
+          <button type="button" id="now" aria-expanded="false" aria-controls="pieces" title="All artworks"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg></button>
           <button type="button" id="next" aria-label="Next artwork" title="Next artwork (down arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
           <div id="pieces" hidden></div>
         </nav>
