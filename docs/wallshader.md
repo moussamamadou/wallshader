@@ -63,6 +63,10 @@ nothing counts real taps.
   when the list first opens (`src/assets/pieces.webp`, order in `src/arts/pictures.ts`). A new or changed artwork needs its picture made again.
 - **Every key is listed** under Keyboard shortcuts in the menu, or with `?`. Beside the older keys, F opens Favourites, A the artworks, 1 to 4 choose
   the screen in Save, and Ctrl or Cmd S opens Save and then saves. The list is not offered on touch screens.
+- **Sharing and search**: `public/og.jpg` is the 1200 by 630 preview of a shared link, made from Ribbon, Plume and Tube drawn by the engine
+  itself. The page also carries its title, description, canonical address (wallshader.moussamamadou.com), icons, web manifest and
+  structured data; `robots.txt`, `sitemap.xml` and a real 404 page stand beside it. `_headers` lets browsers keep the hashed files a year.
+- **Linting**: oxlint treats its `correctness` and `suspicious` groups as errors. Each rule that is off says why in `.oxlintrc.json`.
 - **Accessibility pass, 24 December 2026**, against WCAG 2.2 AA. Measured on the pixels of all 21 artworks, the title and header keep at least
   4.5:1, and icons 3:1. Opened with a key, a panel takes focus and gives it back on closing, and focus stays put when the panel is written
   again. Focus shows as a light ring with a dark one round it on the picture, and as a lit rim on the dial. Keys without Ctrl or Cmd can be switched

@@ -9,7 +9,7 @@ const relativePaths = {
     'astro:build:done': async ({ dir }) => {
       if (!process.env.WALLSHADER_RELATIVE) return;
       const edit = async (url, f) => writeFile(url, f(await readFile(url, 'utf8')));
-      await edit(new URL('index.html', dir), (s) => s.replaceAll('"/assets/', '"./assets/'));
+      await edit(new URL('index.html', dir), (s) => s.replace(/"\/(assets\/|favicon|apple-touch|site\.)/g, '"./$1'));
       const assets = new URL('assets/', dir);
       for (const name of await readdir(assets)) {
         if (name.endsWith('.css')) await edit(new URL(name, assets), (s) => s.replaceAll('url(/assets/', 'url(./'));

@@ -1,6 +1,30 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "categories": { "correctness": "error" },
-  "env": { "browser": true, "es2024": true },
-  "ignorePatterns": ["dist", ".astro"]
+  "plugins": ["eslint", "typescript", "unicorn", "import", "oxc"],
+  "categories": { "correctness": "error", "suspicious": "error" },
+  "env": { "astro": true, "browser": true, "es2024": true, "node": true },
+  "ignorePatterns": ["dist", ".astro"],
+  "rules": {
+    "eqeqeq": ["error", "always"],
+    "no-unused-vars": ["error", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
+    "typescript/no-explicit-any": "error",
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css", "../app/main"] }],
+    // GSAP documents both ways of importing it.
+    "import/no-named-as-default": "off",
+    // Short names are reused on purpose in small closures.
+    "no-shadow": "off",
+    "unicorn/consistent-function-scoping": "off",
+    // toSorted and toReversed are missing from Safari 15, which can still run the site.
+    "unicorn/no-array-sort": "off",
+    "unicorn/no-array-reverse": "off",
+    // A MessagePort only starts by itself through onmessage.
+    "unicorn/prefer-add-event-listener": "off"
+  },
+  "overrides": [
+    {
+      // three.js does not type its shader nodes and renderer internals.
+      "files": ["src/engine/**", "src/pages/lab.astro"],
+      "rules": { "typescript/no-explicit-any": "off" }
+    }
+  ]
 }

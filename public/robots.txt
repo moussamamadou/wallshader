@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://wallshader.moussamamadou.com/sitemap.xml
