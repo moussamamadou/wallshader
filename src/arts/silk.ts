@@ -24,7 +24,7 @@ export const silk: ArtDef = {
   id: 'silk',
   name: 'Silk',
   line: 'Satin falling across a table edge',
-  loop: 16,
+  loop: 12,
   params: [
     { id: 'folds', label: 'Folds', min: 0.6, max: 3.2, value: 1.5, ends: ['Few', 'Many'] },
     { id: 'depth', label: 'Drape', min: 0.2, max: 1.5, value: 0.85, ends: ['Smooth', 'Deep'] },

@@ -1,5 +1,6 @@
 import gsap from 'gsap';
 import { ARTS } from '../arts';
+import { PICTURES } from '../arts/pictures';
 import { contrast, luminance, mixHex, shiftPalette, toLinear } from '../engine/color';
 import { Engine, type Rect } from '../engine/engine';
 import type { ArtDef, Look, Palette } from '../engine/types';
@@ -2535,9 +2536,7 @@ async function boot() {
     now = $('#now');
   pieces.innerHTML = ARTS.map(
     (a, i) =>
-      `<button type="button" data-piece="${i}"><span>${a.name}</span><i>${docFrom(a)
-        .palette.map((c) => `<u style="background:${c}"></u>`)
-        .join('')}</i></button>`,
+      `<button type="button" data-piece="${i}"><i style="--at:${PICTURES.indexOf(a.id)}"></i><span>${a.name}</span></button>`,
   ).join('');
   const showPieces = (on: boolean) => {
     if (pieces.hidden === !on) return;

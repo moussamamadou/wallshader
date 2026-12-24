@@ -24,7 +24,7 @@ export const reed: ArtDef = {
   id: 'reed',
   name: 'Reed',
   line: 'Light behind ribbed glass',
-  loop: 16,
+  loop: 10,
   params: [
     { id: 'ribs', label: 'Ribs', min: 2, max: 16, value: 5.5, ends: ['Wide', 'Narrow'] },
     { id: 'bend', label: 'Bending', min: 0, max: 1.6, value: 0.9, ends: ['Clear', 'Bent'] },

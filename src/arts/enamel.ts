@@ -25,7 +25,7 @@ export const enamel: ArtDef = {
   id: 'enamel',
   name: 'Enamel',
   line: 'Paints that will not mix',
-  loop: 20,
+  loop: 14,
   params: [
     { id: 'layers', label: 'Layers', min: 1, max: 11, value: 6, ends: ['Few', 'Many'] },
     { id: 'fold', label: 'Folding', min: 0.2, max: 1.5, value: 0.95, ends: ['Smooth', 'Folded'] },

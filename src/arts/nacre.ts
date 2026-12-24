@@ -44,7 +44,7 @@ export const nacre: ArtDef = {
   id: 'nacre',
   name: 'Nacre',
   line: 'A soap film, seconds before it goes',
-  loop: 18,
+  loop: 11,
   params: [
     { id: 'size', label: 'Scale', min: 0.4, max: 1.7, value: 0.98, ends: ['Fine', 'Broad'] },
     { id: 'film', label: 'Film', min: 0.2, max: 1.8, value: 0.85, ends: ['Thin', 'Thick'] },

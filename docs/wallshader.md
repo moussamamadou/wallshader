@@ -59,6 +59,8 @@ nothing counts real taps.
   wide and 600 px high it is a column on the right, beside the panel when one is open, so the space over the dial is the picture's. Smaller windows
   have no free side, so there it is a row just over the ring or the sheet. In Save the preview makes room for the column. It was a row over the dial
   everywhere, and before that inside the ring, where it crowded the curve. Undo and Redo are dimmed when there is nothing to do.
+- **The list of artworks shows a small picture of each**, in its first colours, in place of a strip of colours. They come from one 39 KB file fetched
+  when the list first opens (`src/assets/pieces.webp`, order in `src/arts/pictures.ts`). A new or changed artwork needs its picture made again.
 - **Every key is listed** under Keyboard shortcuts in the menu, or with `?`. Beside the older keys, F opens Favourites, A the artworks, 1 to 4 choose
   the screen in Save, and Ctrl or Cmd S opens Save and then saves. The list is not offered on touch screens.
 - **Accessibility pass, 24 December 2026**, against WCAG 2.2 AA. Measured on the pixels of all 21 artworks, the title and header keep at least
@@ -176,6 +178,22 @@ A third rule came the same night:
 | Cubes, Weave, Pins, Drag | Mostly colours changing in place: less than half of the change is anything moving |
 
 Dots also stays in place, but a wave of size visibly passes through it, so it was kept. That is a judgement by eye.
+
+On 24 December the owner found some loops so slow that they did not seem to move, and asked for no rush in fixing it. In one second, ten pieces
+changed the picture by about 7 to 12 of 255 levels on average, or had edges that crept, where Ribbon changes by 26. Only their loops were
+shortened, so every picture, link and favourite is the same and only the pace is new. All but Enamel now change by 11 to 18, still under Ribbon.
+
+| Loop | Seconds before | Seconds now |
+|---|---|---|
+| Abacus | 20 | 10 |
+| Veil | 16 | 9 |
+| Dots | 14 | 8 |
+| Reed | 16 | 10 |
+| Beam, Nacre | 18 | 11 |
+| Blend | 20 | 12 |
+| Waves | 12 | 8 |
+| Enamel | 20 | 14 |
+| Silk | 16 | 12 |
 
 The fourth is about colour:
 

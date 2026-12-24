@@ -7,7 +7,7 @@ export const blend: ArtDef = {
   id: 'blend',
   name: 'Blend',
   line: 'Five colours, no edges',
-  loop: 20,
+  loop: 12,
   params: [
     { id: 'size', label: 'Field size', min: 0.5, max: 2.4, value: 1.05, ends: ['Small', 'Large'] },
     { id: 'define', label: 'Definition', min: 0.3, max: 3, value: 1.35, ends: ['Misty', 'Defined'] },

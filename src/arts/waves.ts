@@ -7,7 +7,7 @@ export const waves: ArtDef = {
   id: 'waves',
   name: 'Waves',
   line: 'Flat stripes that refuse to lie flat',
-  loop: 12,
+  loop: 8,
   params: [
     { id: 'bands', label: 'Bands', min: 4, max: 26, value: 11, ends: ['Few', 'Many'] },
     { id: 'tones', label: 'Tones', min: 2, max: 5, value: 5, step: 1 },
