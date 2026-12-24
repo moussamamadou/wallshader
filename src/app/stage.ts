@@ -14,9 +14,9 @@ const N = ARTS.length;
  * and the clicks. Nothing trails behind on a timer of its own, so it all starts together, follows a hand exactly and lands on the same beat.
  */
 /** How far behind one circle the next one leaves the dial, as a share of the way it has to go. */
-const APART = 0.11;
+const APART = 0.27;
 /** Which of the circles the next picture is seen through. The ones before it cut the last picture, the ones after it the next. */
-const OPENS = 2;
+const OPENS = 1;
 /** The first circle comes out just after the dial starts and the last is gone just before it lands. */
 const LEAD = 0.015;
 /** The dial covers most of its way early and then eases in. Undoing most of that lets the circles climb at an even pace until it lands. */

@@ -11,7 +11,7 @@ import { makeTarget, Piece, type View } from './piece';
 import type { ArtDef, Look } from './types';
 
 /** How many circles rise from the dial while the picture changes. They cut it in rings, and spread out on their way up. */
-export const RINGS = 6;
+export const RINGS = 3;
 const SPREAD = 1.25;
 /** How high a circle is, from 0 at the dial to 1 past the last corner, when it has come `p` of the way. */
 export const riseTo = (p: number) => p ** SPREAD;
@@ -174,10 +174,10 @@ export class Engine {
       If(u.cut.greaterThan(0), () => {
         // Each ring stands a hair above the one inside it: a lit lip, and a soft shadow below. They come and go with the circle, never in place.
         const slip = mix(step(0.5, i), step(i, RINGS - 0.5), inner).toVar();
-        const dark = float(1).sub(slip.mul(float(1).sub(inner)).mul(exp(dOut.div(u.px.mul(16)).negate())).mul(0.4)).toVar();
-        const beside = float(1).sub(slip.mul(inner).mul(0.4)).toVar();
+        const dark = float(1).sub(slip.mul(float(1).sub(inner)).mul(exp(dOut.div(u.px.mul(26)).negate())).mul(0.26)).toVar();
+        const beside = float(1).sub(slip.mul(inner).mul(0.26)).toVar();
         const lift = mix(dOut.negate(), dIn, inner).div(u.px).sub(1.3).toVar();
-        const lip = exp(lift.mul(lift).negate()).mul(slip).mul(0.26).toVar();
+        const lip = exp(lift.mul(lift).negate()).mul(slip).mul(0.07).toVar();
         // One pixel either side of a cut the two rings mix, so the cut is a clean curve and not a staircase.
         const half = clamp(float(0.5).sub(min(dIn, dOut).div(1.6)), 0, 0.5).toVar();
         ca.assign(mix(ca.mul(dark), seenA(next.x).mul(beside), half));
@@ -186,7 +186,7 @@ export class Engine {
       });
       const shade = exp(max(e, 0).div(w.mul(0.7)).negate()).mul(0.5).mul(u.open);
       ca.mulAssign(float(1).sub(shade));
-      const line = exp(e.negate().max(0).div(u.px.mul(1.6)).negate()).mul(0.32).add(rim.mul(rim).mul(0.05)).mul(u.open);
+      const line = exp(e.negate().max(0).div(u.px.mul(1.6)).negate()).mul(0.12).add(rim.mul(rim).mul(0.03)).mul(u.open);
       cb.addAssign(line.mul(luma(cb).mul(0.9).add(0.1)));
       const useB = clamp(float(0.5).sub(e.div(1.5)), 0, 1).mul(step(1e-5, u.open)).mul(float(1).sub(u.pair)).toVar();
       const col = mix(ca, cb, useB).toVar();
