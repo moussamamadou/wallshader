@@ -387,6 +387,25 @@ Stack took 220 to 241 ms and Abacus about 350, against 271 to 340 for Ribbon in 
 
 Check was removed on 24 December at the owner's request, which leaves 21 pieces.
 
+## Five pieces after the Houdini world
+
+On 24 December 2026 the owner asked for more ideas and pointed at Houdini. Ten were sketched as live shaders, after looking at Entagma's and
+SideFX's lists of tutorials (stitched pillows in Vellum, line growth, packed particles, woven fabric). No project file or footage was used. The owner chose five, which makes 26:
+
+- **Puff**: quilted cushions; a breath passes from one to the next and the cloth creases at the seams.
+- **Groom**: fine strands combed along a slow current, with a band of light rolling over them. Noise smeared along the current in 20 steps.
+- **Fold**: soft ridges that branch and flow. The sketch was sharp and the owner asked for it "less sharp and pointy". 25 small ripples are now
+  added and brought back to one height with room to sink where they disagree, so a ridge ends in a shoulder.
+- **Lathe**: brushed discs whose fans of light turn, some one way and some the other. Laid in rows they looked like fish scales, which the
+  second rule excludes, so they lie in eight layers that are each laid out differently.
+- **Braid**: a two over, two under weave with light running along every strap. Weave had been removed because its colours changed in place; here the light travels.
+
+Not chosen: Pack (marbles), Coil (rolling discs), Merge (drops), Slab (glass bars), Fibre (strands of light).
+
+In `/lab` on WebGL 2 all five close their loop, and tiles match a single pass to within 1 level of 255. No jagged pixels by the edge measure used
+for the others. At 1200 × 750 on the software renderer, best of four: Braid 194 ms, Puff 245, Lathe 253, Fold 290, Groom 460, against 211 to 254 for
+Ribbon in the same runs. Groom is the slowest piece in the set beside Pane.
+
 **Edges, 24 December 2026.** Wherever a piece is made of cells (ribs, blades, layers, panes, folds), the pixels a join runs through must be shared by
 both sides, about one and a half drawn pixels wide and half and half on the join itself. Reed had no sharing, Plume shared on one side
 only, Enamel shared its paint but not its shine. Pane, Pleat, Stack and Flip had the same fault and were fixed with them. `smoothstep` in `tsl.ts` is our own, as the
