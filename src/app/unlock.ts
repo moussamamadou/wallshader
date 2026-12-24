@@ -29,10 +29,8 @@ function away(os: HTMLElement, other: HTMLElement): [el: Element, away: Keyframe
   if (!os.classList.contains('home')) {
     lift('.mini, .corner', 20, 0.36, 1);
     lift('.day, .time, .stack', 13, 0.3, 0.95);
-    lift('.side', 0, 0, GONE);
     return all;
   }
-  lift('.side', 0, 0, GONE);
   if (!part(other, 'os-status')) lift('.os-status', 0, 0.3, 0.7);
   lift('.glance, .widgets', -5, 0.34, 0.95);
   // Four to a row, whatever the screen. The lowest rows come first.
@@ -45,6 +43,41 @@ function away(os: HTMLElement, other: HTMLElement): [el: Element, away: Keyframe
   }
   lift('.dockrow, .search, .find, .pages', -9, 0.2, 0.8);
   return all;
+}
+
+/**
+ * A folding phone stands its camera, time and signal ring in one column at the side, and the Lock Screen's has no time in it. There is only ever one
+ * ring to be seen: it slides down to make room for the time, or up into its place once the time has gone.
+ */
+function column(now: HTMLElement, was: HTMLElement): Animation[] {
+  const a = part(now, 'side'),
+    b = part(was, 'side');
+  if (!a || !b) return [];
+  for (const el of b.querySelectorAll<HTMLElement>('.cam, .signal')) el.style.visibility = 'hidden';
+  const home = now.classList.contains('home');
+  // How much lower the ring stands under the time: the time and its margin, and on the open screen the column itself.
+  const drop = now.classList.contains('opened') ? 5 : 3.8;
+  const run = (el: Element | null, frames: Keyframe[], from: number, to: number) =>
+    el!.animate(frames, {
+      duration: (to - from) * SECONDS * 1000,
+      delay: from * SECONDS * 1000,
+      easing: EASE,
+      fill: 'both',
+    });
+  return [
+    run(
+      a.querySelector('.signal'),
+      [{ translate: `0 ${home ? -drop : drop}cqh` }, {}],
+      home ? 0 : 0.2,
+      home ? 0.6 : 0.8,
+    ),
+    run(
+      (home ? a : b).querySelector('b'),
+      home ? [{ opacity: 0 }, {}] : [{}, { opacity: 0 }],
+      home ? 0.4 : 0,
+      home ? 0.8 : 0.2,
+    ),
+  ];
 }
 
 /** Turn a screen over to `html`. Turned back half way, it goes back from where it is. */
@@ -73,8 +106,7 @@ export function unlock(screen: HTMLElement, html: string, before: string) {
       parts.push(
         el.animate(coming ? [gone, {}] : [{}, gone], {
           duration: (coming ? to - from : GONE) * SECONDS * 1000,
-          // The signal ring is on both, so one stays until the other is there.
-          delay: (coming ? from : el.matches('.side') ? GONE : 0) * SECONDS * 1000,
+          delay: (coming ? from : 0) * SECONDS * 1000,
           easing: coming ? EASE : 'cubic-bezier(0.4, 0, 0.8, 0.6)',
           fill: 'both',
         }),
@@ -82,6 +114,7 @@ export function unlock(screen: HTMLElement, html: string, before: string) {
   };
   play(was, now, false);
   play(now, was, true);
+  parts.push(...column(now, was));
   const mine: Run = { now, was, parts, html: [html, before] };
   running.set(screen, mine);
   const end = () => {
@@ -89,6 +122,7 @@ export function unlock(screen: HTMLElement, html: string, before: string) {
     running.delete(screen);
     mine.was.remove();
     for (const name of FIXED) part(mine.now, name)?.style.removeProperty('visibility');
+    for (const el of mine.now.querySelectorAll<HTMLElement>('.side > *')) el.style.removeProperty('visibility');
     for (const a of parts) a.cancel();
   };
   for (const a of parts) a.onfinish = end;
