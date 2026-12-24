@@ -276,3 +276,20 @@ Not tested, and worth doing before launch:
 - Safari and Firefox.
 - Importing the Live Photo into Apple Photos and an iPhone, and HEVC encoding.
 - Long 4K loops at 60 frames per second.
+
+## Five pieces after looking at Oliur's wallpaper packs
+
+On 24 December 2026 we looked at the 21 cover pictures on oliur.com/category/wallpapers for direction. No picture, palette or
+layout was copied, and none of those images is in this repository. What the abstract covers share is technique: flat pattern given real
+thickness, one light source, a deep dark ground beside saturated colour, and shapes that run past the frame. The photographs and single
+centred objects were left aside, because the collection is abstract and covers the screen.
+
+- **Reed**: light behind ribbed glass; every rib is a lens on the same moving scene.
+- **Flip**: a wall of two-sided tiles, each turning over exactly once per loop.
+- **Pleat**: accordion folds dyed differently on each side, so swaying swaps the colours.
+- **Pane**: uneven cut-glass panes whose bevels split the light.
+- **Tube**: lacquered tubes packed along a hidden shape, rolling outward two tubes per loop.
+
+In `/lab` on WebGL 2 all five close their loop (the step across the join matches the steps beside it) and tiles match a single pass
+to within 1 level of 255. Speed was only measured on a software renderer. At 1200 × 750 the best of four frames took 435 to 469 ms for
+Pane, 334 to 343 for Tube and 208 to 260 for the others, against 322 to 333 for Ribbon and 329 to 407 for Chrome.

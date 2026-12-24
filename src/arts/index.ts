@@ -6,10 +6,15 @@ import { chrome } from './chrome';
 import { dots } from './dots';
 import { enamel } from './enamel';
 import { fade } from './fade';
+import { flip } from './flip';
 import { lines } from './lines';
 import { nacre } from './nacre';
+import { pane } from './pane';
+import { pleat } from './pleat';
+import { reed } from './reed';
 import { ribbon } from './ribbon';
 import { silk } from './silk';
+import { tube } from './tube';
 import { veil } from './veil';
 import { vortex } from './vortex';
 import { waves } from './waves';
@@ -19,6 +24,6 @@ import { waves } from './waves';
  * what the dial is for. Neighbours are chosen to contrast: soft, then geometric, then material.
  */
 export const ARTS: ArtDef[] = [
-  ribbon, fade, enamel, veil, chrome, lines, blend,
-  silk, waves, beam, nacre, check, vortex, dots,
+  ribbon, fade, reed, enamel, flip, veil, tube, chrome, lines, blend,
+  pleat, silk, waves, pane, beam, nacre, check, vortex, dots,
 ];

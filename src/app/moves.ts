@@ -19,6 +19,11 @@ export const MOVES: Record<string, [Move, Move, Move]> = {
   waves: [{ param: 'bands', by: 5, up: 'More bands', down: 'Fewer bands' }, { param: 'wave', by: 0.8, up: 'Rougher', down: 'Calmer' }, { param: 'angle', by: 0.7, up: 'Tilt it', down: 'Tilt back' }],
   silk: [{ param: 'folds', by: 0.7, up: 'More folds', down: 'Fewer folds' }, { param: 'depth', by: 0.6, up: 'Deeper', down: 'Smoother' }, { param: 'twist', by: 0.55, up: 'More twist', down: 'Less twist' }],
   nacre: [{ param: 'size', by: 0.35, up: 'Broader', down: 'Finer' }, { param: 'swirl', by: 0.6, up: 'More swirl', down: 'Less swirl' }, { param: 'film', by: 0.4, up: 'Thicker film', down: 'Thinner film' }],
+  reed: [{ param: 'ribs', by: 3, up: 'More ribs', down: 'Fewer ribs' }, { param: 'bend', by: 0.45, up: 'Bend it more', down: 'Clearer glass' }, { param: 'scale', by: 0.4, up: 'Finer shapes', down: 'Broader shapes' }],
+  flip: [{ param: 'count', by: 1.5, up: 'Smaller tiles', down: 'Bigger tiles' }, { param: 'spread', by: 0.5, up: 'More scattered', down: 'More together' }, { param: 'round', by: 0.45, up: 'Rounder', down: 'Squarer' }],
+  pleat: [{ param: 'count', by: 4, up: 'More pleats', down: 'Fewer pleats' }, { param: 'sway', by: 0.45, up: 'More flowing', down: 'Straighter' }, { param: 'angle', by: 0.8, up: 'Turn it', down: 'Turn it back' }],
+  pane: [{ param: 'count', by: 0.6, up: 'Smaller panes', down: 'Bigger panes' }, { param: 'split', by: 0.5, up: 'More prism', down: 'Purer colour' }, { param: 'bevel', by: 0.08, up: 'Wider bevels', down: 'Thinner bevels' }],
+  tube: [{ param: 'count', by: 1.8, up: 'Thinner tubes', down: 'Fatter tubes' }, { param: 'wind', by: 0.4, up: 'More winding', down: 'Calmer' }, { param: 'drift', by: 0.5, up: 'More colours', down: 'Fewer colours' }],
   vortex: [{ param: 'arms', by: 2, up: 'More arms', down: 'Fewer arms' }, { param: 'pull', by: 0.9, up: 'Pull deeper', down: 'Open up' }, { param: 'gap', by: 0.35, up: 'Wider gaps', down: 'Close the gaps' }],
 };
 
@@ -34,6 +39,7 @@ export const PORTRAIT: Record<string, [x: number, y: number, h: number]> = {
   beam: [0.5, 0.5, 1.3], check: [0.5, 0.5, 1.2], dots: [0.5, 0.5, 1.2],
   waves: [0.5, 0.5, 1.2], silk: [0.5, 0.5, 1.3], nacre: [0.5, 0.5, 1.4],
   vortex: [0.5, 0.5, 1.4],
+  reed: [0.5, 0.5, 1.2], flip: [0.5, 0.5, 1.2], pleat: [0.5, 0.5, 1.2], pane: [0.5, 0.5, 1.3], tube: [0.5, 0.5, 1.2],
 };
 
 /** What a move would make of this document. Everything but the one property is left exactly as it is. */
