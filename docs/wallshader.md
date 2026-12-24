@@ -64,36 +64,36 @@ the artwork itself is the interface.
 
 How it carries through:
 
-- Turning the ring sends three circles up from under the dial, one after another, and out past the corners. They cut the picture into rings;
-  the first still belongs to the last artwork, the second opens the next one. This is the same in both directions: turning back
-  also sends the circles up, never down into the dial, and only the turn of the rings and the side the title comes from change.
-  No two circles move alike, which is what the owner had liked in the first version, where every ring had a weight of its own. The first shoots
-  out and is gone halfway through, the second follows at a steadier pace, and the third starts late and heavily and gathers speed. They never
-  overtake each other. The numbers are in `CIRCLES` in `src/app/stage.ts`.
-  Wavy edges were tried on 24 December 2026 and removed the same day at the owner's request: the edges are plain circles.
-  The first circle is the darkest and each one after it is lighter (the owner's request): the picture under the first keeps 20% of its light, under
-  the second 45%, and the third brings the next artwork in at full light. The other order was tried first, the same day.
-  Three earlier versions led here on 24 December 2026. In the first, nine rings slid the next picture in from the side; the owner liked the idea
-  but not the look, because the straight cut between two pictures broke into nine jagged pieces. The second was one circle alone. The third
-  joined the two, but its rings appeared and faded in place and the circle closed into the dial on the way back; the owner asked for
-  circles that always move up. That was first built with six circles, each with a bright edge, which the owner found too lit and too close
-  together; three with a faint edge, further apart, replaced them. Rings are cut only along circles
-  and both pictures share them, so there is never a straight cut on the screen.
-- **One clock.** The dial's position decides where everything else is: the circles, the turn of each ring, the title, the colours of the dial
+- Turning the ring sends one circle up from under the dial and out past the corners, with the next artwork inside it. Its edge is crisp, one
+  pixel wide, and it drops a soft dark shadow on the last artwork, which grows as the circle rises (the owner's request). The shadow
+  is 0.82 dark at the edge and reaches 0.72 of the journey. At 0.94 and 0.45 it looked harsh. Both pictures turn
+  with the dial, 1.9 times as far as it does, and a little later, so the turn is still going on while the circle passes. On a narrow screen they
+  turn less, as there is less picture beside it. This is the same in both directions: turning back also sends the circle up, never down into the
+  dial, and only the way the pictures turn and the side the title comes from change. Only the part of each picture that shows is drawn, so there
+  is real picture wherever it turns in from, and it is sharper while it moves.
+  Many versions led here on 24 December 2026, each changed at the owner's word: nine rings that slid the next picture in from the side, one hard
+  circle, rings and circle together, then six, three, five and two circles, with wavy edges, bright edges, and light that rose in steps. Then one
+  circle with a gradient that went to black, which was too dark, and one where both pictures went out of focus instead of dark. The owner did not
+  like the blur, and it made a frame of a turn 1.5 times as slow to draw. A dark overlay as wide behind the circle as ahead of it hid the circle. With the
+  dark kept short behind it, one circle stood out clearly, and the owner then asked for three, and for
+  each to go from dark to transparent. Before that the next artwork stayed dim until all three had passed. The owner then
+  chose the crisp circle with a shadow and a wider turn. A turn of 1.02 s was too slow for them.
+- **One clock.** The dial's position decides where everything else is: the circle, the turn of the pictures, the title, the colours of the dial
   and the clicks. No part has a timer of its own. Before this, measured from one key press, the title and colours changed at
-  once, the dial stopped at 0.3 s, the circle at 0.75 s, the last ring at 1.1 s, and the closing click came at 1.4 s. Now each circle clicks as
-  it leaves the dial (0.03, 0.11 and 0.16 s), the title changes as the second one passes it, and the dial, the picture and the last click land together
-  at 0.85 s. Under a finger the picture follows the hand with no delay, so a turn that is taken back lowers the circles again. The ring
-  beside the dial turns by the same angle as the dial on a wide screen; the first one swings out ahead of it, and the second hangs back and catches up.
+  once, the dial stopped at 0.3 s, the circle at 0.75 s, the last ring at 1.1 s, and the closing click came at 1.4 s. Now there is a click as the
+  circle leaves the dial (0.02 s), the title changes as its edge passes, and the dial, the picture and the closing click
+  land together at 0.69 s. Under a finger the picture follows the hand with no delay, so a turn that is taken back lowers the circle again.
 - Nothing of the change may stay behind. A light on each ring as it locked was tried and removed on 24 December 2026: it only faded while the
   dial moved, so one line stayed on the picture for good and kept a held picture redrawing. After a turn, the picture must match the same
   picture drawn clean, pixel for pixel, and a held picture must not redraw at all.
-- One push on a trackpad turns one piece. The scrolling a trackpad adds after the fingers have left is let run out.
+- One push on a trackpad turns one piece. The scrolling a trackpad adds after the fingers have left is let run out. A fresh
+  push counts as soon as the next piece is nearly in place.
 - One turn of the shutter ring is one loop of the artwork.
 - Holding stops on the exact frame on screen, and the ring becomes a time scale to scrub. Only playing
   resumes time. A held frame can go back to browsing the collection and return to the same moment.
 - The colours of the dial and the panels come from the artwork's palette, except while a palette or crop is being judged, when the room
   turns a plain, neutral grey.
+- The name of the piece is set in capitals (the owner's choice, 24 December 2026).
 - Lettering on the artwork is always white, over a black shade in the lower left corner and along the top (the owner's choice, 24 December 2026).
   Before that it was black or white, whichever the picture behind it asked for. The shade is strong enough for a pure white picture: at least
   4.4 to 1 for the title, 6.1 for the line under it and 3.1 for the top bar. It is part of the page and never of a saved wallpaper.
@@ -209,6 +209,11 @@ Live view and export use the same material. Exports are drawn in tiles at the fi
 supersampling, so they do not depend on the window. Video frames are rendered by index, not by clock.
 The live view lowers its own resolution when frames run long (edges are then softened over the larger pixels, or they would look like stairs), halves its rate when left alone, stops
 when the tab is hidden and compiles the rest of the collection in the background.
+
+**Scrambled build.** The site's own code goes through javascript-obfuscator: names are shortened and three quarters of the text moves into one
+shuffled list. The settings that slow code down (flattened control flow, dead code) are off. It adds about 23 kB to the 397 kB of compressed
+scripts and 0.01 ms to a frame, and all 14 artworks come out identical to the plain build, pixel for pixel, on both backends. It makes the live
+site's code hard to read. It hides nothing while the repository is public.
 
 ## Smooth by construction
 

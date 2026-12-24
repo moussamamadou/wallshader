@@ -1,10 +1,31 @@
 import {
-  Fn, Loop, abs, clamp, cos, dot, exp, float, floor, fract, max, min, mix, mx_noise_float, normalize,
-  pow, select, sin, smoothstep, vec2, vec3, type N,
+  Fn,
+  Loop,
+  abs,
+  clamp,
+  cos,
+  dot,
+  exp,
+  float,
+  floor,
+  fract,
+  max,
+  min,
+  mix,
+  mx_noise_float,
+  normalize,
+  pow,
+  select,
+  sin,
+  smoothstep,
+  vec2,
+  vec3,
+  type N,
 } from './tsl';
 
 export const rot2 = (p: N, a: N): N => {
-  const c = cos(a), s = sin(a);
+  const c = cos(a),
+    s = sin(a);
   return vec2(p.x.mul(c).sub(p.y.mul(s)), p.x.mul(s).add(p.y.mul(c)));
 };
 
@@ -37,11 +58,13 @@ export const fbm = (octaves: number, gain = 0.5) =>
     Loop(octaves, () => {
       sum.addAssign(a.mul(mx_noise_float(p)));
       a.mulAssign(gain);
-      p.assign(vec3(
-        p.y.mul(1.6).add(p.z.mul(1.2)),
-        p.x.mul(-1.6).add(p.y.mul(0.72)).sub(p.z.mul(0.96)),
-        p.x.mul(-1.2).sub(p.y.mul(0.96)).add(p.z.mul(1.28)),
-      ).add(17.3));
+      p.assign(
+        vec3(
+          p.y.mul(1.6).add(p.z.mul(1.2)),
+          p.x.mul(-1.6).add(p.y.mul(0.72)).sub(p.z.mul(0.96)),
+          p.x.mul(-1.2).sub(p.y.mul(0.96)).add(p.z.mul(1.28)),
+        ).add(17.3),
+      );
     });
     return sum;
   });
@@ -63,17 +86,28 @@ export const oklabToLinear = Fn(([c]: N[]) => {
   const l = c.x.add(c.y.mul(0.3963377774)).add(c.z.mul(0.2158037573)).toVar();
   const m = c.x.sub(c.y.mul(0.1055613458)).sub(c.z.mul(0.0638541728)).toVar();
   const s = c.x.sub(c.y.mul(0.0894841775)).sub(c.z.mul(1.291485548)).toVar();
-  const L = l.mul(l).mul(l), M = m.mul(m).mul(m), S = s.mul(s).mul(s);
-  return max(vec3(
-    L.mul(4.0767416621).sub(M.mul(3.3077115913)).add(S.mul(0.2309699292)),
-    L.mul(-1.2684380046).add(M.mul(2.6097574011)).sub(S.mul(0.3413193965)),
-    L.mul(-0.0041960863).sub(M.mul(0.7034186147)).add(S.mul(1.707614701)),
-  ), 0);
+  const L = l.mul(l).mul(l),
+    M = m.mul(m).mul(m),
+    S = s.mul(s).mul(s);
+  return max(
+    vec3(
+      L.mul(4.0767416621).sub(M.mul(3.3077115913)).add(S.mul(0.2309699292)),
+      L.mul(-1.2684380046).add(M.mul(2.6097574011)).sub(S.mul(0.3413193965)),
+      L.mul(-0.0041960863).sub(M.mul(0.7034186147)).add(S.mul(1.707614701)),
+    ),
+    0,
+  );
 });
 
 export const linearToSrgb = Fn(([c0]: N[]) => {
   const c = clamp(c0, 0, 1);
-  return select(c.lessThan(0.0031308), c.mul(12.92), pow(c, vec3(1 / 2.4)).mul(1.055).sub(0.055));
+  return select(
+    c.lessThan(0.0031308),
+    c.mul(12.92),
+    pow(c, vec3(1 / 2.4))
+      .mul(1.055)
+      .sub(0.055),
+  );
 });
 
 /** Highlight shoulder: untouched up to 0.75, then rolls off to 1 without hue snapping to white too early. */
@@ -90,5 +124,5 @@ export const shoulder = Fn(([c]: N[]) => {
 export const dirFrom = (az: N, el: N): N => normalize(vec3(cos(az).mul(cos(el)), sin(az).mul(cos(el)), sin(el)));
 
 /** An angle that keeps going round instead of swaying. Whole turns only, so the loop still closes. */
-export const travel = (th: N, motion: N): N => th.mul(max(floor(motion.add(0.5)), select(motion.greaterThan(0.05), 1, 0)));
-
+export const travel = (th: N, motion: N): N =>
+  th.mul(max(floor(motion.add(0.5)), select(motion.greaterThan(0.05), 1, 0)));

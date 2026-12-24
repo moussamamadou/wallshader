@@ -9,5 +9,10 @@ export function reel(el: HTMLElement, values: string[]): (i: number) => void {
   el.setAttribute('aria-hidden', 'true');
   el.replaceChildren(strip);
   let at = 0;
-  return (i) => { if (i !== at) { at = i; strip.style.transform = `translateY(${(-100 * i) / values.length}%)`; } };
+  return (i) => {
+    if (i !== at) {
+      at = i;
+      strip.style.transform = `translateY(${(-100 * i) / values.length}%)`;
+    }
+  };
 }

@@ -1,11 +1,45 @@
 import {
-  AddEquation, BufferAttribute, BufferGeometry, Color, CustomBlending, DoubleSide, HalfFloatType, InstancedBufferGeometry,
-  LinearFilter, Mesh, NodeMaterial, OneFactor, OrthographicCamera, QuadMesh, RenderTarget, RGBAFormat,
-  Scene, Vector2, Vector3, Vector4, type WebGPURenderer,
+  AddEquation,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  CustomBlending,
+  DoubleSide,
+  HalfFloatType,
+  InstancedBufferGeometry,
+  LinearFilter,
+  Mesh,
+  NodeMaterial,
+  OneFactor,
+  OrthographicCamera,
+  QuadMesh,
+  RenderTarget,
+  RGBAFormat,
+  Scene,
+  Vector2,
+  Vector3,
+  Vector4,
+  type WebGPURenderer,
 } from 'three/webgpu';
 import {
-  Fn, clamp, cos, float, max, min, mix, positionGeometry, sin, smoothstep, texture, uniform, uv,
-  vec2, vec3, vec4, TAU, type N,
+  Fn,
+  clamp,
+  cos,
+  float,
+  max,
+  min,
+  mix,
+  positionGeometry,
+  sin,
+  smoothstep,
+  texture,
+  uniform,
+  uv,
+  vec2,
+  vec3,
+  vec4,
+  TAU,
+  type N,
 } from './tsl';
 import { hexToLinear, hexToOklab } from './color';
 import { luma, oklabToLinear, rot2, shoulder } from './lib';
@@ -28,16 +62,29 @@ const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 export function poseFor(def: ArtDef, aspect: number): Required<Pose> {
   const { phone, desktop } = def.poses;
   const ultra = def.poses.ultrawide ?? desktop;
-  const la = Math.log(aspect), P = Math.log(9 / 19.5), D = Math.log(16 / 10), U = Math.log(32 / 9);
-  const [a, b, t] = la < D ? [phone, desktop, clamp01((la - P) / (D - P))] : [desktop, ultra, clamp01((la - D) / (U - D))];
+  const la = Math.log(aspect),
+    P = Math.log(9 / 19.5),
+    D = Math.log(16 / 10),
+    U = Math.log(32 / 9);
+  const [a, b, t] =
+    la < D ? [phone, desktop, clamp01((la - P) / (D - P))] : [desktop, ultra, clamp01((la - D) / (U - D))];
   const s = t * t * (3 - 2 * t);
-  return { x: lerp(a.x, b.x, s), y: lerp(a.y, b.y, s), zoom: lerp(a.zoom, b.zoom, s), turn: lerp(a.turn ?? 0, b.turn ?? 0, s) };
+  return {
+    x: lerp(a.x, b.x, s),
+    y: lerp(a.y, b.y, s),
+    zoom: lerp(a.zoom, b.zoom, s),
+    turn: lerp(a.turn ?? 0, b.turn ?? 0, s),
+  };
 }
 
 export function makeTarget(width: number, height: number): RenderTarget {
   const rt = new RenderTarget(width, height, {
-    type: HalfFloatType, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter,
-    depthBuffer: false, generateMipmaps: false,
+    type: HalfFloatType,
+    format: RGBAFormat,
+    minFilter: LinearFilter,
+    magFilter: LinearFilter,
+    depthBuffer: false,
+    generateMipmaps: false,
   });
   return rt;
 }
@@ -95,11 +142,22 @@ export class Piece {
     this.material.fragmentNode = Fn(() => {
       const t = uv();
       const q = u.tile.xy.add(t.mul(u.tile.zw)).toVar(); // quad uv runs top-down
-      const s = vec2(q.x.mul(2).sub(1), float(1).sub(q.y.mul(2))).mul(u.ext).toVar();
+      const s = vec2(q.x.mul(2).sub(1), float(1).sub(q.y.mul(2)))
+        .mul(u.ext)
+        .toVar();
       const p = rot2(s.sub(u.focal), u.turn.negate()).div(u.zoom).toVar();
-      const col = max(vec3(def.build({
-        ...shared, p, s, q, pre: this.pre ? texture(this.pre.rt.texture, t) : undefined,
-      })), 0).toVar();
+      const col = max(
+        vec3(
+          def.build({
+            ...shared,
+            p,
+            s,
+            q,
+            pre: this.pre ? texture(this.pre.rt.texture, t) : undefined,
+          }),
+        ),
+        0,
+      ).toVar();
       col.assign(shoulder(col));
       // Quiet zone: compress contrast toward the local tone instead of laying a scrim over the art.
       const across = u.zone.w;
@@ -117,7 +175,14 @@ export class Piece {
     const t = clamp(t0, 0, 1).mul(4);
     const c = this.labs;
     let lab: N = c[0];
-    for (let i = 1; i < 5; i++) lab = mix(lab, c[i], smoothstep(0, 1, clamp(t.sub(i - 1), 0, 1)).mul(0.5).add(clamp(t.sub(i - 1), 0, 1).mul(0.5)));
+    for (let i = 1; i < 5; i++)
+      lab = mix(
+        lab,
+        c[i],
+        smoothstep(0, 1, clamp(t.sub(i - 1), 0, 1))
+          .mul(0.5)
+          .add(clamp(t.sub(i - 1), 0, 1).mul(0.5)),
+      );
     return oklabToLinear(lab);
   };
 
@@ -125,16 +190,27 @@ export class Piece {
     const u = this.u;
     const { cells, instances, build } = this.def.pre!;
     // Portrait and landscape share one grid: cells are laid out square enough at any aspect.
-    const nx = cells, ny = cells;
+    const nx = cells,
+      ny = cells;
     const pos = new Float32Array((nx + 1) * (ny + 1) * 3);
     let o = 0;
-    for (let y = 0; y <= ny; y++) for (let x = 0; x <= nx; x++) { pos[o++] = (x / nx) * 2 - 1; pos[o++] = (y / ny) * 2 - 1; pos[o++] = 0; }
+    for (let y = 0; y <= ny; y++)
+      for (let x = 0; x <= nx; x++) {
+        pos[o++] = (x / nx) * 2 - 1;
+        pos[o++] = (y / ny) * 2 - 1;
+        pos[o++] = 0;
+      }
     const idx = new Uint32Array(nx * ny * 6);
     o = 0;
-    for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
-      const a = y * (nx + 1) + x, b = a + 1, c = a + nx + 1, d = c + 1;
-      idx.set([a, b, c, b, d, c], o); o += 6;
-    }
+    for (let y = 0; y < ny; y++)
+      for (let x = 0; x < nx; x++) {
+        const a = y * (nx + 1) + x,
+          b = a + 1,
+          c = a + nx + 1,
+          d = c + 1;
+        idx.set([a, b, c, b, d, c], o);
+        o += 6;
+      }
     const base = new BufferGeometry();
     base.setAttribute('position', new BufferAttribute(pos, 3));
     base.setIndex(new BufferAttribute(idx, 1));
@@ -150,7 +226,9 @@ export class Piece {
       return vec2(t.x.mul(2).sub(1), float(1).sub(t.y.mul(2)));
     };
     const unproject = (g: N) => {
-      const i = vec2(g).add(1).mul(0.5 * cells);
+      const i = vec2(g)
+        .add(1)
+        .mul(0.5 * cells);
       return rot2(u.lattice.xy.add(i.mul(u.lattice.zw)).sub(u.focal), u.turn.negate()).div(u.zoom);
     };
     const out = build({ ...shared, grid: positionGeometry.xy, project, unproject });
@@ -178,7 +256,8 @@ export class Piece {
     const u = this.u;
     // A cut is drawn as a tile of the canvas it came from, so every piece shows exactly what was framed.
     const cut = look.cut ?? { x: 0, y: 0, w: 1, h: 1 };
-    const width = view.width / cut.w, height = view.height / cut.h;
+    const width = view.width / cut.w,
+      height = view.height / cut.h;
     const pose = poseFor(this.def, width / height);
     const short = Math.min(width, height);
     const part = view.tile ?? { x: 0, y: 0, w: 1, h: 1 };
@@ -195,11 +274,19 @@ export class Piece {
     if (this.def.pre) {
       // Cover the tile plus the furthest a refracted ray can travel, on a grid every tile agrees about.
       const nominal = view.lattice ? { w: view.lattice.w * cut.w, h: view.lattice.h * cut.h } : tile;
-      const margin = 0.42 * u.zoom.value, n = this.def.pre.cells;
+      const margin = 0.42 * u.zoom.value,
+        n = this.def.pre.cells;
       const span = (size: number, ext: number) => (2 * (size * ext + margin)) / (n - 1);
-      const hx = span(nominal.w, u.ext.value.x), hy = span(nominal.h, u.ext.value.y);
-      const cx = ((tile.x + tile.w / 2) * 2 - 1) * u.ext.value.x, cy = (1 - (tile.y + tile.h / 2) * 2) * u.ext.value.y;
-      u.lattice.value.set(Math.floor((cx - (hx * (n - 1)) / 2) / hx) * hx, Math.floor((cy - (hy * (n - 1)) / 2) / hy) * hy, hx, hy);
+      const hx = span(nominal.w, u.ext.value.x),
+        hy = span(nominal.h, u.ext.value.y);
+      const cx = ((tile.x + tile.w / 2) * 2 - 1) * u.ext.value.x,
+        cy = (1 - (tile.y + tile.h / 2) * 2) * u.ext.value.y;
+      u.lattice.value.set(
+        Math.floor((cx - (hx * (n - 1)) / 2) / hx) * hx,
+        Math.floor((cy - (hy * (n - 1)) / 2) / hy) * hy,
+        hx,
+        hy,
+      );
     }
     // Three decorrelated offsets, small enough to keep float precision in the noise.
     const s = look.seed;
@@ -213,7 +300,14 @@ export class Piece {
     for (const p of this.def.params) this.params[p.id].value = look.params[p.id] ?? p.value;
   }
 
-  render(renderer: WebGPURenderer, rt: RenderTarget, look: Look, phase: number, view: View, zone: [number, number, number] = [0.2, 0.2, 0]) {
+  render(
+    renderer: WebGPURenderer,
+    rt: RenderTarget,
+    look: Look,
+    phase: number,
+    view: View,
+    zone: [number, number, number] = [0.2, 0.2, 0],
+  ) {
     this.apply(look, phase, view, zone, rt.width);
     if (this.pre) {
       if (this.pre.rt.width !== rt.width || this.pre.rt.height !== rt.height) this.pre.rt.setSize(rt.width, rt.height);
@@ -235,7 +329,10 @@ export class Piece {
       renderer.setRenderTarget(prev);
       await job;
       this.ready = true;
-    })().catch((e) => { this.compiling = undefined; throw e; }));
+    })().catch((e) => {
+      this.compiling = undefined;
+      throw e;
+    }));
   }
 
   dispose() {

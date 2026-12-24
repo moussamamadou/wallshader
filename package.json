@@ -7,7 +7,9 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "tsc --noEmit"
+    "check": "astro check && oxlint && oxfmt --check .",
+    "lint": "oxlint",
+    "format": "oxfmt ."
   },
   "dependencies": {
     "@fontsource-variable/mona-sans": "^5.3.1",
@@ -17,7 +19,12 @@
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
     "@types/three": "^0.188.0",
-    "typescript": "^7.1.2"
+    "javascript-obfuscator": "^5.12.2",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.99.0",
+    "terser": "^5.51.4",
+    "typescript": "^6.0.3"
   }
 }
