@@ -16,14 +16,16 @@ const N = ARTS.length;
 /**
  * The circles, first to last. No two move alike. Each leaves the dial at its own moment, `from`, and passes the last corner at its own, `to`, both
  * as shares of the change; with `bend` below 1 it shoots out and slows down, above 1 it starts heavily and gathers speed. They never overtake
- * each other. `turn` is how far the ring under it has turned when the dial has turned `f`: the first swings out ahead, the second hangs back
- * and catches up, and the last touches the dial and keeps pace with it. `light` is how brightly the picture under it is lit: the first circle
+ * each other. `turn` is how far the ring under it has turned when the dial has turned `f`: the first swings out ahead, others hang back
+ * and catch up, and the last touches the dial and keeps pace with it. `light` is how brightly the picture under it is lit: the first circle
  * is the darkest and each one after it is lighter, so they read as layers and the last one brings the next picture in at full light.
  */
 const CIRCLES = [
-  { from: 0, to: 0.5, bend: 0.95, turn: (f: number) => 0.85 * Math.sin((f * Math.PI) / 2), light: 0.2 },
-  { from: 0.1, to: 0.8, bend: 1.15, turn: (f: number) => f ** 1.6, light: 0.45 },
-  { from: 0.18, to: 1, bend: 1.6, turn: (f: number) => f, light: 1 },
+  { from: 0, to: 0.46, bend: 0.95, turn: (f: number) => 0.85 * Math.sin((f * Math.PI) / 2), light: 0.06 },
+  { from: 0.07, to: 0.64, bend: 1.1, turn: (f: number) => f ** 1.6, light: 0.17 },
+  { from: 0.13, to: 0.74, bend: 1.3, turn: (f: number) => f ** 1.15, light: 0.35 },
+  { from: 0.21, to: 0.9, bend: 1.35, turn: (f: number) => f ** 2, light: 0.62 },
+  { from: 0.27, to: 1, bend: 1.6, turn: (f: number) => f, light: 1 },
 ];
 /** How high a circle is when the change has come `go` of its way: 0 at the dial, 1 past the last corner. */
 const heightOf = (c: (typeof CIRCLES)[number], go: number) => (Math.max(0, go - c.from) / (c.to - c.from)) ** c.bend;
@@ -333,7 +335,7 @@ export class Stage {
       };
       if (whole !== 1) draw(0, l, A, share, past(0));
       if (whole !== 0) draw(1, l, B, share, past(1));
-      e.present({ ...base, ring, rings: turning ? rings : undefined, a: this.away && !this.dim.v ? { x: -9, y: -9, w: 1, h: 1, r: 0 } : l, grain: [A.grain, B.grain], dim: this.dim.v, focus: this.away ? { x: -99, y: -99, w: 1, h: 1, r: 0 } : this.focus });
+      e.present({ ...base, ring, rings: turning ? rings : undefined, layer: [near, w * 1.2], a: this.away && !this.dim.v ? { x: -9, y: -9, w: 1, h: 1, r: 0 } : l, grain: [A.grain, B.grain], dim: this.dim.v, focus: this.away ? { x: -99, y: -99, w: 1, h: 1, r: 0 } : this.focus });
     }
     if (!this.compiled) { this.compiled = true; void this.warm(); }
   }

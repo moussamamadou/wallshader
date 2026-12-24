@@ -11,7 +11,7 @@ import { makeTarget, Piece, type View } from './piece';
 import type { ArtDef, Look } from './types';
 
 /** How many circles rise from the dial while the picture changes. They cut it in rings. */
-export const RINGS = 3;
+export const RINGS = 5;
 /** Which of them the next picture is seen through. The ones before it cut the last picture, the ones after it the next. */
 export const OPENS = 1;
 
@@ -110,6 +110,8 @@ export class Engine {
       lens: uniform(1),
       /** 1 while the circles rise, 0 at rest; and how much larger B still is. */
       cut: uniform(0),
+      /** The radius of the dial's rim, where the circles come out, and how far the shadow of a circle reaches. */
+      layer: uniform(new Vector2(0, 1)),
       swell: uniform(1),
       /** 0 at rest, above 0 while the circle is on the picture: how strongly its rim bends, lights and shades. */
       open: uniform(0),
@@ -175,19 +177,19 @@ export class Engine {
       const ca = seenA(own.x).toVar();
       const cb = vec3(seenB(0.94, own.y).r, seenB(1, own.y).g, seenB(1.06, own.y).b).toVar();
       If(u.cut.greaterThan(0), () => {
-        // Each ring stands a hair above the one inside it: a lit lip, and a soft shadow below. They come and go with the circle, never in place.
-        const dark = float(1).sub(float(1).sub(inner).mul(exp(dOut.div(u.px.mul(26)).negate())).mul(0.26)).mul(ringOf(i).w).toVar();
-        const beside = float(1).sub(inner.mul(0.26)).mul(mix(ringOf(i.sub(1)).w, ringOf(i.add(1)).w, inner)).toVar();
-        const lift = mix(dOut.negate(), dIn, inner).div(u.px).sub(1.3).toVar();
-        const lip = exp(lift.mul(lift).negate()).mul(0.07).toVar();
+        // Each circle lies on the one before it and throws a wide, soft shadow outwards, so a ring runs from its own light into the dark
+        // beside the next one. The shadow deepens as the circle climbs away from the dial, so it never appears in place.
+        const cast = (k: N) => clamp(ringOf(k).z.sub(u.layer.x).div(u.layer.y.mul(1.5)), 0, 1).mul(0.62);
+        const dark = float(1).sub(exp(dIn.div(u.layer.y).negate()).mul(cast(i.add(1)))).mul(ringOf(i).w).toVar();
+        const beside = mix(ringOf(i.sub(1)).w.mul(float(1).sub(cast(i))), ringOf(i.add(1)).w, inner).toVar();
+        const lift = mix(dOut.negate(), dIn, inner).div(u.px).add(1.3).toVar();
+        const lip = exp(lift.mul(lift).negate()).mul(0.05).toVar();
         // One pixel either side of a cut the two rings mix, so the cut is a clean curve and not a staircase.
         const half = clamp(float(0.5).sub(min(dIn, dOut).div(1.6)), 0, 0.5).toVar();
         ca.assign(mix(ca.mul(dark), seenA(next.x).mul(beside), half));
         cb.assign(mix(cb.mul(dark), seenB(1, next.y).mul(beside), half));
         for (const c of [ca, cb]) c.addAssign(lip.mul(luma(c).mul(0.9).add(0.06)));
       });
-      const shade = exp(max(e, 0).div(w.mul(0.7)).negate()).mul(0.5).mul(u.open);
-      ca.mulAssign(float(1).sub(shade));
       const line = exp(e.negate().max(0).div(u.px.mul(1.6)).negate()).mul(0.12).add(rim.mul(rim).mul(0.03)).mul(u.open);
       cb.addAssign(line.mul(luma(cb).mul(0.9).add(0.1)));
       const useB = clamp(float(0.5).sub(e.div(1.5)), 0, 1).mul(step(1e-5, u.open)).mul(float(1).sub(u.pair)).toVar();
@@ -221,6 +223,8 @@ export class Engine {
     ring?: { w: number; swell: number; open: number };
     /** The rings both pictures are cut in, from the outside in: how far A and B are turned in each, its outer radius, and its light. */
     rings?: [a: number, b: number, r: number, light: number][];
+    /** The radius the circles come out at, and how far the shadow of one reaches. */
+    layer?: [from: number, reach: number];
     ripple?: { r: number; v: number };
   }) {
     const { u, tex, rings } = this.screen;
@@ -244,6 +248,7 @@ export class Engine {
     u.open.value = o.ring ? Math.max(1e-3, o.ring.open) : 0;
     u.lens.value = (o.ring?.w ?? 1) * dpr;
     u.cut.value = o.rings ? 1 : 0;
+    if (o.layer) u.layer.value.set(o.layer[0] * dpr, o.layer[1] * dpr);
     o.rings?.forEach(([a, b, r, light], i) => (rings.array[i] as Vector4).set(a, b, r * dpr, light));
     u.swell.value = o.ring?.swell ?? 1;
     u.ripple.value.set((o.ripple?.r ?? 0) * dpr, o.ripple?.v ?? 0);

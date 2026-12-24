@@ -51,7 +51,7 @@ body[data-mode='export'] #save { visibility: hidden; }
 /* Title */
 #title { position: absolute; left: 26px; bottom: 40px; max-width: min(46vw, 640px); color: var(--on); transition: opacity .5s, transform .7s var(--out); will-change: opacity, transform; }
 #name, #line { will-change: opacity, transform; }
-#name { transform-origin: 0 50%; font-weight: 560; font-stretch: 125%; font-size: clamp(44px, 6.4vw, 104px); line-height: .92; letter-spacing: -.045em; margin-left: -.04em; }
+#name { transform-origin: 0 50%; font-weight: 560; font-stretch: 125%; font-size: clamp(44px, 6.4vw, 104px); line-height: .92; text-transform: uppercase; letter-spacing: -.045em; margin-left: -.04em; }
 #line { margin-top: 14px; font-size: 16px; font-weight: 540; font-variant-numeric: tabular-nums; }
 #line button { margin-left: 16px; padding: 10px 0; font-weight: 620; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 body:not([data-mode='explore']) #title { opacity: 0; pointer-events: none; transform: translateY(14px); visibility: hidden; transition: opacity .25s, transform .5s, visibility 0s .5s; }
