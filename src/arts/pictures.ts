@@ -26,4 +26,8 @@ export const PICTURES = [
   'fold',
   'lathe',
   'braid',
+  'cord',
+  'rise',
+  'carve',
+  'frill',
 ];

@@ -410,6 +410,23 @@ In `/lab` on WebGL 2 all five close their loop, and tiles match a single pass to
 for the others. At 1200 × 750 on the software renderer, best of four: Braid 194 ms, Puff 245, Lathe 253, Fold 290, Groom 418, against 211 to 254 for
 Ribbon in the same runs. Groom is the slowest piece in the set beside Pane.
 
+## Four pieces in the owner's taste
+
+On 24 December 2026 the owner asked for "4 more now that you know my style". These were chosen by us from what had been kept and turned down: solid material with
+thickness, one structure across the whole screen, strong colour beside dark, soft forms with crisp edges, and movement that travels. They make 30.
+
+- **Cord**: three-strand ropes, laid one way and the other in turn. Each rolls on its axis, exactly three strands per loop.
+- **Rise**: round columns seen from above, pushed up by two waves. Pins and Cubes were removed because their colours changed in place; here the columns
+  themselves travel up and down, and the colour belongs to the height.
+- **Carve**: thick sheets with curved openings in deep steps. Four sheets close in per loop, each with its shadow and a lit cut edge.
+- **Frill**: rows of ruffled cloth, folds running left on one row and right on the next, with the inside of the cloth showing under the hem.
+
+All four close their loop in `/lab`, tiles match a single pass to within 1 level of 255, and WebGPU and WebGL 2 agree. At 1200 × 750 on the software renderer they
+take 192 to 240 ms, against 245 for Ribbon in the same run.
+
+A new artwork also needs its three quick changes and its phone framing in `src/app/moves.ts`, and a picture in `pieces.webp`. The five before these had been
+published without the first two, so Customise failed on them; that was found and fixed here.
+
 **Edges, 24 December 2026.** Wherever a piece is made of cells (ribs, blades, layers, panes, folds), the pixels a join runs through must be shared by
 both sides, about one and a half drawn pixels wide and half and half on the join itself. Reed had no sharing, Plume shared on one side
 only, Enamel shared its paint but not its shine. Pane, Pleat, Stack and Flip had the same fault and were fixed with them. `smoothstep` in `tsl.ts` is our own, as the
