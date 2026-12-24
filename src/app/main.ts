@@ -24,6 +24,7 @@ import { Rim, type Edge } from './rim';
 import { Sound } from './sound';
 import { Stage, toneBetween, toneOf, wrap, type Layout, type Panel, type Scene } from './stage';
 import { SHIFT, back, below, between as momentBetween, ramp, settle, type Body, type Cut, type Moment } from './shift';
+import { unlock } from './unlock';
 import { fold, type Face } from './fold';
 import { win } from './win';
 import {
@@ -1053,13 +1054,15 @@ async function boot() {
   }
 
   const filled = new WeakMap<HTMLElement, string>();
-  /** Put things on a screen, unless they are there already. */
-  function fill(el: HTMLElement, html: string) {
-    if (filled.get(el) === html) return;
+  /** Put things on a screen, unless they are there already. `turn` when it is the same device showing its other screen. */
+  function fill(el: HTMLElement, html: string, turn = false) {
+    const before = filled.get(el);
+    if (before === html) return;
     filled.set(el, html);
-    el.innerHTML = html;
+    if (turn && before && !stage.reduced) unlock(el, html, before);
+    else el.innerHTML = html;
   }
-  function screens() {
+  function screens(turn = false) {
     const list = document.querySelectorAll<HTMLElement>('.screen:not(.ghost)');
     const [desk, phone] = pairOf(),
       d = app.device;
@@ -1067,11 +1070,11 @@ async function boot() {
     const see = (x: Device, v: Overlay): Overlay => (x.views.some((q) => q.id === v) ? v : x.views[0].id);
     if (pairOn()) {
       fill(list[0], overlayHTML(desk, see(desk, app.view)));
-      fill(list[1], overlayHTML(phone, app.view));
+      fill(list[1], overlayHTML(phone, app.view), turn);
       stage.zones.wide = zoneOf(desk);
       stage.zones.tall = zoneOf(phone);
     } else {
-      fill(list[0], framing() ? overlayHTML(d, see(d, app.view)) : '');
+      fill(list[0], framing() ? overlayHTML(d, see(d, app.view)) : '', turn);
       fill(list[1], '');
       stage.zones[shapeOfDevice(d)] = zoneOf(d);
     }
@@ -1492,9 +1495,30 @@ async function boot() {
     const tag = [...el.attributes].find((a) => a.name.startsWith('data-'));
     return tag ? `[${tag.name}="${CSS.escape(tag.value)}"]` : el.matches('.more summary') ? '.more summary' : '#work';
   }
+  /** Which button of each row of choices is down, by the name of the row. */
+  const chosen = () =>
+    new Map(
+      [...sheet.querySelectorAll('.seg')].map((row) => [
+        row.getAttribute('aria-label'),
+        [...row.children].findIndex((b) => b.getAttribute('aria-pressed') === 'true'),
+      ]),
+    );
   function build() {
-    const at = footing();
+    const at = footing(),
+      were = chosen();
     rebuild();
+    // The line under a choice slides over from the last one. The buttons of a row are equally wide.
+    if (!stage.reduced)
+      for (const [name, i] of chosen()) {
+        const was = were.get(name) ?? -1;
+        if (was < 0 || i < 0 || was === i) continue;
+        const row = [...sheet.querySelectorAll('.seg')].find((r) => r.getAttribute('aria-label') === name)!;
+        row.children[i].animate([{ transform: `translateX(${(was - i) * 100}%)` }, { transform: 'none' }], {
+          duration: 420,
+          easing: 'cubic-bezier(0.22, 0.8, 0.24, 1)',
+          pseudoElement: '::after',
+        });
+      }
     if (at && !panel.hidden) ($(at, sheet) ?? $('#work', sheet))?.focus({ preventScroll: true });
   }
   function rebuild() {
@@ -1812,7 +1836,8 @@ async function boot() {
     } else if (d.view) {
       app.saved = null;
       app.view = d.view as Overlay;
-      screens();
+      screens(true);
+      place();
       build();
       judgeSoon(0);
     } else if (d.do === 'fold') {
@@ -3208,6 +3233,22 @@ async function boot() {
     menu.hidden = !on;
     menuButton.setAttribute('aria-expanded', String(on));
   };
+  /* The small i beside the name, as on the owner's other pieces: who made this. */
+  const credits = $('#credits'),
+    info = $('#info');
+  const showCredits = (on: boolean) => {
+    if (on) {
+      // The name is written in the colours of the artwork on show, those that can be read on this ground.
+      const seen = store.current.palette.filter((c) => contrast(luminance(c), luminance(tone.ground)) >= 3);
+      style($('.who', credits), {
+        '--name':
+          seen.length > 1 ? `linear-gradient(100deg, ${seen.join(', ')})` : 'linear-gradient(var(--ink), var(--ink))',
+      });
+    }
+    credits.hidden = !on;
+    attr(info, 'aria-expanded', String(on));
+  };
+  info.addEventListener('click', () => showCredits(!!credits.hidden));
   menuButton.addEventListener('click', () => {
     showMenu(!!menu.hidden);
     if (!menu.hidden) $('button', menu).focus({ preventScroll: true });
@@ -3216,6 +3257,7 @@ async function boot() {
     'pointerdown',
     (e) => {
       if (!menu.hidden && !(e.target as HTMLElement).closest('#menu, #more')) showMenu(false);
+      if (!credits.hidden && !(e.target as HTMLElement).closest('#credits, #info')) showCredits(false);
       if (!(e.target as HTMLElement).closest('#pieces, #now')) showPieces(false);
     },
     true,
@@ -3270,6 +3312,7 @@ async function boot() {
   addEventListener('focusin', (e) => {
     const el = e.target as HTMLElement;
     if (!menu.hidden && !el.closest('#menu, #more')) showMenu(false);
+    if (!credits.hidden && !el.closest('#credits, #info')) showCredits(false);
     if (!pieces.hidden && !el.closest('#pieces, #now')) showPieces(false);
   });
 
@@ -3368,6 +3411,9 @@ async function boot() {
       else if (!menu.hidden) {
         showMenu(false);
         menuButton.focus();
+      } else if (!credits.hidden) {
+        showCredits(false);
+        info.focus();
       } else if (!pieces.hidden) {
         showPieces(false);
         now.focus();

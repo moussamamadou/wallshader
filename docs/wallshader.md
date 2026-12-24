@@ -132,6 +132,11 @@ How it carries through:
 - One push on a trackpad turns one piece. The scrolling a trackpad adds after the fingers have left is let run out. A fresh
   push counts as soon as the next piece is nearly in place.
 - One turn of the shutter ring is one loop of the artwork.
+- **Lock Screen to Home Screen** in Save is one 0.75 s movement (the owner's request; before, it cut): the clock and what is under it lift away and
+  are gone before the widgets and apps come up, lowest row first, and the way back is the reverse. The camera, the bar at the foot and the
+  wallpaper never move. A tap half way turns it round from where it is. The line under the choice slides across. See `unlock.ts`.
+- **The i beside the name** opens a small Made by card, the pattern of the owner's other pieces (Groove, Brick Game). The name is written in the
+  colours of the artwork on show that reach 3 to 1 on the card. Escape, a press outside, or tabbing past it closes it.
 - **Sounds** (off until asked for) are those of Groove, the owner's other piece (the owner's request, after clicks, taps and paper): chimes in
   D major pentatonic with a 3.4 s echo over a chord that wakes and dies away. Another artwork is one soft chime a step or two along the scale, the
   loop ring is fainter ones, Random and a new device are a strum, pause and play are two notes down and up. All synthesised, nothing fetched, and
