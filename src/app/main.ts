@@ -148,7 +148,7 @@ async function boot() {
     return;
   }
   // A lost graphics device cannot be revived in place. Reopen once on WebGL 2, with the artwork intact.
-  (engine.renderer as any).onDeviceLost = (info: unknown) => {
+  engine.renderer.onDeviceLost = (info: unknown) => {
     console.warn('Graphics device lost', info);
     if (sessionStorage.getItem('wallshader.lost')) return;
     try {
@@ -1346,6 +1346,8 @@ async function boot() {
   let arrive: (() => void)[] = [];
   /** Wait for the change still travelling, and hurry it, so taps in quick succession flow into each other instead of cutting. */
   async function arrival() {
+    // It changes when the journey lands.
+    // oxlint-disable-next-line no-unmodified-loop-condition
     while (pending) {
       blending?.timeScale(3.5);
       await new Promise<void>((r) => arrive.push(r));
@@ -1460,9 +1462,9 @@ async function boot() {
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
   const row = (id: string) => {
     const p = paramOf(id);
-    const ends = (p as any).ends ? `, from ${(p as any).ends[0]} to ${(p as any).ends[1]}` : '';
+    const ends = 'ends' in p && p.ends ? `, from ${p.ends[0]} to ${p.ends[1]}` : '';
     const at = ((start(id) - p.min) / (p.max - p.min)) * 100;
-    return `<label class="row" data-param="${id}" title="Double-click to go back to the mark"><u style="left:${at.toFixed(2)}%"></u><span>${p.label}</span><output></output><input type="range" min="${p.min}" max="${p.max}" step="${(p as any).step ?? (p.max - p.min) / 400}" aria-label="${p.label}${ends}" /></label>`;
+    return `<label class="row" data-param="${id}" title="Double-click to go back to the mark"><u style="left:${at.toFixed(2)}%"></u><span>${p.label}</span><output></output><input type="range" min="${p.min}" max="${p.max}" step="${('step' in p ? p.step : undefined) ?? (p.max - p.min) / 400}" aria-label="${p.label}${ends}" /></label>`;
   };
   const seg = (name: string, items: [string, string][], current: string) =>
     `<div class="seg" role="group" aria-label="${name}">${items.map(([v, l]) => `<button type="button" data-${name.toLowerCase().replace(/\W/g, '')}="${v}" aria-pressed="${v === current}">${l}</button>`).join('')}</div>`;
@@ -2371,7 +2373,7 @@ async function boot() {
         if (await ex.save(f.blob, f.name)) kept++;
         await new Promise((r) => setTimeout(r, 350));
       }
-      (window as any).__lastExport = out;
+      Object.assign(window, { __lastExport: out });
       if (!kept) {
         say('Not saved. The file is only a press away if you change your mind.');
         return;
@@ -3202,7 +3204,7 @@ async function boot() {
       if (app.mode === 'kept') build();
     },
     link: async () => {
-      if ((window as any).claude?.use) {
+      if ((window as { claude?: { use?: unknown } }).claude?.use) {
         say('This preview cannot carry a link. Add it to your favourites instead.');
         return;
       }
@@ -3549,7 +3551,7 @@ async function boot() {
   );
   judgeSoon(150);
   wake();
-  (window as any).__wallshader = { stage, store, engine, app, go, dial, part };
+  Object.assign(window, { __wallshader: { stage, store, engine, app, go, dial, part } });
 }
 
 void boot();

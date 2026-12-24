@@ -1,0 +1,4 @@
+# Cloudflare Pages response headers.
+# Built files carry a hash in their name and never change, so browsers can keep them for a year.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

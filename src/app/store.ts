@@ -216,7 +216,9 @@ export class Store {
     this.committed = copyDoc(start);
     this.docs.set(start.art, start);
     try {
-      this.favourites = JSON.parse(localStorage.getItem(KEY) ?? '[]').filter((f: any) => f?.code && decodeDoc(f.code));
+      this.favourites = JSON.parse(localStorage.getItem(KEY) ?? '[]').filter(
+        (f: { code?: string } | null) => f?.code && decodeDoc(f.code),
+      );
     } catch {
       /* storage unavailable */
     }

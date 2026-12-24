@@ -321,7 +321,7 @@ export class Dial {
   private text(str: string, cx: number, cy: number, r: number, a: number, color: string) {
     const g = this.g;
     g.font = '600 17px "Mona Sans Variable", system-ui, sans-serif';
-    (g as any).fontStretch = 'expanded';
+    g.fontStretch = 'expanded';
     g.fillStyle = color;
     g.textAlign = 'center';
     g.textBaseline = 'alphabetic';

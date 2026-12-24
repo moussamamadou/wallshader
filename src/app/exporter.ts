@@ -308,7 +308,9 @@ export async function save(blob: Blob, name: string): Promise<boolean> {
       return true;
     } catch (e) {
       if ((e as { code?: string })?.code === 'declined') return false;
-      throw new Error('This browser view could not save the file. Open Wallshader on a computer to save it.');
+      throw new Error('This browser view could not save the file. Open Wallshader on a computer to save it.', {
+        cause: e,
+      });
     }
   }
   const a = document.createElement('a');
