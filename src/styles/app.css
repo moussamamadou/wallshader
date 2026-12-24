@@ -698,7 +698,10 @@ body.apart .screen:nth-child(2) {
   opacity: 0;
 }
 .screen {
-  transition: opacity 0.3s;
+  outline: 2px solid transparent;
+  transition:
+    opacity 0.3s,
+    outline-color 0.25s;
   transform-origin: 0 0;
   will-change: opacity, transform;
 }
@@ -1406,6 +1409,11 @@ body[data-mode='export'] #screens {
 body.settled:not(.placing) .screen .os {
   opacity: 1;
 }
+/* While one device becomes another, everything keeps the time of the movement itself. */
+.shifting .screen,
+body.settled .shifting .screen .os {
+  transition: none;
+}
 .inked .os :is(.day, .time, .stack, .os-status, .menubar, .glance) {
   color: #14120e;
 }
@@ -1429,7 +1437,9 @@ body.settled:not(.placing) .screen .os {
   will-change: opacity;
 }
 .screen.odd::before,
-.screen.odd::after {
+.screen.odd::after,
+.shifting .screen::before,
+.shifting .screen::after {
   opacity: 0;
 }
 #rim {

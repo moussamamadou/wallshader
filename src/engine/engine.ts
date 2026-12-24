@@ -159,6 +159,11 @@ export class Engine {
       rf: uniform(new Vector4()),
       cornerF: uniform(new Vector2()),
       dim: uniform(0),
+      /** While one device becomes another: how far A stands out, how far the picture around it has given way to the ground, and the gap round B. */
+      lit: uniform(1),
+      fadeA: uniform(1),
+      bare: uniform(0),
+      gap: uniform(1),
       ground: uniform(new Vector3()),
       grain: uniform(new Vector2()),
       cell: uniform(1),
@@ -245,7 +250,8 @@ export class Engine {
       const da = box(px, u.ra, u.corner.xy);
       const inA = clamp(float(0.5).sub(da), 0, 1);
       const pa = develop(col, px, mix(u.grain.x, u.grain.y, max(useB, melted)), u.cell).toVar();
-      const around = clamp(box(px, u.rf, u.cornerF).add(0.5), 0, 1).mul(u.dim);
+      const beside = clamp(box(px, u.rf, u.cornerF).add(0.5), 0, 1).toVar();
+      const around = max(beside, u.lit.oneMinus()).mul(u.dim);
       pa.assign(
         mix(
           pa,
@@ -264,9 +270,10 @@ export class Engine {
       const inB = clamp(float(0.5).sub(db), 0, 1).mul(u.pair).mul(u.fadeB);
       const gutter = clamp(float(0.5).sub(db.sub(u.px.mul(9))), 0, 1)
         .mul(u.pair)
-        .mul(u.fadeB);
+        .mul(u.fadeB)
+        .mul(u.gap);
       const g = u.ground.add(hash21(px).sub(0.5).div(255));
-      const page = mix(g, pa, inA);
+      const page = mix(g, pa, inA.mul(u.fadeA).mul(beside.mul(u.bare).oneMinus()));
       return vec4(mix(mix(page, g, gutter), pb, inB), 1);
     })();
     this.screen = { quad: new QuadMesh(mat), u, tex: [ta, tb] };
@@ -283,6 +290,11 @@ export class Engine {
     flash: number;
     focus?: Rect;
     dim?: number;
+    /** While one device becomes another: how far A stands out from the picture, or from the ground, and how far that picture has gone. */
+    lit?: number;
+    fadeA?: number;
+    bare?: number;
+    gap?: number;
     /** While the picture changes: the circle B is seen through, how far its shadow reaches, how far A and B are turned, and the size of B. */
     change?: {
       r: number;
@@ -307,6 +319,10 @@ export class Engine {
     u.pair.value = o.b ? 1 : 0;
     u.fadeB.value = o.fadeB ?? 1;
     u.dim.value = o.dim ?? 0;
+    u.lit.value = o.lit ?? 1;
+    u.fadeA.value = o.fadeA ?? 1;
+    u.bare.value = o.bare ?? 0;
+    u.gap.value = o.gap ?? 1;
     if (o.focus) {
       put(u.rf, o.focus);
       u.cornerF.value.set((o.focus.l ?? o.focus.r) * dpr, o.focus.r * dpr);

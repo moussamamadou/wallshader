@@ -7,7 +7,9 @@ export interface Edge {
   bezel: number;
   rim: number;
   metal: string;
-  spine: boolean;
+  /** How far the spine stands out, from 0 to 1. */
+  spine: number;
+  alpha?: number;
 }
 
 /**
@@ -36,7 +38,9 @@ export class Rim {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, win.w, win.h);
     this.clean = !list.length;
-    for (const { rect: r, bezel, rim, metal, spine } of list) {
+    for (const { rect: r, bezel, rim, metal, spine, alpha = 1 } of list) {
+      if (alpha <= 0) continue;
+      g.globalAlpha = alpha;
       const box = (by: number) => {
         const right = r.r && r.r + by,
           left = (r.l ?? r.r) && (r.l ?? r.r) + by;
@@ -57,10 +61,10 @@ export class Rim {
       g.globalCompositeOperation = 'source-over';
       ring(edge, metal);
       ring(bezel, '#08080a');
-      if (!spine) continue;
-      const w = r.h * 0.019,
+      if (spine < 0.01) continue;
+      const w = r.h * 0.019 * spine,
         x = r.x - edge - w,
-        round = r.h * 0.014,
+        round = Math.min(w, r.h * 0.014),
         fade = g.createLinearGradient(x, 0, x + w, 0);
       fade.addColorStop(0, metal);
       fade.addColorStop(0.6, '#151518');
@@ -70,5 +74,6 @@ export class Rim {
       g.roundRect(x, r.y + r.h * 0.001, w, r.h * 0.998, [round, 0, 0, round]);
       g.fill();
     }
+    g.globalAlpha = 1;
   }
 }
