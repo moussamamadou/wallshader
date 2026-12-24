@@ -1047,6 +1047,7 @@ async function boot() {
   function build() {
     const def = store.def;
     panel.hidden = app.mode === 'explore';
+    if (!app.saved || app.mode !== 'export') sheet.classList.remove('done');
     if (app.mode === 'explore') return;
     const top = $('.scroll', sheet)?.scrollTop ?? 0;
     if (app.mode === 'create') {
@@ -1559,7 +1560,19 @@ async function boot() {
         duo ? 'duo' : both ? 'both' : isPhone(d) ? 'phone' : d.kind === 'desktop' || d.kind === 'wide' ? 'desktop' : '',
       )}
       ${
-        tall || duo || both
+        both
+          ? seg(
+              'Side',
+              [
+                ['1', 'Adjust phone'],
+                ['0', 'Adjust desktop'],
+              ],
+              String(app.side),
+            )
+          : ''
+      }
+      ${
+        (both ? app.side : tall || duo)
           ? seg(
               'View',
               [
@@ -1580,21 +1593,14 @@ async function boot() {
               ],
               d.id,
             )
-          : both
-            ? seg(
-                'Side',
-                [
-                  ['1', 'Adjust phone'],
-                  ['0', 'Adjust desktop'],
-                ],
-                String(app.side),
-              )
-            : ''
+          : ''
       }
+      <div class="framing">
       <h4>Drag the picture to place it <button type="button" data-do="recentre" aria-label="Reset the position and zoom" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v5h5M5.5 10a7.5 7.5 0 1 1-1 5"/></svg>Reset</button></h4>
       ${row('zoom')}
       <button type="button" class="switch" id="calm" data-do="calm" aria-pressed="false"${clockless(subject()) ? ' hidden' : ''}><span>Darken behind the ${under(subject())}</span><i></i></button>
       <p id="reading"></p>
+      </div>
       <div class="part"></div>
       ${seg('Kind', [['still', 'Still'], ['loop', 'Loop'], ...(tall || app.pair ? [['live', 'Live Photo'] as [string, string]] : [])], app.kind)}
       <div class="note before"></div>
@@ -1689,11 +1695,23 @@ async function boot() {
       .map((x, i) => {
         const n = of[i],
           c = kind === 'loop' ? clipSize(x) : x;
-        return `<li><span>${n.id === 'custom' || n.name === sizeName(n) ? n.name : /iPhone/.test(sizeName(n)) ? sizeName(n) : `${n.name}, ${sizeName(n)}`}</span><span>${c.w} × ${c.h} · ${form}</span></li>`;
+        // A clip is not for an iPhone, so it is named by the shape of the screen alone.
+        const name =
+          kind === 'loop' && (n.kind === 'iphone' || n.kind === 'duo')
+            ? n.kind === 'iphone'
+              ? 'Phone'
+              : `Foldable, ${n.id === 'duo' ? 'closed' : 'open'}`
+            : n.id === 'custom' || n.name === sizeName(n)
+              ? n.name
+              : /iPhone/.test(sizeName(n))
+                ? sizeName(n)
+                : `${n.name}, ${sizeName(n)}`;
+        return `<li><span>${name}</span><span>${c.w} × ${c.h} · ${form}</span></li>`;
       })
       .join('');
     before.innerHTML = '';
     after.innerHTML = app.saved ?? '';
+    sheet.classList.toggle('done', !!app.saved);
     if (kind === 'still') {
       label.textContent = app.pair ? 'Save both wallpapers' : 'Save wallpaper';
       const ok = t.every((x) => exporter!.canHold(x.w, x.h));

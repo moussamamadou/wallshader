@@ -62,6 +62,7 @@ nothing counts real taps.
 - **Every slider has a mark where it starts.** A double click or double tap, or Backspace, puts one back. Reset all sliders, and Reset beside the
   position, show only when there is something to put back.
 - **Both** saves two screens and adjusts one at a time: the outlined one, chosen by touching it or in the panel.
+  Lock and Home belong to the phone, so they show only while the phone is the one adjusted.
 - **On a phone, Save shows the whole wallpaper above the sheet.** Hiding the controls gives it the whole screen. The Customise sheet has a
   handle to pull it down by; the cross only ever closes.
 - After a save the button says so, then offers to save again. A change to the picture or the moment makes it Save once more.

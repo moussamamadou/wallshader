@@ -2135,6 +2135,18 @@ body.zen #art {
   .scroll {
     padding: 0 18px 22px;
   }
+  /* What has just been said takes the place of the framing. Touching the picture, or any choice, brings it back. */
+  .done :is(.framing, .part, .before, .takes, .more) {
+    display: none;
+  }
+  .done .part + .seg {
+    margin-top: 10px;
+  }
+  /* What runs under the button fades out instead of being cut. */
+  body[data-mode='export'] .scroll {
+    padding-bottom: 30px;
+    mask-image: linear-gradient(#000 calc(100% - 26px), transparent);
+  }
   .foot {
     padding: 10px 18px max(12px, env(safe-area-inset-bottom));
   }
