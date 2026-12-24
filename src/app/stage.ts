@@ -74,8 +74,8 @@ export class Stage {
   onFrame?: (moving: boolean) => void;
   /** How far the dial itself turns from one piece to the next, in radians. The rings of the picture turn by the same angle, as if geared to it. */
   geared: () => number = () => 0.3;
-  /** Each ring: where it is, where the dial says it should be, and the glint on its lip as it locks. */
-  private rings: { p: number; v: number; due: number; lit: number }[];
+  /** Each ring: where it is, and where the dial says it should be. */
+  private rings: { p: number; v: number; due: number }[];
   /** The dial's place at the last step, so a jump of the hand is shared out over the frame. */
   private was: number;
   private vx = 0;
@@ -96,7 +96,7 @@ export class Stage {
 
   constructor(readonly engine: Engine, private store: Store, private sound: Sound, start: number) {
     this.x = this.was = this.target = this.announced = start;
-    this.rings = Array.from({ length: RINGS }, () => ({ p: start, v: 0, due: start, lit: 0 }));
+    this.rings = Array.from({ length: RINGS }, () => ({ p: start, v: 0, due: start }));
     store.on(() => this.poke());
     if (this.reduced) { this.playing = false; this.flow = 0; }
   }
@@ -177,8 +177,6 @@ export class Stage {
     this.send(0.8, 1.3);
   }
 
-  private get lit() { return this.rings.some((b) => b.lit > 0.01); }
-
   /** Where ring `i` belongs when the dial stands at `x`. */
   private due(i: number, x: number) {
     const lo = Math.floor(x + 1e-6), t = clamp((x - lo - ((1 - TURN) * i) / (RINGS - 1)) / TURN, 0, 1);
@@ -206,8 +204,7 @@ export class Stage {
         if (Number.isInteger(b.due) && due !== b.due && this.rings.every((o) => Number.isInteger(o.due))) this.sound.detent();
         b.v += (k * (due - b.p) + 2 * Math.sqrt(k) * 0.8 * (pace - b.v)) * h;
         b.p += b.v * h; b.due = due;
-        b.lit *= Math.exp(-h * 7);
-        if (locks) { b.lit = 1; if (this.rings.every((o) => o.due === due)) this.sound.lock(); else this.sound.notch(i); }
+        if (locks) { if (this.rings.every((o) => o.due === due)) this.sound.lock(); else this.sound.notch(i); }
       });
     }
     if (this.dragging) this.vx = (hand - from) / Math.max(dt, 0.004);
@@ -237,7 +234,7 @@ export class Stage {
     if (this.hold || document.hidden) { this.frameMs = 16; return; }
     const dt = Math.min(raw / 1000, 0.05);
     const turning = this.turning;
-    const busy = turning || this.lit || this.ripple.v > 0.001 || this.flash.v > 0.001;
+    const busy = turning || this.ripple.v > 0.001 || this.flash.v > 0.001;
     // After a while untouched, half the frame rate keeps phones cool. Nobody watching a slow drift can tell.
     const calm = !busy && this.dirty <= 0 && t - this.idleAt > 25_000 && raw < 24;
     if (calm) { this.skip = !this.skip; if (this.skip) { this.last = t - raw; return; } }
@@ -303,7 +300,7 @@ export class Stage {
       const span = far - l.R, reach = (i: number) => l.R + span * ringAt(i + 1);
       const gap = this.rings.map((_, i) => Math.min(this.geared(), (0.56 * l.w) / reach(i)));
       const turns = this.rings.map((b) => clamp(b.p - lo, -0.6, 1.6));
-      const lock = turning || this.lit ? { from: l.R, span, rings: this.rings.map((b, i): [number, number, number] => [turns[i] * gap[i], (turns[i] - 1) * gap[i], b.lit]) } : undefined;
+      const lock = turning ? { from: l.R, span, rings: gap.map((g, i): [number, number] => [turns[i] * g, (turns[i] - 1) * g]) } : undefined;
       // Two pictures at once cost twice as much, so both are drawn smaller. As soon as only one shows, it is sharp again while it still moves.
       const whole = !ring || r < near - 2 ? 0 : r - w > far ? 1 : -1;
       const share = whole < 0 ? 0.75 : 1;

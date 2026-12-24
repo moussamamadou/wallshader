@@ -75,6 +75,9 @@ How it carries through:
   once, the dial stopped at 0.3 s, the circle at 0.75 s, the last ring at 1.1 s, and the closing click came at 1.4 s. Now the first ring sets
   off with the dial, the title changes as the circle passes it, and the last ring, the dial and the click land together at 0.85 s. Under a
   finger the picture follows the hand with no delay. On a wide screen a ring turns by the same angle as the dial, as if geared to it.
+- Nothing of the change may stay behind. A light on each ring as it locked was tried and removed on 24 December 2026: it only faded while the
+  dial moved, so one line stayed on the picture for good and kept a held picture redrawing. After a turn, the picture must match the same
+  picture drawn clean, pixel for pixel, and a held picture must not redraw at all.
 - One push on a trackpad turns one piece. The scrolling a trackpad adds after the fingers have left is let run out.
 - One turn of the shutter ring is one loop of the artwork.
 - Holding stops on the exact frame on screen, and the ring becomes a time scale to scrub. Only playing
