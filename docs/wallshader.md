@@ -55,8 +55,9 @@ nothing counts real taps.
   playing and time once held, so the same drag did two things.
 - **The artworks have their own switcher**, in the header over the dial, in every mode: back, forward, and a list of them all. A swipe or a
   scroll on the picture also changes artwork, playing or held, and the moment is kept. This replaces Browse artworks, which moved about.
-- **One row by the dial** holds what is done again and again: Undo, Redo and Random, then Keep and Favourites with its count. On a
-  broad window it stands inside the ring; elsewhere just over it, or over the sheet. Undo and Redo are dimmed when there is nothing to do.
+- **One row by the dial** holds what is done again and again: Undo, Redo and Random, then Keep and Favourites with its count. It is
+  one pill just over the ring, or over the sheet, on every size of window, so the ring holds only time, Customise, Freeze and Save. It was
+  inside the ring on broad windows, where it sank below the pills and crowded the curve. Undo and Redo are dimmed when there is nothing to do.
 - **Customise and Save** are filled pills either side of Freeze. Save is the bright one.
 - **Shape steps stack.** Each thumbnail carries a plus or a minus for the way the next tap goes.
 - **Every slider has a mark where it starts.** A double click or double tap, or Backspace, puts one back. Reset all sliders, and Reset beside the

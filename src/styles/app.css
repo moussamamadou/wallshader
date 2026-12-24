@@ -538,42 +538,13 @@ body:is(.boot, .idle) #quick {
   opacity: 0;
   visibility: hidden;
 }
-@media (max-width: 1359px) {
-  /* The time under the finger is told where the row stands. */
-  body.scrubbing #quick {
-    opacity: 0;
-  }
+/* The time under the finger is told where the row stands. */
+body.scrubbing #quick {
+  opacity: 0;
 }
 @media (min-width: 821px) {
   body[data-mode='export'] #quick {
     bottom: 20px;
-  }
-}
-/* A broad dial has room for the row inside its ring, either side of the pills. */
-@media (min-width: 1360px) {
-  body:not([data-mode='export']) #quick {
-    bottom: 4px;
-    padding: 0;
-    gap: 320px;
-    background: none;
-    pointer-events: none;
-  }
-  body:not([data-mode='export']) #quick > div {
-    width: 142px;
-    margin: 0;
-    padding: 0;
-    box-shadow: none;
-  }
-  body:not([data-mode='export']) #quick > div:first-child {
-    justify-content: flex-end;
-  }
-  body:not([data-mode='export']) #quick button {
-    pointer-events: auto;
-    min-width: 46px;
-    height: 46px;
-    margin: 0;
-    padding: 0 2px;
-    gap: 2px;
   }
 }
 /* Of two screens, the one the controls act on */
