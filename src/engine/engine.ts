@@ -69,6 +69,13 @@ const develop = (lin: N, pixel: N, grain: N, cell: N): N => {
 
 /** How much of the circle's edge the two pictures share, ahead of its middle and behind it, as a share of how far it reaches that way. */
 export const BLEND = [0.07, 0.2] as const;
+/** The circles of a change, first to last: how dark the edge gets, and how light the next picture is until that circle has passed. */
+export const CIRCLES = [
+  { edge: 0.9, until: 0 },
+  { edge: 0.75, until: 0.55 },
+  { edge: 0.72, until: 0.7 },
+];
+
 export class Engine {
   renderer!: WebGPURenderer;
   backend: 'WebGPU' | 'WebGL 2' = 'WebGPU';
@@ -165,6 +172,8 @@ export class Engine {
       /** The circle the next picture comes in through: the radius of its middle, and how far its edge fades on either side of that. */
       edge: uniform(0),
       fade: uniform(new Vector2(1, 1)),
+      /** From one circle to the next. */
+      gap: uniform(1),
       /** How far A and B are turned about the dial, and how much larger B still is. */
       turn: uniform(new Vector2()),
       swell: uniform(1),
@@ -212,15 +221,26 @@ export class Engine {
       const ca = ta.sample(at(u.over[0], u.centre.add(turned(from, u.turn.x)))).rgb;
       const cb = tb.sample(at(u.over[1], u.centre.add(turned(from.div(u.swell), u.turn.y)))).rgb;
 
-      // A circle about the dial's own centre, with the next picture inside it and the last one outside. Its edge is one wide, dark gradient and
-      // never a line: the last picture sinks into it, the next one comes out of it, and they change places where it is darkest.
+      // Circles about the dial's own centre, one behind the other. The next picture is inside the first and the last one outside. Each edge is a
+      // soft dark gradient and never a line: wide ahead of it and short behind, so the circle stands out against it. The first is the darkest,
+      // and the pictures change places there.
       const ahead = r.sub(u.edge).toVar();
       const x = ahead.div(select(ahead.greaterThan(0), u.fade.x, u.fade.y)).toVar();
       const useB = smoothstep(-BLEND[1], BLEND[0], x).oneMinus().mul(u.open).mul(float(1).sub(u.pair)).toVar();
-      const deep = pow(clamp(x.mul(x).oneMinus(), 0, 1), 2)
-        .mul(u.open)
+      const hill = (x: N) => pow(clamp(x.mul(x).oneMinus(), 0, 1), 2);
+      const light = hill(x).mul(CIRCLES[0].edge).oneMinus().toVar();
+      CIRCLES.slice(1).forEach(({ edge, until }, i) => {
+        // Until this circle has passed, the next picture is dimmer. Its shadow ends at the circle before it, so the last picture only has one on it.
+        const past = ahead.add(u.gap.mul(i + 1)).toVar();
+        const before = mix(1, until, useB).mul(hill(past.div(u.gap)).mul(edge).oneMinus());
+        const after = hill(past.div(u.fade.y.mul(0.7)))
+          .mul(1 - until * (1 - edge))
+          .oneMinus();
+        light.mulAssign(select(past.greaterThan(0), before, after));
+      });
+      const col = mix(ca, cb, useB)
+        .mul(mix(1, light, u.open))
         .toVar();
-      const col = mix(ca, cb, useB).mul(deep.mul(0.9).oneMinus()).toVar();
       col.addAssign(swell.mul(col.mul(0.5).add(0.02)));
       col.addAssign(u.flash.mul(col.mul(0.9).add(0.03)));
 
@@ -266,7 +286,13 @@ export class Engine {
     focus?: Rect;
     dim?: number;
     /** While the picture changes: the circle B is seen through, how far its edge fades either way, how far A and B are turned, and the size of B. */
-    change?: { r: number; fade: [ahead: number, behind: number]; turn: [a: number, b: number]; swell: number };
+    change?: {
+      r: number;
+      fade: [ahead: number, behind: number];
+      gap: number;
+      turn: [a: number, b: number];
+      swell: number;
+    };
     ripple?: { r: number; v: number };
   }) {
     const { u, tex } = this.screen;
@@ -294,6 +320,7 @@ export class Engine {
     u.edge.value = (o.change?.r ?? 0) * dpr;
     const [ahead, behind] = o.change?.fade ?? [1, 1];
     u.fade.value.set(ahead * dpr, behind * dpr);
+    u.gap.value = (o.change?.gap ?? 1) * dpr;
     u.turn.value.set(...(o.change?.turn ?? [0, 0]));
     u.swell.value = o.change?.swell ?? 1;
     u.ripple.value.set((o.ripple?.r ?? 0) * dpr, o.ripple?.v ?? 0);

@@ -1,7 +1,7 @@
 import gsap from 'gsap';
 import { ARTS } from '../arts';
 import { hexToOklab, hexToRgb, mixHex, oklabToHex, contrast, luminance, type RGB } from '../engine/color';
-import { BLEND, Engine, type Rect } from '../engine/engine';
+import { BLEND, CIRCLES, Engine, type Rect } from '../engine/engine';
 import type { Zone } from './exporter';
 import type { Look } from '../engine/types';
 import { lookOf, type Doc, type Store } from './store';
@@ -10,16 +10,18 @@ import { win } from './win';
 
 const N = ARTS.length;
 /*
- * One clock. Where the dial stands, `x`, decides where everything else is: the circle, how far the pictures have turned, the title, the colours
+ * One clock. Where the dial stands, `x`, decides where everything else is: the circles, how far the pictures have turned, the title, the colours
  * and the clicks. Nothing trails behind on a timer of its own, so it all starts together, follows a hand exactly and lands on the same beat.
  */
-/** The circle comes out just after the dial starts and is gone just before it lands. */
+/** The first circle comes out just after the dial starts and the last is gone just before it lands. */
 const LEAD = 0.015;
-/** The dial covers most of its way early and then eases in. Undoing most of that lets the circle climb at an even pace until it lands. */
+/** The dial covers most of its way early and then eases in. Undoing most of that lets the circles climb at an even pace until it lands. */
 const even = (f: number) => f * 0.4 + (1 - Math.sqrt(1 - f)) * 0.6;
-/** How far the dark reaches ahead of the circle and behind it, as shares of the whole journey. Short behind, so the circle stands out against it. */
+/** How far the dark reaches ahead of the first circle and behind it, as shares of the whole journey. Short behind, so the circle stands out against it. */
 const AHEAD = 0.7,
-  BEHIND = 0.28;
+  BEHIND = 0.2,
+  /** From one circle to the next. They keep this distance the whole way, so they move at one speed. */
+  GAP = 0.34;
 export const wrap = (i: number, n = N) => ((i % n) + n) % n;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
@@ -264,7 +266,7 @@ export class Stage {
       if (this.dragging) this.x = from + (hand - from) * (s / steps);
       else {
         // It arrives with a little speed left and stops dead on the mark, the way a detent catches. That stop is the beat the rest lands on.
-        const k = 42,
+        const k = 38,
           left = this.target - this.x;
         this.vx += (k * left - 2 * Math.sqrt(k) * 0.86 * this.vx) * h;
         this.x += this.vx * h;
@@ -301,16 +303,17 @@ export class Stage {
   }
 
   /**
-   * The change now: the piece the dial comes from and the one it goes to, how far it has come, and the circle between the two pictures.
-   * `r` is the middle of its edge and `fade` how far the edge reaches either way. It leaves from under the rim of the dial and goes up past the
-   * last corner, on the way back as on the way forward.
+   * The change now: the piece the dial comes from and the one it goes to, how far it has come, and the circles between the two pictures.
+   * `r` is the edge of the first, `gap` how far each follows the one before, and `fade` how far the dark reaches ahead of the first and behind each.
+   * They leave from under the rim of the dial and go up past the last corner, on the way back as on the way forward.
    */
   front() {
     const l = this.layout,
       { f, go } = this.train();
     const far = Math.hypot(Math.max(l.cx - l.x, l.x + l.w - l.cx), l.cy - l.y),
       near = l.R - 6 - this.sunk();
-    const fade: [ahead: number, behind: number] = [(far - near) * AHEAD, (far - near) * BEHIND];
+    const fade: [ahead: number, behind: number] = [(far - near) * AHEAD, (far - near) * BEHIND],
+      gap = (far - near) * GAP;
     return {
       from: this.base,
       to: this.base + this.way,
@@ -320,7 +323,8 @@ export class Stage {
       far,
       near,
       fade,
-      r: near - fade[0] + (far - near + fade[0] + fade[1]) * go,
+      gap,
+      r: near - fade[0] + (far - near + fade[0] + fade[1] + gap * (CIRCLES.length - 1)) * go,
     };
   }
 
@@ -415,7 +419,7 @@ export class Stage {
     const q = live ? this.q : 1;
     const scale = this.dpr * q;
     const turning = this.turning;
-    const { from, to, way, f, go, far, near, fade, r } = this.front();
+    const { from, to, way, f, go, far, near, fade, gap, r } = this.front();
     /** `k` is the share of full resolution, `past` how much more picture to draw left, right, and above and below, for the turning to use. */
     const draw = (s: 0 | 1, r: { w: number; h: number }, doc: Doc, k = 1, past?: [number, number, number]) => {
       const w = Math.max(2, r.w),
@@ -451,9 +455,9 @@ export class Stage {
       const A = this.store.docFor(ARTS[wrap(from)].id),
         B = this.store.docFor(ARTS[wrap(to)].id);
       // Both pictures turn with the dial, as if geared to it. Where the screen is narrow they turn less, as there is less picture beside it to turn in.
-      const gap = Math.min(this.geared(), (0.56 * l.w) / far) * way,
-        turn: [number, number] = [f * gap, (f - 1) * gap];
-      const change = go > 0 ? { r, fade, turn, swell: 1 + (1 - go) * 0.05 } : undefined;
+      const angle = Math.min(this.geared(), (0.56 * l.w) / far) * way,
+        turn: [number, number] = [f * angle, (f - 1) * angle];
+      const change = go > 0 ? { r, fade, gap, turn, swell: 1 + (1 - go) * 0.05 } : undefined;
       // Two pictures at once cost twice as much, so both are drawn smaller. As soon as only one shows, it is sharp again while it still moves.
       const whole = !change || r + fade[0] * BLEND[0] < near - 2 ? 0 : r - fade[1] * BLEND[1] > far ? 1 : -1;
       const share = whole < 0 ? 0.75 : 1;
