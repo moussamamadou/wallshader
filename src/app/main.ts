@@ -244,8 +244,8 @@ async function boot() {
   function pairRects([desk, phone] = pairOf()): { a: Rect; b: Rect } {
     const a = zone();
     const pad = small() ? 14 : 48;
-    // The phone wears a ring when it is the one being adjusted, and the column of buttons stands beside it.
-    const area = { x: a.x + pad, y: a.y, w: a.w - pad * 2 - (column() ? 20 : 0), h: a.h };
+    // The phone reaches further than a desktop alone, and the column of buttons stands beside it.
+    const area = { x: a.x + pad, y: a.y, w: a.w - pad * 2 - (column() ? 14 : 0), h: a.h };
     const d = fit(area, aspectOf(desk), 0.96);
     const ph = Math.min(area.h * 0.94, d.h * (small() ? 1.02 : 0.9)),
       pw = ph * aspectOf(phone);
@@ -392,6 +392,14 @@ async function boot() {
     trial && doc === store.current && trial.doc.art === doc.art && app.mode === 'create'
       ? between(doc, trial.doc, trial.k)
       : doc;
+  /** Whether one look can't be reached from another by sliding numbers: another arrangement, or another count of something. */
+  const recast = (a: Doc, b: Doc) =>
+    a.seed !== b.seed || store.def.params.some((p) => p.step && a.params[p.id] !== b.params[p.id]);
+  stage.iris = (doc) => {
+    if (!trip?.spot || trip.to.art !== doc.art) return null;
+    const { from, to, k, inward, spot } = trip;
+    return { ...spot, outer: inward ? to : from, inner: inward ? from : to, v: inward ? 1 - k : k };
+  };
   /** What cannot be passed through in steps, such as a number of ribbons or the arrangement, melts from one picture into the other. */
   stage.melt = (doc) => {
     const t =
@@ -400,11 +408,7 @@ async function boot() {
         ? { from: doc, to: trial.doc, k: trial.k, inward: false }
         : null);
     if (!t || t.to.art !== doc.art || t.k <= 0 || t.k >= 1) return null;
-    if (
-      t.from.seed === t.to.seed &&
-      store.def.params.every((p) => !p.step || t.from.params[p.id] === t.to.params[p.id])
-    )
-      return null;
+    if (!recast(t.from, t.to)) return null;
     return { a: between(t.from, t.to, t.k, t.from), b: between(t.from, t.to, t.k, t.to), v: t.k, inward: t.inward };
   };
   function tryOn(to: Doc | null) {
@@ -1334,7 +1338,7 @@ async function boot() {
   let blending: gsap.core.Tween | undefined;
   let pending: Doc | null = null;
   /** The journey itself, for the picture. */
-  let trip: { from: Doc; to: Doc; k: number; inward: boolean } | null = null;
+  let trip: { from: Doc; to: Doc; k: number; inward: boolean; spot?: { x: number; y: number } } | null = null;
   let arrive: (() => void)[] = [];
   /** Wait for the change still travelling, and hurry it, so taps in quick succession flow into each other instead of cutting. */
   async function arrival() {
@@ -1387,7 +1391,7 @@ async function boot() {
     n.palette = to.palette.map((c, i) => mixHex(from.palette[i], c, k)) as Palette;
     return n;
   }
-  function blend(to: Doc, seconds = 0.6) {
+  function blend(to: Doc, seconds = 0.6, by?: string) {
     // Start from what is on screen, which may already be the edit itself.
     const from = copyDoc(shown(store.current));
     if (trial) {
@@ -1401,19 +1405,21 @@ async function boot() {
       landed();
       return;
     }
-    travel(from, to, seconds, false);
+    travel(from, to, seconds, false, by);
   }
-  function travel(from: Doc, to: Doc, seconds: number, inward: boolean) {
+  /** A button `by` which a whole new picture came opens it out of itself, and an undo closes it back in. */
+  function travel(from: Doc, to: Doc, seconds: number, inward: boolean, by?: string) {
     landShift();
     pending = to;
-    const t = (trip = { from, to, k: 0, inward });
+    const t = (trip = { from, to, k: 0, inward, spot: by && recast(from, to) ? spotOf(by) : undefined });
     // Undoing a move puts the picture back in its place on the screen as well.
     const placed = JSON.stringify([from.crop, from.framing]) !== JSON.stringify([to.crop, to.framing]);
     let toned = false;
     blending = gsap.to(t, {
       k: 1,
       duration: seconds,
-      ease: 'sine.inOut',
+      // A circle has to be out from behind its button at once.
+      ease: t.spot ? (x: number) => 0.55 * x * (2 - x) + 0.45 * x * x * (3 - 2 * x) : 'sine.inOut',
       onUpdate: () => {
         store.set(copyDoc(between(from, to, t.k)));
         if (placed) {
@@ -1430,6 +1436,12 @@ async function boot() {
         landed();
       },
     });
+  }
+  /** The middle of a button, or of the dial's own button where that one is not shown. */
+  function spotOf(id: string) {
+    const el = $(id),
+      r = (getComputedStyle(el).visibility === 'hidden' ? $('#shutter') : el).getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
   }
   function landed() {
     paintRoom();
@@ -3111,7 +3123,7 @@ async function boot() {
     store.set(to);
     store.absorb();
     store.set(copyDoc(from));
-    travel(from, to, 0.6, way === 'undo');
+    travel(from, to, 0.65, way === 'undo', `#q-${way}`);
     nod(`#q-${way}`, way === 'undo' ? -1 : 1);
     build();
     sync();
@@ -3149,7 +3161,7 @@ async function boot() {
         rolling = false;
       }
       // The look was rolled from the artwork on screen. If that has changed meanwhile, let it go.
-      if (pick.art === store.current.art && !job) blend(pick, 0.8);
+      if (pick.art === store.current.art && !job) blend(pick, 0.75, '#q-random');
     },
     keep: () => {
       land();

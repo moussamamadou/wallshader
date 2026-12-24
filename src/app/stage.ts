@@ -127,6 +127,11 @@ export class Stage {
   });
   /** The two looks to draw while one melts into the other, and how far that has come. The app replaces this. */
   melt: (doc: Doc) => { a: Doc; b: Doc; v: number; inward: boolean } | null = () => null;
+  /**
+   * One look opening over another in a circle, from the button that asked for it, or closing back into it. `v` is how far the circle is open.
+   * The app replaces this.
+   */
+  iris: (doc: Doc) => { outer: Doc; inner: Doc; v: number; x: number; y: number } | null = () => null;
   /** While one device becomes another, the app says what stands where. A turn of the dial ends it. */
   scene: (() => Scene) | null = null;
   onTurn?: () => void;
@@ -498,7 +503,7 @@ export class Stage {
     const turning = this.turning;
     const { from, to, way, f, go, far, near, shadow, r } = this.front();
     /** `k` is the share of full resolution, and `tile` the part of the picture to draw, as shares of its size. */
-    const draw = (s: 0 | 1, r: { w: number; h: number }, doc: Doc, k = 1, tile?: Tile, as?: Panel) => {
+    const draw = (s: 0 | 1 | 2 | 3, r: { w: number; h: number }, doc: Doc, k = 1, tile?: Tile, as?: Panel) => {
       const w = Math.max(2, r.w),
         h = Math.max(2, r.h);
       const { look, zone } = as ?? this.look(doc, { w, h });
@@ -530,6 +535,43 @@ export class Stage {
       draw(0, a.rect, doc, 1, undefined, a);
       if (b) draw(1, b.rect, doc, 1, undefined, b);
       e.present({ ...base, ...rest, a: a.rect, b: b?.rect, fadeB: b?.fade, grain: [doc.grain, doc.grain] });
+    } else if (!turning && this.iris(doc)) {
+      const { outer, inner, v, x, y } = this.iris(doc)!,
+        rects = this.pair ? [this.pair.a, this.pair.b] : [l];
+      // From the nearest point of the picture to its furthest corner, so the circle is seen from the first moment to the last.
+      const reach = rects.map((q) => {
+        const dx = Math.max(q.x - x, 0, x - q.x - q.w),
+          dy = Math.max(q.y - y, 0, y - q.y - q.h);
+        return [
+          Math.hypot(dx, dy),
+          Math.hypot(Math.max(x - q.x, q.x + q.w - x), Math.max(y - q.y, q.y + q.h - y)),
+        ] as const;
+      });
+      const first = Math.max(30, Math.min(...reach.map((q) => q[0]))),
+        last = Math.max(...reach.map((q) => q[1]));
+      const open = first + (last + 2 - first) * v,
+        n = rects.length;
+      rects.forEach((q, i) => {
+        const [near, end] = reach[i];
+        if (open < end) draw(i as 0 | 1, q, outer, 0.75);
+        if (open > near) draw((i + n) as 1 | 2 | 3, q, inner, open < end ? 0.75 : 1);
+      });
+      e.present({
+        ...base,
+        centre: [x, y],
+        change: {
+          r: open,
+          shadow: 1 + (last - first) * 0.3 * Math.min(1, v * 5),
+          turn: [0, 0],
+          swell: 1 + (1 - v) * 0.1,
+        },
+        a: rects[0],
+        b: rects[1],
+        fadeB: this.pair ? this.pairFade.v : undefined,
+        grain: [outer.grain, inner.grain],
+        dim: this.pair ? 0 : this.dim.v,
+        focus: this.focus,
+      });
     } else if (this.pair && !turning) {
       draw(0, this.pair.a, doc);
       draw(1, this.pair.b, doc);

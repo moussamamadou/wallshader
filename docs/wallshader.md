@@ -66,9 +66,10 @@ nothing counts real taps.
   again. Focus shows as a light ring with a dark one round it on the picture, and as a lit rim on the dial. Keys without Ctrl or Cmd can be switched
   off in the list of keys. In Save, four arrows under More sizes and formats place the picture without dragging. A window up to 820 px wide and
   under 460 px high, as at 400% zoom, keeps its shape and scrolls. Higher contrast and Windows high contrast are honoured.
-- **A change of look travels.** Colours and shape glide, and what cannot (the arrangement, a number of ribbons) melts from one picture into the
-  other over a soft edge that spreads from the dial. Before, those two cut halfway. Random takes 0.8 s, undo and redo 0.6 s, and an undo closes
-  back in on the dial. A tap during a change hurries it to its end first, so quick taps flow. With two screens in Both, the arrangement still cuts.
+- **Random opens a new picture out of its own button** in a circle with the crisp edge and shadow the dial uses, in 0.75 s, and undo closes it back
+  into the button in 0.65 s. Both pictures keep their own colours. In Both, one circle crosses the two screens. It melted before, which showed two
+  pictures on top of each other in greyed colours, and in Both it cut. Edits that only slide numbers, such as a colour, still travel through every
+  step between, undone or not. A tap during a change hurries it to its end first, so quick taps flow.
 - **Customise and Save** are filled pills either side of Freeze. Save is the bright one.
 - **Shape steps stack.** Each thumbnail carries a plus or a minus for the way the next tap goes.
 - **Every slider has a mark where it starts.** A double click or double tap, or Backspace, puts one back. Reset all sliders, and Reset beside the
@@ -78,7 +79,7 @@ nothing counts real taps.
   ever seen on the wrong shape. With Both, a phone moves aside as the desktop lights up behind it, and a desktop steps back as a phone rises from
   below. A tap on the way turns it from where it is. Before, the clock and icons cut at once, a third of a second passed before anything moved, and
   Both filled the whole window for a few frames.
-- **Both** saves two screens and adjusts one at a time: the outlined one, chosen by touching it or in the panel.
+- **Both** saves two screens and adjusts one at a time: the one a ring points out for a moment, chosen by touching it or in the panel.
   Lock and Home belong to the phone, so they show only while the phone is the one adjusted.
 - **On a phone, Save shows the whole wallpaper above the sheet.** Hiding the controls gives it the whole screen. The Customise sheet has a
   handle to pull it down by; the cross only ever closes.

@@ -720,23 +720,37 @@ body.scrubbing #quick {
     opacity: 1;
   }
 }
-/* Of two screens, the one the controls act on */
+/* Of two screens, the one the controls act on. It says so when it is chosen and then lets go: a ring that stays looks like part of the phone. */
 .screen.chosen {
-  outline: 2px solid #fff;
+  --ring: #fff;
+  outline: 2px solid transparent;
   outline-offset: calc(var(--b) + 5px);
   border-radius: var(--r);
+  animation: chosen 1.5s ease-out;
 }
 body.light .screen.chosen {
-  outline-color: #161616;
+  --ring: #161616;
+}
+@keyframes chosen {
+  0% {
+    outline-color: transparent;
+  }
+  12%,
+  45% {
+    outline-color: var(--ring);
+  }
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  .screen.chosen {
+    outline-color: var(--ring);
+    animation: none;
+  }
 }
 body.apart .screen:nth-child(2) {
   opacity: 0;
 }
 .screen {
-  outline: 2px solid transparent;
-  transition:
-    opacity 0.3s,
-    outline-color 0.25s;
+  transition: opacity 0.3s;
   transform-origin: 0 0;
   will-change: opacity, transform;
 }
