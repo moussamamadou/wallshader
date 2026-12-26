@@ -86,6 +86,30 @@ const GROUPS: Record<string, [string, string[]][]> = {
     ['Spiral', ['arms', 'pull', 'gap']],
     ['Depth', ['deep', 'eye', 'pleat']],
   ],
+  warp: [
+    ['Stripes', ['count', 'weight', 'swell', 'angle']],
+    ['Swells', ['push']],
+  ],
+  flow: [
+    ['Strands', ['count', 'weight', 'angle']],
+    ['Field', ['turb', 'whirl']],
+  ],
+  groovy: [
+    ['Bands', ['tones', 'repeat', 'twist']],
+    ['Shape', ['focus', 'waves', 'depth']],
+  ],
+  mesh: [
+    ['Satin', ['folds', 'warp', 'sheen']],
+    ['Slats', ['slats', 'shift']],
+  ],
+  voronoi: [
+    ['Cells', ['count', 'warp', 'gap']],
+    ['Fill', ['relief', 'rings', 'glow']],
+  ],
+  pins: [
+    ['Columns', ['count', 'high', 'steps']],
+    ['Waves', ['wave', 'rough']],
+  ],
 };
 
 /** Every parameter appears exactly once; the lights and the grain close the list, then the movement. */
