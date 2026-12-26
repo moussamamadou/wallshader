@@ -7,7 +7,8 @@ const field = fbm(2);
 /**
  * ShaderPaper's Flow Field: evenly spaced strands through a noise field, wheeling round one point and combing out to the
  * edges. Here the strands are the contour lines of one stream function, so they never cross or end, and each is a round
- * cord lit across its width. Lit strands on a dark ground, for white lettering.
+ * cord lit across its width. Each preset runs a gradient of two or three hues down the screen, as the poster's strands do, so
+ * Flow never reads as Warp's one-colour stripes. Lit strands on a dark ground, for white lettering.
  */
 export const flow: ArtDef = {
   id: 'flow',
@@ -25,23 +26,23 @@ export const flow: ArtDef = {
   grab: ['angle', 'turb'],
   poses: { phone: { x: 0, y: 0, zoom: 1 }, desktop: { x: 0, y: 0, zoom: 0.9 } },
   presets: [
-    { name: 'Copper', seed: 52, palette: ['#080302', '#2c0c05', '#7a2a0a', '#c8501a', '#ff8a3a'], grain: 0.08 },
-    {
-      name: 'Abyss',
-      seed: 36,
-      palette: ['#01060c', '#041e36', '#0a4c86', '#1a78d8', '#4aa8ff'],
-      grain: 0.08,
-    },
     {
       name: 'Neon',
       seed: 28,
       palette: ['#050210', '#1c0848', '#5a10b8', '#e0208a', '#ff5a5a'],
       grain: 0.08,
     },
+    { name: 'Sunset', seed: 52, palette: ['#0a0205', '#2a0618', '#9a0a50', '#e8401e', '#ffa020'], grain: 0.08 },
     {
-      name: 'Moss',
+      name: 'Tide',
+      seed: 36,
+      palette: ['#010610', '#03183a', '#1830c8', '#0090d0', '#20d0a8'],
+      grain: 0.08,
+    },
+    {
+      name: 'Aurora',
       seed: 47,
-      palette: ['#020803', '#0a2410', '#1c5a22', '#3c9a2a', '#8ac83a'],
+      palette: ['#010a08', '#062420', '#108a60', '#2a6ae0', '#c040e0'],
       grain: 0.08,
     },
   ],
@@ -92,8 +93,8 @@ export const flow: ArtDef = {
     const crown = sqrt(clamp(float(1).sub(x.mul(x)), 0, 1)).toVar();
     const tone = clamp(
       float(0.55)
-        .sub(p.y.mul(0.14))
-        .add(sin(p.x.mul(1.3).add(p.y.mul(0.7)).add(h(3).mul(TAU))).mul(0.2)),
+        .sub(p.y.mul(0.2))
+        .add(sin(p.x.mul(1.3).add(p.y.mul(0.7)).add(h(3).mul(TAU))).mul(0.15)),
       0,
       1,
     ).toVar();

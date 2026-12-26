@@ -447,7 +447,7 @@ of the dial. Like the first eight, they are new shader code that keeps each post
 | Piece | Poster | What changed for a screen | Motion |
 |---|---|---|---|
 | Warp | Warp Stripes | Lit stripes on a dark ground, no paper margin. Squeezed stripes dim and stretched ones open up | Four swells circle, two stripes pass per loop |
-| Flow | Flow Field | Contour lines of one stream function, so strands never cross or end. Each is a round cord. A gentle whirl bends them round one point below the clock | Two strands pass per loop, the field drifts and comes back |
+| Flow | Flow Field | Contour lines of one stream function, so strands never cross or end. Each is a round cord, coloured by a gradient down the screen. A gentle whirl bends them round one point below the clock | Two strands pass per loop, the field drifts and comes back |
 | Groovy | Groovy Bloom | Hot, saturated sets. Bands lie on each other like cut paper. Colours step out of order, so neighbours differ even where the circle closes | The billows travel outward, two per loop |
 | Mesh | Mesh Gradient | Satin in one hue. The poster's horizontal slats are a slider that starts at none | The folds swirl, a sheen rolls across once per loop |
 | Voronoi | Voronoi Tiles | Pillow, rings and glow are three sliders instead of three modes | Cell centres circle, so cells swell and give way; rings run inward |
@@ -461,6 +461,10 @@ became the default and the other three presets follow it. Groovy was dull, "pas 
 orange, violet and electric blue, still under the ceiling. The horizontal lines on Mesh were the poster's slats; they read as a fault, so
 no preset uses them.
 
+The owner then found Warp and Flow's Copper alike: both were lines of one colour on a dark ground. Warp keeps one colour per preset;
+Flow's presets now each run a gradient down the screen, as the poster's strands do and as Neon already did: Neon (violet to coral),
+Sunset (crimson to orange), Tide (blue to teal) and Aurora (green to violet). Neon, the one the owner liked, is now the default.
+
 **Light.** Each of the six has a Light slider (Fine-tune, Light and finish). It is a ceiling on luminance: colour is untouched up to 55% of it,
 then rolls off towards it with its hue kept (`ceiling` in `src/engine/lib.ts`). The default, 0.3, is the luminance at which white has 3 to
 1 contrast, the least for a clock or an icon. So white stays readable whatever palette is chosen, and Bright gives back the palette's own
@@ -470,8 +474,8 @@ Measured on the 24 presets at 786 × 1704 with grain, white against the picture:
 
 | | Least | Most |
 |---|---|---|
-| Brightest pixel anywhere on the screen | 3.0 to 1 (Flow, Moss) | 4.0 to 1 (Voronoi, Velvet) |
-| Brightest 5% of the clock area | 3.4 to 1 (Pins, Lime) | 9.0 to 1 (Voronoi, Velvet) |
+| Brightest pixel anywhere on the screen | 3.0 to 1 (Flow, Sunset and Tide) | 4.1 to 1 (Flow, Aurora) |
+| Brightest 5% of the clock area | 3.4 to 1 (Pins, Lime) | 9.0 to 1 (Flow, Tide; Voronoi, Velvet) |
 | Median of the screen | 4.3 to 1 (Groovy, Cherry) | 19 to 1 (Warp, Jade) |
 
 Small labels under icons want 4.5 to 1. The median of every preset passes it except Groovy's Disco and Cherry (4.4 and 4.3), and the brightest parts of most do not: the shadow phones put
