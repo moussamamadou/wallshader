@@ -21,7 +21,7 @@ import type { ArtDef } from '../engine/types';
 
 /**
  * ShaderPaper's Groovy Bloom: flat wavy bands fanning out from one point low on the screen, pinched there and billowing
- * to every edge. The billows travel outward. Each band lies on the next like cut paper. Dark retro sets, for white lettering.
+ * to every edge. The billows travel outward. Each band lies on the next like cut paper. Hot, saturated sets, deep enough for white lettering.
  */
 export const groovy: ArtDef = {
   id: 'groovy',
@@ -34,31 +34,31 @@ export const groovy: ArtDef = {
     { id: 'focus', label: 'Focus', min: -1.8, max: 0.6, value: -0.9, ends: ['Low', 'High'] },
     { id: 'waves', label: 'Waves', min: 0, max: 1, value: 0.45, ends: ['Gentle', 'Wild'] },
     { id: 'twist', label: 'Twist', min: -2, max: 2, value: 0.6, ends: ['Left', 'Right'] },
-    { id: 'depth', label: 'Paper depth', min: 0, max: 1.2, value: 0.45, ends: ['Print', 'Relief'] },
+    { id: 'depth', label: 'Paper depth', min: 0, max: 1.2, value: 0.3, ends: ['Print', 'Relief'] },
     { id: 'light', label: 'Light', min: 0.12, max: 1, value: 0.3, ends: ['Dim', 'Bright'] },
   ],
   grab: ['twist', 'focus'],
   poses: { phone: { x: 0, y: 0, zoom: 1 }, desktop: { x: 0, y: -0.15, zoom: 0.9 } },
   presets: [
-    { name: 'Seventies', seed: 3, palette: ['#0b0d24', '#1d3a9a', '#0a8496', '#d4520c', '#c08a06'], grain: 0.08 },
+    { name: 'Seventies', seed: 3, palette: ['#2a0a6e', '#0a5cff', '#e8127a', '#00a3a3', '#ff5c0a'], grain: 0.08 },
     {
       name: 'Disco',
       seed: 17,
-      palette: ['#0c0418', '#3a0f7a', '#b0108a', '#e8343a', '#f07a1a'],
+      palette: ['#3d0090', '#9000ff', '#ff0090', '#ff2a2a', '#ff6a00'],
       params: { repeat: 3, twist: -0.9 },
       grain: 0.08,
     },
     {
       name: 'Lagoon',
       seed: 26,
-      palette: ['#020c14', '#06305a', '#0a6a8a', '#0d9a8a', '#2a9ed0'],
+      palette: ['#0a0a5a', '#3a10e0', '#0062ff', '#00a0c0', '#00a884'],
       params: { tones: 4, waves: 0.7 },
       grain: 0.08,
     },
     {
       name: 'Cherry',
       seed: 34,
-      palette: ['#0e0206', '#4a0614', '#a00c28', '#e01e3c', '#ff5a6a'],
+      palette: ['#5a0040', '#c8005a', '#ff2050', '#ff5a1e', '#ff3ab4'],
       params: { tones: 3, repeat: 3, twist: 1.4 },
       grain: 0.08,
     },

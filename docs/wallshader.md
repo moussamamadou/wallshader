@@ -447,14 +447,19 @@ of the dial. Like the first eight, they are new shader code that keeps each post
 | Piece | Poster | What changed for a screen | Motion |
 |---|---|---|---|
 | Warp | Warp Stripes | Lit stripes on a dark ground, no paper margin. Squeezed stripes dim and stretched ones open up | Four swells circle, two stripes pass per loop |
-| Flow | Flow Field | Contour lines of one stream function, so strands never cross or end. Each is a round cord. The whirl turns the plane round one point below the clock | Two strands pass per loop, the field drifts and comes back |
-| Groovy | Groovy Bloom | Bands lie on each other like cut paper. Colours step out of order, so neighbours differ even where the circle closes | The billows travel outward, two per loop |
-| Mesh | Mesh Gradient | Satin in one hue through horizontal slats; neighbouring slats share the pixels of their join | The folds swirl, a sheen rolls across once per loop |
+| Flow | Flow Field | Contour lines of one stream function, so strands never cross or end. Each is a round cord. A gentle whirl bends them round one point below the clock | Two strands pass per loop, the field drifts and comes back |
+| Groovy | Groovy Bloom | Hot, saturated sets. Bands lie on each other like cut paper. Colours step out of order, so neighbours differ even where the circle closes | The billows travel outward, two per loop |
+| Mesh | Mesh Gradient | Satin in one hue. The poster's horizontal slats are a slider that starts at none | The folds swirl, a sheen rolls across once per loop |
 | Voronoi | Voronoi Tiles | Pillow, rings and glow are three sliders instead of three modes | Cell centres circle, so cells swell and give way; rings run inward |
 | Pins | Pin Field | Ripple and terrain mixed by a slider. Two rays a pixel | A wave of height runs out from one point; the columns rise and sink |
 
 Warp Stripes and Flow were left out of the first eight, and Pins was removed on 23 December because its colours changed in place. Here
 every piece moves by something travelling, and the owner asked for all three by name.
+
+The owner's first review, the same evening: Flow's tight spirals were not good but Neon, with a gentle whirl, was, so Neon's settings
+became the default and the other three presets follow it. Groovy was dull, "pas très groovy", so its sets were made hotter: pure pink,
+orange, violet and electric blue, still under the ceiling. The horizontal lines on Mesh were the poster's slats; they read as a fault, so
+no preset uses them.
 
 **Light.** Each of the six has a Light slider (Fine-tune, Light and finish). It is a ceiling on luminance: colour is untouched up to 55% of it,
 then rolls off towards it with its hue kept (`ceiling` in `src/engine/lib.ts`). The default, 0.3, is the luminance at which white has 3 to
@@ -466,14 +471,14 @@ Measured on the 24 presets at 786 × 1704 with grain, white against the picture:
 | | Least | Most |
 |---|---|---|
 | Brightest pixel anywhere on the screen | 3.0 to 1 (Flow, Moss) | 4.0 to 1 (Voronoi, Velvet) |
-| Brightest 5% of the clock area | 3.4 to 1 (Pins, Lime) | 10.5 to 1 (Groovy, Lagoon) |
-| Median of the screen | 4.7 to 1 (Groovy, Seventies) | 19 to 1 (Warp, Jade) |
+| Brightest 5% of the clock area | 3.4 to 1 (Pins, Lime) | 9.0 to 1 (Voronoi, Velvet) |
+| Median of the screen | 4.3 to 1 (Groovy, Cherry) | 19 to 1 (Warp, Jade) |
 
-Small labels under icons want 4.5 to 1. The median of every preset passes it, but the brightest parts of most do not: the shadow phones put
+Small labels under icons want 4.5 to 1. The median of every preset passes it except Groovy's Disco and Cherry (4.4 and 4.3), and the brightest parts of most do not: the shadow phones put
 under labels has to do the rest, which is an **assumption** about the phone, not measured here. Light at 0.18 gives at least 4.6 to
 1 on 95% of the screen, and 4.4 on the brightest pixel, in the six presets tried (one per piece).
 
 In `/lab` on WebGL 2 all six close their loop (the step across the join matches the steps beside it). Tiles match a single pass to within
 1 level of 255, except isolated pixels on column edges in Pins, up to 4, mean under 0.001. WebGPU and WebGL 2 agree to within 1 level, again
-except isolated edge pixels in Pins and Flow. At 1200 × 750 on the software renderer, best of four: Groovy 156 ms, Warp 207, Mesh 223,
+except isolated edge pixels in Pins and Flow. At 1200 × 750 on the software renderer, best of four: Groovy 178 ms, Warp 207, Mesh 227,
 Flow 242, Voronoi 297, Pins 352, against 219 for Ribbon and 357 for Pane in the same run. Pins is with Pane the slowest in the set.

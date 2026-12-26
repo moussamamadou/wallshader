@@ -6,16 +6,16 @@ const field = fbm(3);
 
 /**
  * ShaderPaper's Mesh Gradient, after the Fragments lesson: a field warped through itself and read as satin folds in one hue,
- * dark to bright. Seen through horizontal slats, each showing the satin a little to one side. The folds swirl and a sheen rolls
- * across them. The brightest fold stays dark enough for white lettering.
+ * dark to bright. The folds swirl and a sheen rolls across them. The poster's horizontal slats, each showing the satin a little
+ * to one side, are a slider that starts at none: on a phone they read as a fault. The brightest fold stays dark enough for white lettering.
  */
 export const mesh: ArtDef = {
   id: 'mesh',
   name: 'Mesh',
-  line: 'Satin folds seen through blinds',
+  line: 'Satin folds in one deep colour',
   loop: 12,
   params: [
-    { id: 'slats', label: 'Slats', min: 0, max: 16, value: 8, ends: ['None', 'Many'] },
+    { id: 'slats', label: 'Slats', min: 0, max: 16, value: 0, ends: ['None', 'Many'] },
     { id: 'folds', label: 'Folds', min: 4, max: 30, value: 15, ends: ['Few', 'Many'] },
     { id: 'warp', label: 'Warp', min: 0.4, max: 4.4, value: 2.2, ends: ['Calm', 'Wild'] },
     { id: 'sheen', label: 'Sheen', min: 0.5, max: 5, value: 2, ends: ['Broad', 'Fine'] },
@@ -30,21 +30,21 @@ export const mesh: ArtDef = {
       name: 'Garnet',
       seed: 19,
       palette: ['#0c0104', '#3a0410', '#880a22', '#d01a34', '#ff5a5a'],
-      params: { slats: 0, folds: 11 },
+      params: { folds: 11 },
       grain: 0.1,
     },
     {
       name: 'Emerald',
       seed: 24,
       palette: ['#000a06', '#012a18', '#045c34', '#088a4c', '#1ab868'],
-      params: { slats: 12, shift: 0.2, warp: 3 },
+      params: { warp: 3 },
       grain: 0.1,
     },
     {
       name: 'Amethyst',
       seed: 39,
       palette: ['#06010f', '#22064a', '#4e0fa0', '#8a28e8', '#c070ff'],
-      params: { slats: 5, sheen: 2.6, folds: 18 },
+      params: { sheen: 2.6, folds: 18 },
       grain: 0.1,
     },
   ],
