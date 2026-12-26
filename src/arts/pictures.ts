@@ -30,4 +30,10 @@ export const PICTURES = [
   'rise',
   'carve',
   'frill',
+  'warp',
+  'flow',
+  'groovy',
+  'mesh',
+  'voronoi',
+  'pins',
 ];

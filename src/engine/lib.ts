@@ -123,6 +123,18 @@ export const shoulder = Fn(([c]: N[]) => {
 
 export const dirFrom = (az: N, el: N): N => normalize(vec3(cos(az).mul(cos(el)), sin(az).mul(cos(el)), sin(el)));
 
+/**
+ * Rolls luminance off towards `cap`, keeping hue, so white lettering and icons keep their contrast over any palette.
+ * Untouched below 55% of the cap. White on a cap of 0.3 is 3 to 1, the least for a clock or an icon.
+ */
+export const ceiling = (c: N, cap: N): N => {
+  const l = luma(c).toVar(),
+    knee = float(cap).mul(0.55).toVar(),
+    room = float(cap).sub(knee).toVar();
+  const rolled = knee.add(room.mul(float(1).sub(exp(l.sub(knee).div(room).negate()))));
+  return c.mul(select(l.greaterThan(knee), rolled.div(max(l, 1e-5)), float(1)));
+};
+
 /** An angle that keeps going round instead of swaying. Whole turns only, so the loop still closes. */
 export const travel = (th: N, motion: N): N =>
   th.mul(max(floor(motion.add(0.5)), select(motion.greaterThan(0.05), 1, 0)));

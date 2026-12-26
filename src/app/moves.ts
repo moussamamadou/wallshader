@@ -161,6 +161,36 @@ export const MOVES: Record<string, [Move, Move, Move]> = {
     { param: 'folds', by: 1.2, up: 'More folds', down: 'Fewer folds' },
     { param: 'flare', by: 0.3, up: 'Fuller', down: 'Flatter' },
   ],
+  warp: [
+    { param: 'count', by: 5, up: 'More stripes', down: 'Fewer stripes' },
+    { param: 'push', by: 0.5, up: 'Push harder', down: 'Straighten' },
+    { param: 'weight', by: 0.15, up: 'Heavier', down: 'Finer' },
+  ],
+  flow: [
+    { param: 'count', by: 6, up: 'More strands', down: 'Fewer strands' },
+    { param: 'whirl', by: 0.35, up: 'Whirl it', down: 'Open it out' },
+    { param: 'turb', by: 0.5, up: 'Wilder', down: 'Calmer' },
+  ],
+  groovy: [
+    { param: 'repeat', by: 1, up: 'More bands', down: 'Fewer bands' },
+    { param: 'waves', by: 0.3, up: 'Wavier', down: 'Smoother' },
+    { param: 'twist', by: 0.7, up: 'Twist it', down: 'Twist it back' },
+  ],
+  mesh: [
+    { param: 'slats', by: 4, up: 'More slats', down: 'Fewer slats' },
+    { param: 'folds', by: 5, up: 'More folds', down: 'Fewer folds' },
+    { param: 'warp', by: 0.9, up: 'Wilder', down: 'Calmer' },
+  ],
+  voronoi: [
+    { param: 'count', by: 0.6, up: 'Smaller cells', down: 'Bigger cells' },
+    { param: 'rings', by: 0.5, up: 'Add rings', down: 'Remove rings' },
+    { param: 'warp', by: 0.4, up: 'Wavier', down: 'Straighter' },
+  ],
+  pins: [
+    { param: 'count', by: 3, up: 'Finer columns', down: 'Chunkier columns' },
+    { param: 'high', by: 0.15, up: 'Taller', down: 'Lower' },
+    { param: 'wave', by: 0.6, up: 'Shorter waves', down: 'Longer waves' },
+  ],
 };
 
 /**
@@ -199,6 +229,12 @@ export const PORTRAIT: Record<string, [x: number, y: number, h: number]> = {
   rise: [0.5, 0.5, 1.2],
   carve: [0.5, 0.5, 1.2],
   frill: [0.5, 0.5, 1.2],
+  warp: [0.5, 0.5, 1.2],
+  flow: [0.5, 0.5, 1.2],
+  groovy: [0.5, 0.5, 1.2],
+  mesh: [0.5, 0.5, 1.2],
+  voronoi: [0.5, 0.5, 1.2],
+  pins: [0.5, 0.5, 1.2],
 };
 
 /** What a move would make of this document. Everything but the one property is left exactly as it is. */

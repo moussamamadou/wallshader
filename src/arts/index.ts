@@ -29,6 +29,12 @@ import { tube } from './tube';
 import { veil } from './veil';
 import { vortex } from './vortex';
 import { waves } from './waves';
+import { warp } from './warp';
+import { flow } from './flow';
+import { groovy } from './groovy';
+import { mesh } from './mesh';
+import { voronoi } from './voronoi';
+import { pins } from './pins';
 
 /**
  * Dial order. Everything is abstract, runs past every edge of the screen, and visibly moves. Ribbon opens because no two of its moments look alike, which is
@@ -65,4 +71,10 @@ export const ARTS: ArtDef[] = [
   nacre,
   vortex,
   dots,
+  warp,
+  flow,
+  groovy,
+  mesh,
+  voronoi,
+  pins,
 ];
