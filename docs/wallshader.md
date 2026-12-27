@@ -1,6 +1,10 @@
-# Wallshader: design and technical notes
+# Shaderatelier: design and technical notes
 
-Wallshader is an interactive studio for generative phone and desktop wallpapers. It began in the ShaderPaper
+It was called Wallshader until 27 December 2026, when it was renamed because wallshader.com is another company's live wallpaper
+app. The repository, this file's name, the `WALLSHADER_` build settings and the browser storage keys keep the old name, so deploys and
+saved favourites go on working. The address stays wallshader.moussamamadou.com until a new one is live.
+
+Shaderatelier is an interactive studio for generative phone and desktop wallpapers. It began in the ShaderPaper
 repository and moved here on 24 December 2026, with its history. It is separate from ShaderPaper's print-shop idea:
 nothing here decides that brand's positioning, pricing or supplier.
 
@@ -66,7 +70,7 @@ nothing counts real taps.
 - **Sharing and search**: `public/og.jpg` is the 1200 by 630 preview of a shared link, made from Ribbon, Plume and Tube drawn by the engine
   itself. The page also carries its title, description, canonical address (wallshader.moussamamadou.com), icons, web manifest and
   structured data; `robots.txt`, `sitemap.xml` and a real 404 page stand beside it. `_headers` lets browsers keep the hashed files a year.
-- **The name stands alone**: the arc and triangle were removed at the owner's request. A phone header and the icons carry the W of the name.
+- **The name stands alone**: the arc and triangle were removed at the owner's request. A phone header and the icons carry the S of the name.
 - **Linting**: oxlint treats its `correctness` and `suspicious` groups as errors. Each rule that is off says why in `.oxlintrc.json`.
 - **Accessibility pass, 24 December 2026**, against WCAG 2.2 AA. Measured on the pixels of all 21 artworks, the title and header keep at least
   4.5:1, and icons 3:1. Opened with a key, a panel takes focus and gives it back on closing, and focus stays put when the panel is written
@@ -265,7 +269,7 @@ construction, with motion, depth and lighting added.
 | Waves | Wave Bands | One wave at shifted phase, with two swells | The wave travels |
 | Vortex | Vortex | Logarithmic spiral ribbons with a satin normal, its eye in the middle of every screen | Falls inward forever |
 
-Left out: posters whose subject Wallshader already covered at the time (Chrome, Eclipse, Dunes), posters composed inside
+Left out: posters whose subject Shaderatelier already covered at the time (Chrome, Eclipse, Dunes), posters composed inside
 a paper margin (Cut Cells, Warp Stripes, Rhythm, Stones), and fine line work that shimmers when it moves
 (Fingerprint, Flow, Engraving). Waves and Vortex are patterns, so a clock sits on them less
 easily than on the others. The Frame panel measures this and offers a quiet zone.
@@ -333,12 +337,12 @@ laid out at its new size, new swatches after a colour is chosen, and the words o
 ## Live Photos: what is possible
 
 - A Live Photo is a JPEG or HEIC and a MOV that share one identifier, plus a marker for the still's
-  position in the movie. Wallshader writes all of that and gives both files in a zip.
+  position in the movie. Shaderatelier writes all of that and gives both files in a zip.
 - A website cannot save a Live Photo straight to an iPhone. The dependable route is to drag both files
   into Photos on a Mac, then use iCloud or AirDrop.
 - Motion on the Lock Screen is **not guaranteed**. Community reverse engineering reports that iOS also
   checks undocumented per-frame camera records and refuses H.264. An Apple engineer advises against relying on
-  this in the developer forums. Wallshader does not forge camera records, and says so in the export panel.
+  this in the developer forums. Shaderatelier does not forge camera records, and says so in the export panel.
 - An MP4 is never offered as a Live Photo.
 
 Sources: developer.apple.com/forums/thread/798044, github.com/Yuyang16Z/LivePaper,

@@ -1,4 +1,4 @@
-# Wallshader
+# Shaderatelier
 
 A generative studio for phone and desktop wallpapers. Astro, TypeScript, Three.js (TSL on WebGPU, with a
 WebGL 2 fallback), GSAP and WebCodecs through Mediabunny. Everything runs in the browser.

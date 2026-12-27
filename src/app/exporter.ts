@@ -285,7 +285,7 @@ export async function exportLivePhoto(
     (d) => onProgress(0.8 + d * 0.2, 'Rendering the still'),
     signal,
   );
-  const name = `Wallshader-${look.art}-${String(look.seed).padStart(3, '0')}`;
+  const name = `Shaderatelier-${look.art}-${String(look.seed).padStart(3, '0')}`;
   return {
     codec: clip.codec,
     zip: zip([
@@ -308,7 +308,7 @@ export async function save(blob: Blob, name: string): Promise<boolean> {
       return true;
     } catch (e) {
       if ((e as { code?: string })?.code === 'declined') return false;
-      throw new Error('This browser view could not save the file. Open Wallshader on a computer to save it.', {
+      throw new Error('This browser view could not save the file. Open Shaderatelier on a computer to save it.', {
         cause: e,
       });
     }

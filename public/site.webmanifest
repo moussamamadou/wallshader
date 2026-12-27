@@ -1,6 +1,6 @@
 {
-  "name": "Wallshader",
-  "short_name": "Wallshader",
+  "name": "Shaderatelier",
+  "short_name": "Shaderatelier",
   "description": "Living artworks you can shape into wallpapers for any phone or desktop.",
   "start_url": "./",
   "display": "standalone",

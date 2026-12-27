@@ -145,7 +145,7 @@ async function boot() {
     console.error(err);
     body.classList.remove('boot');
     $('main').innerHTML =
-      '<div class="stop"><div><h2>This browser cannot draw Wallshader</h2><p>It needs WebGPU or WebGL 2. Try a current version of Chrome, Edge, Safari or Firefox, and check that hardware acceleration is on.</p></div></div>';
+      '<div class="stop"><div><h2>This browser cannot draw Shaderatelier</h2><p>It needs WebGPU or WebGL 2. Try a current version of Chrome, Edge, Safari or Firefox, and check that hardware acceleration is on.</p></div></div>';
     return;
   }
   // A lost graphics device cannot be revived in place. Reopen once on WebGL 2, with the artwork intact.
@@ -2245,7 +2245,7 @@ async function boot() {
       go.disabled = !ok;
       if (!ok)
         before.innerHTML =
-          '<p>This browser cannot hold an image that large. Choose a smaller size, or open Wallshader on a desktop computer.</p>';
+          '<p>This browser cannot hold an image that large. Choose a smaller size, or open Shaderatelier on a desktop computer.</p>';
     } else if (kind === 'loop') {
       const c = clipSize(s);
       label.textContent = app.pair ? 'Save both loops' : 'Save loop';
@@ -2346,7 +2346,7 @@ async function boot() {
       for (const [i, t] of list.entries()) {
         const look = lookFor(doc, t.w / t.h, canvas()),
           z = stage.zones[t.w < t.h ? 'tall' : 'wide'];
-        const base = `wallshader-${doc.art}-${doc.seed}${app.pair ? `-${t.name}` : ''}`;
+        const base = `shaderatelier-${doc.art}-${doc.seed}${app.pair ? `-${t.name}` : ''}`;
         if (app.kind === 'still')
           out.push({
             blob: await ex.exportStill(engine, look, phase, t.w, t.h, app.still, z, progress(i), signal),
@@ -2644,7 +2644,7 @@ async function boot() {
 
   function title(animate = true) {
     const nm = $('#name');
-    document.title = `${store.def.name}, Wallshader`;
+    document.title = `${store.def.name}, Shaderatelier`;
     // While the picture is changing, the circle brings the title along.
     if (stage.turning) {
       sync();
