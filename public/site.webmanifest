@@ -1,6 +1,6 @@
 {
-  "name": "Shaderatelier",
-  "short_name": "Shaderatelier",
+  "name": "Shader Atelier",
+  "short_name": "Shader Atelier",
   "description": "Living artworks you can shape into wallpapers for any phone or desktop.",
   "start_url": "./",
   "display": "standalone",
