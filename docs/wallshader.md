@@ -1,10 +1,10 @@
-# Shader Atelier: design and technical notes
+# Shaderframe: design and technical notes
 
 It was called Wallshader until 27 December 2026, when it was renamed because wallshader.com is another company's live wallpaper
 app. The repository, this file's name, the `WALLSHADER_` build settings and the browser storage keys keep the old name, so deploys and
 saved favourites go on working. The address stays wallshader.moussamamadou.com until a new one is live.
 
-Shader Atelier is an interactive studio for generative phone and desktop wallpapers. It began in the ShaderPaper
+Shaderframe is an interactive studio for generative phone and desktop wallpapers. It began in the ShaderPaper
 repository and moved here on 24 December 2026, with its history. It is separate from ShaderPaper's print-shop idea:
 nothing here decides that brand's positioning, pricing or supplier.
 
@@ -269,7 +269,7 @@ construction, with motion, depth and lighting added.
 | Waves | Wave Bands | One wave at shifted phase, with two swells | The wave travels |
 | Vortex | Vortex | Logarithmic spiral ribbons with a satin normal, its eye in the middle of every screen | Falls inward forever |
 
-Left out: posters whose subject Shader Atelier already covered at the time (Chrome, Eclipse, Dunes), posters composed inside
+Left out: posters whose subject Shaderframe already covered at the time (Chrome, Eclipse, Dunes), posters composed inside
 a paper margin (Cut Cells, Warp Stripes, Rhythm, Stones), and fine line work that shimmers when it moves
 (Fingerprint, Flow, Engraving). Waves and Vortex are patterns, so a clock sits on them less
 easily than on the others. The Frame panel measures this and offers a quiet zone.
@@ -337,12 +337,12 @@ laid out at its new size, new swatches after a colour is chosen, and the words o
 ## Live Photos: what is possible
 
 - A Live Photo is a JPEG or HEIC and a MOV that share one identifier, plus a marker for the still's
-  position in the movie. Shader Atelier writes all of that and gives both files in a zip.
+  position in the movie. Shaderframe writes all of that and gives both files in a zip.
 - A website cannot save a Live Photo straight to an iPhone. The dependable route is to drag both files
   into Photos on a Mac, then use iCloud or AirDrop.
 - Motion on the Lock Screen is **not guaranteed**. Community reverse engineering reports that iOS also
   checks undocumented per-frame camera records and refuses H.264. An Apple engineer advises against relying on
-  this in the developer forums. Shader Atelier does not forge camera records, and says so in the export panel.
+  this in the developer forums. Shaderframe does not forge camera records, and says so in the export panel.
 - An MP4 is never offered as a Live Photo.
 
 Sources: developer.apple.com/forums/thread/798044, github.com/Yuyang16Z/LivePaper,

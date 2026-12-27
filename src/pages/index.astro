@@ -52,17 +52,17 @@ const shortcuts: [string, [string, ...string[]][]][] = [
 ];
 
 const site = 'https://wallshader.moussamamadou.com';
-const title = 'Shader Atelier: living artworks for your wallpaper';
+const title = 'Shaderframe: living artworks for your wallpaper';
 const description =
   'Turn the dial, stop time, keep the frame. Living artworks you can shape into wallpapers for any phone or desktop.';
 const image = `${site}/og.jpg`;
-const imageAlt = 'Three phones wearing vivid Shader Atelier artworks, beside the name Shader Atelier.';
+const imageAlt = 'Three phones wearing vivid Shaderframe artworks, beside the name Shaderframe.';
 const base = import.meta.env.BASE_URL;
 /** What search engines read. */
 const about = {
   '@context': 'https://schema.org',
   '@type': 'WebApplication',
-  name: 'Shader Atelier',
+  name: 'Shaderframe',
   url: `${site}/`,
   description,
   image,
@@ -81,14 +81,14 @@ const about = {
     <meta name="description" content={description} />
     <meta name="author" content="Moussa Mamadou" />
     <link rel="canonical" href={`${site}/`} />
-    <meta name="claude:search" content="Shader Atelier is an interactive generative art studio for phone and desktop wallpapers. Thirty living shader artworks fill the screen; turning a large dial opens the next one. Visitors freeze time on a frame, see it settle behind a lock screen clock, change it by picking from small previews, and save stills, seamless loops or a Live Photo pair. Full-screen, vivid, tactile." />
+    <meta name="claude:search" content="Shaderframe is an interactive generative art studio for phone and desktop wallpapers. Thirty living shader artworks fill the screen; turning a large dial opens the next one. Visitors freeze time on a frame, see it settle behind a lock screen clock, change it by picking from small previews, and save stills, seamless loops or a Live Photo pair. Full-screen, vivid, tactile." />
     <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
     <link rel="apple-touch-icon" href={`${base}apple-touch-icon.png`} />
     <link rel="manifest" href={`${base}site.webmanifest`} />
 
     <!-- The preview shown when the link is shared -->
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Shader Atelier" />
+    <meta property="og:site_name" content="Shaderframe" />
     <meta property="og:url" content={`${site}/`} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -106,13 +106,13 @@ const about = {
   </head>
   <body data-mode="explore" class="boot">
     <main>
-      <h1 class="sr">Shader Atelier, a studio for generative wallpapers</h1>
+      <h1 class="sr">Shaderframe, a studio for generative wallpapers</h1>
       <canvas id="art" aria-label="The artwork, drawn live" role="img"></canvas>
       <div id="screens" aria-hidden="true"><div class="screen"></div><div class="screen"></div><div class="screen ghost" hidden></div><div class="screen ghost" hidden></div><canvas id="rim"></canvas></div>
 
       <header id="top">
         <div id="brand">
-          <button id="mark" type="button" aria-label="Shader Atelier, back to Explore"><span>S<span>hader Atelier</span></span></button>
+          <button id="mark" type="button" aria-label="Shaderframe, back to Explore"><span>S<span>haderframe</span></span></button>
           <button type="button" id="info" aria-label="Made by" title="Made by" aria-expanded="false" aria-controls="credits"><i aria-hidden="true">i</i></button>
           <div id="credits" role="group" aria-label="Made by" hidden>
             <p>Made by</p>
@@ -174,7 +174,7 @@ const about = {
         <footer><button type="button" class="switch" id="single" aria-pressed="true"><span>Shortcuts with a single key</span><i></i></button><p>Switch off if letters are pressed by accident, or by voice control. Space, arrows, Escape and Ctrl or Cmd keep working.</p></footer>
       </div>
     </dialog>
-    <noscript><p class="stop">Shader Atelier draws everything live in your browser, so it needs JavaScript.</p></noscript>
+    <noscript><p class="stop">Shaderframe draws everything live in your browser, so it needs JavaScript.</p></noscript>
     <script>import '../app/main';</script>
   </body>
 </html>
