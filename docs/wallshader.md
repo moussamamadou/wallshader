@@ -71,6 +71,10 @@ nothing counts real taps.
   itself. The page also carries its title, description, canonical address (wallshader.moussamamadou.com), icons, web manifest and
   structured data; `robots.txt`, `sitemap.xml` and a real 404 page stand beside it. `_headers` lets browsers keep the hashed files a year.
 - **The name stands alone**: the arc and triangle were removed at the owner's request. A phone header and the icons carry the S of the name.
+- **Plainer details, 27 December 2026**, from two "unslop your UI" videos the owner sent. A chosen row is filled instead of carrying a coloured bar on its
+  left. Panels show a thin scrollbar where there is a mouse. All tabs are underlined in the same ink. Controls use four text sizes, 12, 14, 16 and 20 px,
+  beside the display sizes. Middle dots, the tick and typed arrows are gone, except on pictures of keys. The dark gradients behind the title and the
+  header stay, because they keep the words readable on any artwork.
 - **Linting**: oxlint treats its `correctness` and `suspicious` groups as errors. Each rule that is off says why in `.oxlintrc.json`.
 - **Accessibility pass, 24 December 2026**, against WCAG 2.2 AA. Measured on the pixels of all 21 artworks, the title and header keep at least
   4.5:1, and icons 3:1. Opened with a key, a panel takes focus and gives it back on closing, and focus stays put when the panel is written

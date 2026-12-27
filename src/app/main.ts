@@ -1597,7 +1597,7 @@ async function boot() {
   function sync() {
     const d = aim();
     syncQuick();
-    if (app.mode === 'create') write($('#work'), `${store.def.name} · ${paletteName(d)}`);
+    if (app.mode === 'create') write($('#work'), `${store.def.name}, ${paletteName(d)}`);
     sheet
       .querySelectorAll<HTMLElement>('[data-hue]')
       .forEach((b, i) => attr(b, 'aria-pressed', String(samePalette(store.def.presets[i].palette, d.palette))));
@@ -2123,13 +2123,16 @@ async function boot() {
           cuts(subject())
             ? `<h4 aria-level="3">Position</h4><div class="seg" role="group" aria-label="Move the picture">${(
                 [
-                  ['1,0', 'left', '←'],
-                  ['0,1', 'up', '↑'],
-                  ['0,-1', 'down', '↓'],
-                  ['-1,0', 'right', '→'],
+                  ['1,0', 'left', 'M20 12H4M11 5l-7 7 7 7'],
+                  ['0,1', 'up', 'M12 20V4M5 11l7-7 7 7'],
+                  ['0,-1', 'down', 'M12 4v16M5 13l7 7 7-7'],
+                  ['-1,0', 'right', 'M4 12h16M13 5l7 7-7 7'],
                 ] as const
               )
-                .map(([v, l, a]) => `<button type="button" data-shift="${v}" aria-label="Move ${l}">${a}</button>`)
+                .map(
+                  ([v, l, a]) =>
+                    `<button type="button" data-shift="${v}" aria-label="Move ${l}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${a}"/></svg></button>`,
+                )
                 .join('')}</div>`
             : ''
         }
@@ -2215,7 +2218,7 @@ async function boot() {
       kind === 'still'
         ? { 'image/png': 'PNG', 'image/jpeg': 'JPEG', 'image/webp': 'WebP' }[app.still]
         : kind === 'loop'
-          ? `${app.container.toUpperCase()} · ${app.seconds} s${Math.abs(pace - 1) > 0.05 ? ` · ${pace.toFixed(1)}×` : ''}`
+          ? `${app.container.toUpperCase()}, ${app.seconds} s${Math.abs(pace - 1) > 0.05 ? `, ${pace.toFixed(1)}×` : ''}`
           : 'Zip';
     const of = app.pair ? pairOf().reverse() : [app.device];
     $('.takes', sheet).innerHTML = (kind === 'live' ? t.slice(0, 1) : t)
@@ -2233,7 +2236,7 @@ async function boot() {
               : /iPhone/.test(sizeName(n))
                 ? sizeName(n)
                 : `${n.name}, ${sizeName(n)}`;
-        return `<li><span>${name}</span><span>${c.w} × ${c.h} · ${form}</span></li>`;
+        return `<li><span>${name}</span><span>${c.w} × ${c.h}, ${form}</span></li>`;
       })
       .join('');
     before.innerHTML = '';
@@ -2278,7 +2281,7 @@ async function boot() {
     body.dataset.busy = '';
     if (app.saved) {
       const fresh = 2400 - (performance.now() - app.savedAt);
-      label.textContent = fresh > 0 ? '✓ Saved' : 'Save again';
+      label.textContent = fresh > 0 ? 'Saved' : 'Save again';
       if (fresh > 0)
         setTimeout(() => {
           if (app.saved && !job) void syncExport();
@@ -2555,7 +2558,7 @@ async function boot() {
   /** The line under the title, and the name or number between the two arrows in the header. */
   function caption() {
     const a = ARTS[behind];
-    write($('#line'), stage.playing ? `Generative wallpaper · ${a.loop} s loop` : 'Turn the dial to find a frame');
+    write($('#line'), stage.playing ? `${a.loop} second loop` : 'Turn the dial to find a frame');
     // Exploring, the name already stands large on the picture.
     write($('#now span'), app.mode === 'explore' ? `${String(behind + 1).padStart(2, '0')} / ${ARTS.length}` : a.name);
     attr(
