@@ -168,7 +168,7 @@ async function film(
   signal: AbortSignal,
 ): Promise<{ bytes: Uint8Array; codec: VideoCodec }> {
   const codec = await codecFor(container, w, h, fps);
-  if (!codec) throw new Error(`This browser cannot encode ${container.toUpperCase()} at ${w} × ${h}.`);
+  if (!codec) throw new Error(`This browser cannot make ${container === 'mp4' ? 'an MP4' : 'a WebM'} at ${w} × ${h}.`);
   const target = new BufferTarget();
   const output = new Output({
     target,

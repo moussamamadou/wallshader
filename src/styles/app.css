@@ -652,7 +652,19 @@ body:not([data-mode='explore']) #title {
   color: var(--onact);
   font-weight: 680;
 }
-/* Open, it is outlined: Save stays the one bright button. */
+/* One bright button at a time, and it is the next step: Freeze while the artwork plays, then Save once it is held. */
+body:not(.frozen) #hub > button[data-go='export'] {
+  background: color-mix(in oklab, var(--ink) 16%, var(--ground));
+  color: var(--ink);
+}
+body.frozen #cap {
+  background: color-mix(in oklab, #f6f2ea 16%, var(--ground));
+}
+body.frozen #shutter span {
+  fill: #f6f2ea;
+  color: #f6f2ea;
+}
+/* Open, it is outlined. */
 #hub > button[aria-pressed='true'] {
   box-shadow: inset 0 0 0 2px var(--ink);
 }
@@ -1433,6 +1445,7 @@ body.pale #panel::before {
   border-bottom: 1px solid var(--line);
   color: var(--soft);
   font-weight: 480;
+  font-variant-numeric: tabular-nums;
 }
 .list button:hover {
   color: var(--ink);
@@ -1440,11 +1453,17 @@ body.pale #panel::before {
 .list [aria-pressed='true'] {
   color: var(--ink);
   font-weight: 600;
-  background: var(--raise);
-  /* The fill reaches 10px past the words on both sides, so choosing a row moves nothing. */
+}
+/* The fill reaches 10px past the words on both sides, so choosing a row moves nothing. */
+.list button:is(:hover, [aria-pressed='true']) {
+  --fill: var(--raise);
+  background: var(--fill);
   box-shadow:
-    -10px 0 0 var(--raise),
-    10px 0 0 var(--raise);
+    -10px 0 0 var(--fill),
+    10px 0 0 var(--fill);
+}
+.list button:hover:not([aria-pressed='true']) {
+  --fill: color-mix(in oklab, var(--ink) 4%, var(--ground));
 }
 
 #sheet h4 button:has(svg) {

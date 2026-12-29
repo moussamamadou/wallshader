@@ -75,6 +75,9 @@ nothing counts real taps.
   left. Panels show a thin scrollbar where there is a mouse. All tabs are underlined in the same ink. Controls use four text sizes, 12, 14, 16 and 20 px,
   beside the display sizes. Middle dots, the tick and typed arrows are gone, except on pictures of keys. The dark gradients behind the title and the
   header stay, because they keep the words readable on any artwork.
+- **Parts 3 to 5 of the same videos, 29 December 2026**. One button on the ring is bright at a time, and it is the next step: Freeze while the
+  artwork plays, Save once it is held. The address bar follows the design, so a reload brings back the artwork, colours and frame; an untouched visit
+  keeps a clean address. Rows of sizes fill lightly under the pointer and their digits line up. Messages say saving, not export or encode.
 - **Linting**: oxlint treats its `correctness` and `suspicious` groups as errors. Each rule that is off says why in `.oxlintrc.json`.
 - **Accessibility pass, 24 December 2026**, against WCAG 2.2 AA. Measured on the pixels of all 21 artworks, the title and header keep at least
   4.5:1, and icons 3:1. Opened with a key, a panel takes focus and gives it back on closing, and focus stays put when the panel is written
