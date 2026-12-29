@@ -180,13 +180,13 @@ How it carries through:
 
 Plasma and Iridescence from the brief were replaced. Plasma tends to become another warped-noise
 gradient, so **Reed** (fluted glass) took its place, and has since been removed. Iridescence became **Nacre**, a soap film with
-real thin-film optics. It was first a bubble; the film now fills the screen. Twelve pieces were made first; three remain.
+real thin-film optics, first as a bubble and then across the screen. The owner had it removed on 24 December 2026. Twelve pieces were made first;
+two remain.
 
 | Piece | Method | Motion |
 |---|---|---|
 | Chrome | Sine-flow height field reflecting an airbrushed studio | Slow pour |
 | Silk | Folded height field with anisotropic sheen and weave | Cloth settling |
-| Nacre | Thin-film interference over seven wavelengths, front and back of the film | Film drains and swirls |
 
 ## Abstract, and to every edge
 
@@ -497,3 +497,6 @@ In `/lab` on WebGL 2 all six close their loop (the step across the join matches 
 1 level of 255, except isolated pixels on column edges in Pins, up to 4, mean under 0.001. WebGPU and WebGL 2 agree to within 1 level, again
 except isolated edge pixels in Pins and Flow. At 1200 × 750 on the software renderer, best of four: Groovy 178 ms, Warp 207, Mesh 227,
 Flow 242, Voronoi 297, Pins 352, against 219 for Ribbon and 357 for Pane in the same run. Pins is with Pane the slowest in the set.
+
+Nacre was removed at the owner's request, merged on 29 December, which leaves 35 pieces. Waves moved between Beam and Vortex, because Pane, Beam and
+Vortex are all pink and violet and Nacre had kept them apart.

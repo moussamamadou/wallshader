@@ -18,6 +18,7 @@ export const PICTURES = [
   'waves',
   'pane',
   'beam',
+  // Removed from the dial. Its place in the strip stays, so the pictures after it keep theirs.
   'nacre',
   'vortex',
   'dots',
