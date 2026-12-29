@@ -168,7 +168,7 @@ async function film(
   signal: AbortSignal,
 ): Promise<{ bytes: Uint8Array; codec: VideoCodec }> {
   const codec = await codecFor(container, w, h, fps);
-  if (!codec) throw new Error(`This browser cannot encode ${container.toUpperCase()} at ${w} × ${h}.`);
+  if (!codec) throw new Error(`This browser cannot make ${container === 'mp4' ? 'an MP4' : 'a WebM'} at ${w} × ${h}.`);
   const target = new BufferTarget();
   const output = new Output({
     target,
@@ -285,7 +285,7 @@ export async function exportLivePhoto(
     (d) => onProgress(0.8 + d * 0.2, 'Rendering the still'),
     signal,
   );
-  const name = `Wallshader-${look.art}-${String(look.seed).padStart(3, '0')}`;
+  const name = `Shaderframe-${look.art}-${String(look.seed).padStart(3, '0')}`;
   return {
     codec: clip.codec,
     zip: zip([
@@ -308,7 +308,7 @@ export async function save(blob: Blob, name: string): Promise<boolean> {
       return true;
     } catch (e) {
       if ((e as { code?: string })?.code === 'declined') return false;
-      throw new Error('This browser view could not save the file. Open Wallshader on a computer to save it.', {
+      throw new Error('This browser view could not save the file. Open Shaderframe on a computer to save it.', {
         cause: e,
       });
     }

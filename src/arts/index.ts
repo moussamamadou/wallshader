@@ -16,7 +16,6 @@ import { groom } from './groom';
 import { lathe } from './lathe';
 import { lines } from './lines';
 import { fold } from './fold';
-import { nacre } from './nacre';
 import { pane } from './pane';
 import { pleat } from './pleat';
 import { plume } from './plume';
@@ -64,11 +63,10 @@ export const ARTS: ArtDef[] = [
   pleat,
   lathe,
   stack,
-  waves,
   carve,
   pane,
   beam,
-  nacre,
+  waves,
   vortex,
   dots,
   warp,

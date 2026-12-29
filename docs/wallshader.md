@@ -1,6 +1,10 @@
-# Wallshader: design and technical notes
+# Shaderframe: design and technical notes
 
-Wallshader is an interactive studio for generative phone and desktop wallpapers. It began in the ShaderPaper
+It was called Wallshader until 27 December 2026, when it was renamed because wallshader.com is another company's live wallpaper
+app. The repository, this file's name, the `WALLSHADER_` build settings and the browser storage keys keep the old name, so deploys and
+saved favourites go on working. The address stays wallshader.moussamamadou.com until a new one is live.
+
+Shaderframe is an interactive studio for generative phone and desktop wallpapers. It began in the ShaderPaper
 repository and moved here on 24 December 2026, with its history. It is separate from ShaderPaper's print-shop idea:
 nothing here decides that brand's positioning, pricing or supplier.
 
@@ -66,7 +70,14 @@ nothing counts real taps.
 - **Sharing and search**: `public/og.jpg` is the 1200 by 630 preview of a shared link, made from Ribbon, Plume and Tube drawn by the engine
   itself. The page also carries its title, description, canonical address (wallshader.moussamamadou.com), icons, web manifest and
   structured data; `robots.txt`, `sitemap.xml` and a real 404 page stand beside it. `_headers` lets browsers keep the hashed files a year.
-- **The name stands alone**: the arc and triangle were removed at the owner's request. A phone header and the icons carry the W of the name.
+- **The name stands alone**: the arc and triangle were removed at the owner's request. A phone header and the icons carry the S of the name.
+- **Plainer details, 27 December 2026**, from two "unslop your UI" videos the owner sent. A chosen row is filled instead of carrying a coloured bar on its
+  left. Panels show a thin scrollbar where there is a mouse. All tabs are underlined in the same ink. Controls use four text sizes, 12, 14, 16 and 20 px,
+  beside the display sizes. Middle dots, the tick and typed arrows are gone, except on pictures of keys. The dark gradients behind the title and the
+  header stay, because they keep the words readable on any artwork.
+- **Parts 3 to 5 of the same videos, 29 December 2026**. One button on the ring is bright at a time, and it is the next step: Freeze while the
+  artwork plays, Save once it is held. The address bar follows the design, so a reload brings back the artwork, colours and frame; an untouched visit
+  keeps a clean address. Rows of sizes fill lightly under the pointer and their digits line up. Messages say saving, not export or encode.
 - **Linting**: oxlint treats its `correctness` and `suspicious` groups as errors. Each rule that is off says why in `.oxlintrc.json`.
 - **Accessibility pass, 24 December 2026**, against WCAG 2.2 AA. Measured on the pixels of all 21 artworks, the title and header keep at least
   4.5:1, and icons 3:1. Opened with a key, a panel takes focus and gives it back on closing, and focus stays put when the panel is written
@@ -169,13 +180,13 @@ How it carries through:
 
 Plasma and Iridescence from the brief were replaced. Plasma tends to become another warped-noise
 gradient, so **Reed** (fluted glass) took its place, and has since been removed. Iridescence became **Nacre**, a soap film with
-real thin-film optics. It was first a bubble; the film now fills the screen. Twelve pieces were made first; three remain.
+real thin-film optics, first as a bubble and then across the screen. The owner had it removed on 24 December 2026. Twelve pieces were made first;
+two remain.
 
 | Piece | Method | Motion |
 |---|---|---|
 | Chrome | Sine-flow height field reflecting an airbrushed studio | Slow pour |
 | Silk | Folded height field with anisotropic sheen and weave | Cloth settling |
-| Nacre | Thin-film interference over seven wavelengths, front and back of the film | Film drains and swirls |
 
 ## Abstract, and to every edge
 
@@ -265,7 +276,7 @@ construction, with motion, depth and lighting added.
 | Waves | Wave Bands | One wave at shifted phase, with two swells | The wave travels |
 | Vortex | Vortex | Logarithmic spiral ribbons with a satin normal, its eye in the middle of every screen | Falls inward forever |
 
-Left out: posters whose subject Wallshader already covered at the time (Chrome, Eclipse, Dunes), posters composed inside
+Left out: posters whose subject Shaderframe already covered at the time (Chrome, Eclipse, Dunes), posters composed inside
 a paper margin (Cut Cells, Warp Stripes, Rhythm, Stones), and fine line work that shimmers when it moves
 (Fingerprint, Flow, Engraving). Waves and Vortex are patterns, so a clock sits on them less
 easily than on the others. The Frame panel measures this and offers a quiet zone.
@@ -333,12 +344,12 @@ laid out at its new size, new swatches after a colour is chosen, and the words o
 ## Live Photos: what is possible
 
 - A Live Photo is a JPEG or HEIC and a MOV that share one identifier, plus a marker for the still's
-  position in the movie. Wallshader writes all of that and gives both files in a zip.
+  position in the movie. Shaderframe writes all of that and gives both files in a zip.
 - A website cannot save a Live Photo straight to an iPhone. The dependable route is to drag both files
   into Photos on a Mac, then use iCloud or AirDrop.
 - Motion on the Lock Screen is **not guaranteed**. Community reverse engineering reports that iOS also
   checks undocumented per-frame camera records and refuses H.264. An Apple engineer advises against relying on
-  this in the developer forums. Wallshader does not forge camera records, and says so in the export panel.
+  this in the developer forums. Shaderframe does not forge camera records, and says so in the export panel.
 - An MP4 is never offered as a Live Photo.
 
 Sources: developer.apple.com/forums/thread/798044, github.com/Yuyang16Z/LivePaper,
@@ -486,3 +497,6 @@ In `/lab` on WebGL 2 all six close their loop (the step across the join matches 
 1 level of 255, except isolated pixels on column edges in Pins, up to 4, mean under 0.001. WebGPU and WebGL 2 agree to within 1 level, again
 except isolated edge pixels in Pins and Flow. At 1200 × 750 on the software renderer, best of four: Groovy 178 ms, Warp 207, Mesh 227,
 Flow 242, Voronoi 297, Pins 352, against 219 for Ribbon and 357 for Pane in the same run. Pins is with Pane the slowest in the set.
+
+Nacre was removed at the owner's request, merged on 29 December, which leaves 35 pieces. Waves moved between Beam and Vortex, because Pane, Beam and
+Vortex are all pink and violet and Nacre had kept them apart.

@@ -18,7 +18,7 @@
   --sheet: 46svh;
   --out: cubic-bezier(0.16, 1, 0.3, 1);
   font-family: 'Mona Sans Variable', system-ui, sans-serif;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.4;
 }
 * {
@@ -463,7 +463,7 @@ button {
   background: color-mix(in oklab, var(--ink) 13%, var(--ground));
   border-radius: 5px;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1;
 }
@@ -536,7 +536,6 @@ button {
   padding: 8px 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: none;
   background: var(--ground);
   color: var(--ink);
 }
@@ -555,10 +554,11 @@ button {
 }
 #pieces button:focus-visible {
   outline-offset: -2px;
+  box-shadow: none;
 }
 #pieces [aria-current='true'] {
   font-weight: 680;
-  box-shadow: inset 4px 0 0 var(--accent);
+  background: var(--raise);
 }
 /* A small picture of each artwork, cut from one strip that is fetched when the list first opens */
 #pieces i {
@@ -638,7 +638,7 @@ body:not([data-mode='explore']) #title {
   border-radius: 22px;
   text-align: center;
   font-weight: 620;
-  font-size: 15px;
+  font-size: 16px;
   background: color-mix(in oklab, var(--ink) 16%, var(--ground));
   color: var(--ink);
   transition: transform 0.3s var(--out);
@@ -652,7 +652,19 @@ body:not([data-mode='explore']) #title {
   color: var(--onact);
   font-weight: 680;
 }
-/* Open, it is outlined: Save stays the one bright button. */
+/* One bright button at a time, and it is the next step: Freeze while the artwork plays, then Save once it is held. */
+body:not(.frozen) #hub > button[data-go='export'] {
+  background: color-mix(in oklab, var(--ink) 16%, var(--ground));
+  color: var(--ink);
+}
+body.frozen #cap {
+  background: color-mix(in oklab, #f6f2ea 16%, var(--ground));
+}
+body.frozen #shutter span {
+  fill: #f6f2ea;
+  color: #f6f2ea;
+}
+/* Open, it is outlined. */
 #hub > button[aria-pressed='true'] {
   box-shadow: inset 0 0 0 2px var(--ink);
 }
@@ -710,7 +722,7 @@ body:not(.frozen) #shutter .held {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   font-stretch: 112%;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--onaccent);
   opacity: 0;
   transition: opacity 0.3s;
@@ -808,7 +820,7 @@ body:not(.frozen) #shutter .held {
   place-items: center;
   background: var(--accent);
   color: var(--onaccent);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -987,11 +999,39 @@ body.pale #panel::before {
   min-height: 0;
   padding: 0 26px 40px;
   overflow-y: auto;
-  scrollbar-width: none;
   overscroll-behavior: contain;
 }
-.scroll::-webkit-scrollbar {
-  display: none;
+/* A quiet scrollbar where there is a mouse. Its 6px come out of the padding, so nothing shifts when it appears. */
+@media (hover: hover) and (pointer: fine) {
+  .scroll {
+    overflow-y: scroll;
+  }
+  .scroll,
+  #pieces {
+    scrollbar-color: color-mix(in oklab, var(--ink) 34%, var(--ground)) transparent;
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    .scroll,
+    #pieces {
+      scrollbar-width: thin;
+    }
+  }
+  @supports selector(::-webkit-scrollbar) {
+    .scroll,
+    #pieces {
+      scrollbar-color: auto;
+    }
+    .scroll {
+      padding-right: 20px;
+    }
+    :is(.scroll, #pieces)::-webkit-scrollbar {
+      width: 6px;
+    }
+    :is(.scroll, #pieces)::-webkit-scrollbar-thumb {
+      border-radius: 3px;
+      background: color-mix(in oklab, var(--ink) 34%, var(--ground));
+    }
+  }
 }
 .head {
   display: flex;
@@ -1002,7 +1042,7 @@ body.pale #panel::before {
   flex: 1;
   font-weight: 600;
   font-stretch: 112%;
-  font-size: 21px;
+  font-size: 20px;
   letter-spacing: -0.015em;
   line-height: 1.15;
 }
@@ -1021,7 +1061,7 @@ body.pale #panel::before {
   display: none;
 }
 #sheet h4 {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 560;
   margin: 22px 0 10px;
   display: flex;
@@ -1109,7 +1149,7 @@ body.pale #panel::before {
 }
 .moves button {
   text-align: left;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.2;
 }
 .moves b {
@@ -1139,7 +1179,7 @@ body.pale #panel::before {
   background: rgb(0 0 0 / 0.62);
   color: #fff;
   font-style: normal;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1;
 }
@@ -1367,6 +1407,15 @@ body.pale #panel::before {
 .seg button:hover {
   color: var(--ink);
 }
+.seg svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin: 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
 .seg [aria-pressed='true'] {
   color: var(--ink);
 }
@@ -1376,7 +1425,7 @@ body.pale #panel::before {
   position: absolute;
   inset: auto 0 -3px;
   height: 3px;
-  background: var(--accent);
+  background: var(--ink);
 }
 .seg button:disabled {
   opacity: 0.4;
@@ -1396,6 +1445,7 @@ body.pale #panel::before {
   border-bottom: 1px solid var(--line);
   color: var(--soft);
   font-weight: 480;
+  font-variant-numeric: tabular-nums;
 }
 .list button:hover {
   color: var(--ink);
@@ -1403,8 +1453,17 @@ body.pale #panel::before {
 .list [aria-pressed='true'] {
   color: var(--ink);
   font-weight: 600;
-  padding-left: 14px;
-  box-shadow: inset 4px 0 0 var(--accent);
+}
+/* The fill reaches 10px past the words on both sides, so choosing a row moves nothing. */
+.list button:is(:hover, [aria-pressed='true']) {
+  --fill: var(--raise);
+  background: var(--fill);
+  box-shadow:
+    -10px 0 0 var(--fill),
+    10px 0 0 var(--fill);
+}
+.list button:hover:not([aria-pressed='true']) {
+  --fill: color-mix(in oklab, var(--ink) 4%, var(--ground));
 }
 
 #sheet h4 button:has(svg) {
@@ -2389,7 +2448,7 @@ body.zen #art {
   place-items: center;
   padding: 30px;
   text-align: center;
-  font-size: 18px;
+  font-size: 20px;
 }
 .stop > div {
   max-width: 440px;
@@ -2429,7 +2488,7 @@ body.zen #art {
   }
   #line {
     margin-top: 0;
-    font-size: 15px;
+    font-size: 16px;
     height: 44px;
     display: flex;
     align-items: center;
@@ -2505,7 +2564,7 @@ body.zen #art {
     padding: 10px 18px max(12px, env(safe-area-inset-bottom));
   }
   #sheet h3 {
-    font-size: 19px;
+    font-size: 20px;
   }
   .grip {
     display: grid;
@@ -2612,7 +2671,7 @@ body.zen #art {
     min-width: 0;
     width: auto;
     padding: 0 5px;
-    font-size: 11px;
+    font-size: 12px;
   }
   #quick > div + div {
     margin-left: 2px;

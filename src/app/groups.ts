@@ -46,10 +46,6 @@ const GROUPS: Record<string, [string, string[]][]> = {
     ['Cloth', ['folds', 'depth', 'twist']],
     ['Weave', ['crease', 'sheen', 'weave']],
   ],
-  nacre: [
-    ['Film', ['size', 'film', 'swirl', 'drain']],
-    ['Shine', ['gloss', 'vivid']],
-  ],
   reed: [
     ['Glass', ['ribs', 'bend', 'angle']],
     ['Behind it', ['scale']],

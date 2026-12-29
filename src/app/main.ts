@@ -145,7 +145,7 @@ async function boot() {
     console.error(err);
     body.classList.remove('boot');
     $('main').innerHTML =
-      '<div class="stop"><div><h2>This browser cannot draw Wallshader</h2><p>It needs WebGPU or WebGL 2. Try a current version of Chrome, Edge, Safari or Firefox, and check that hardware acceleration is on.</p></div></div>';
+      '<div class="stop"><div><h2>This browser cannot draw Shaderframe</h2><p>It needs WebGPU or WebGL 2. Try a current version of Chrome, Edge, Safari or Firefox, and check that hardware acceleration is on.</p></div></div>';
     return;
   }
   // A lost graphics device cannot be revived in place. Reopen once on WebGL 2, with the artwork intact.
@@ -1187,7 +1187,7 @@ async function boot() {
     loop: true,
     major: 1,
     minor: 0.1,
-    label: (v) => `${wrap(Math.round(v), L)}s`,
+    label: (v) => `${wrap(Math.round(v), L)} s`,
     value: () => stage.phase * L,
     text: () => `${(wrap(stage.phase, 1) * L).toFixed(1)} of ${L} seconds`,
     // While the artwork plays the ring runs with it. A hand on it stops both.
@@ -1597,7 +1597,7 @@ async function boot() {
   function sync() {
     const d = aim();
     syncQuick();
-    if (app.mode === 'create') write($('#work'), `${store.def.name} · ${paletteName(d)}`);
+    if (app.mode === 'create') write($('#work'), `${store.def.name}, ${paletteName(d)}`);
     sheet
       .querySelectorAll<HTMLElement>('[data-hue]')
       .forEach((b, i) => attr(b, 'aria-pressed', String(samePalette(store.def.presets[i].palette, d.palette))));
@@ -2123,13 +2123,16 @@ async function boot() {
           cuts(subject())
             ? `<h4 aria-level="3">Position</h4><div class="seg" role="group" aria-label="Move the picture">${(
                 [
-                  ['1,0', 'left', '←'],
-                  ['0,1', 'up', '↑'],
-                  ['0,-1', 'down', '↓'],
-                  ['-1,0', 'right', '→'],
+                  ['1,0', 'left', 'M20 12H4M11 5l-7 7 7 7'],
+                  ['0,1', 'up', 'M12 20V4M5 11l7-7 7 7'],
+                  ['0,-1', 'down', 'M12 4v16M5 13l7 7 7-7'],
+                  ['-1,0', 'right', 'M4 12h16M13 5l7 7-7 7'],
                 ] as const
               )
-                .map(([v, l, a]) => `<button type="button" data-shift="${v}" aria-label="Move ${l}">${a}</button>`)
+                .map(
+                  ([v, l, a]) =>
+                    `<button type="button" data-shift="${v}" aria-label="Move ${l}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${a}"/></svg></button>`,
+                )
                 .join('')}</div>`
             : ''
         }
@@ -2215,7 +2218,7 @@ async function boot() {
       kind === 'still'
         ? { 'image/png': 'PNG', 'image/jpeg': 'JPEG', 'image/webp': 'WebP' }[app.still]
         : kind === 'loop'
-          ? `${app.container.toUpperCase()} · ${app.seconds} s${Math.abs(pace - 1) > 0.05 ? ` · ${pace.toFixed(1)}×` : ''}`
+          ? `${app.container.toUpperCase()}, ${app.seconds} s${Math.abs(pace - 1) > 0.05 ? `, ${pace.toFixed(1)}×` : ''}`
           : 'Zip';
     const of = app.pair ? pairOf().reverse() : [app.device];
     $('.takes', sheet).innerHTML = (kind === 'live' ? t.slice(0, 1) : t)
@@ -2233,7 +2236,7 @@ async function boot() {
               : /iPhone/.test(sizeName(n))
                 ? sizeName(n)
                 : `${n.name}, ${sizeName(n)}`;
-        return `<li><span>${name}</span><span>${c.w} × ${c.h} · ${form}</span></li>`;
+        return `<li><span>${name}</span><span>${c.w} × ${c.h}, ${form}</span></li>`;
       })
       .join('');
     before.innerHTML = '';
@@ -2245,7 +2248,7 @@ async function boot() {
       go.disabled = !ok;
       if (!ok)
         before.innerHTML =
-          '<p>This browser cannot hold an image that large. Choose a smaller size, or open Wallshader on a desktop computer.</p>';
+          '<p>This browser cannot hold an image that large. Choose a smaller size, or open Shaderframe on a desktop computer.</p>';
     } else if (kind === 'loop') {
       const c = clipSize(s);
       label.textContent = app.pair ? 'Save both loops' : 'Save loop';
@@ -2258,9 +2261,9 @@ async function boot() {
           before.innerHTML = can
             ? tip(
                 'Android & desktop',
-                `<p>A seamless ${k.toUpperCase()} for wallpaper apps on Android and computers. iPhone does not take video as wallpaper: use Live Photo there.</p>${Math.abs(pace - 1) > 0.05 ? `<p>At this length ${store.def.name} moves ${pace.toFixed(1)} times its usual speed.</p>` : ''}`,
+                `<p>A looping ${k.toUpperCase()} for wallpaper apps on Android and computers. iPhone does not take video as wallpaper: use Live Photo there.</p>${Math.abs(pace - 1) > 0.05 ? `<p>At this length ${store.def.name} moves ${pace.toFixed(1)} times its usual speed.</p>` : ''}`,
               )
-            : `<p>This browser cannot encode ${k.toUpperCase()} at this size. Try ${k === 'mp4' ? 'WebM' : 'MP4'} or a smaller size.</p>`;
+            : `<p>This browser cannot make ${k === 'mp4' ? 'an MP4' : 'a WebM'} at this size. Try ${k === 'mp4' ? 'WebM' : 'MP4'} or a smaller size.</p>`;
         }
       }
     } else {
@@ -2268,17 +2271,17 @@ async function boot() {
       go.disabled = !codec;
       label.textContent = 'Save Live Photo';
       before.innerHTML = !codec
-        ? '<p>This browser cannot encode the movie half of a Live Photo. Safari and Chrome on a recent Mac can.</p>'
+        ? '<p>This browser cannot make the movie half of a Live Photo. Safari and Chrome on a recent Mac can.</p>'
         : tip(
             'Needs a Mac',
             `<p>A website cannot put a Live Photo on an iPhone. You get a zip with a photo and a three second movie. On a Mac, unzip it and drag both files into Photos together; iCloud or AirDrop then brings it to your iPhone.</p>
-        <p>It plays in Photos. Motion on the Lock Screen is not guaranteed, because Apple does not document what it checks for.${codec === 'avc' ? ' This browser writes H.264, which the Lock Screen is reported to refuse; Safari can write HEVC.' : ''} No Mac? Save the still.</p>`,
+        <p>It plays in Photos. Motion on the Lock Screen is not guaranteed, because Apple does not document what it checks for.${codec === 'avc' ? ' The Lock Screen is reported to refuse the kind of movie this browser makes. Safari can make the other kind.' : ''} No Mac? Save the still.</p>`,
           );
     }
     body.dataset.busy = '';
     if (app.saved) {
       const fresh = 2400 - (performance.now() - app.savedAt);
-      label.textContent = fresh > 0 ? '✓ Saved' : 'Save again';
+      label.textContent = fresh > 0 ? 'Saved' : 'Save again';
       if (fresh > 0)
         setTimeout(() => {
           if (app.saved && !job) void syncExport();
@@ -2346,7 +2349,7 @@ async function boot() {
       for (const [i, t] of list.entries()) {
         const look = lookFor(doc, t.w / t.h, canvas()),
           z = stage.zones[t.w < t.h ? 'tall' : 'wide'];
-        const base = `wallshader-${doc.art}-${doc.seed}${app.pair ? `-${t.name}` : ''}`;
+        const base = `shaderframe-${doc.art}-${doc.seed}${app.pair ? `-${t.name}` : ''}`;
         if (app.kind === 'still')
           out.push({
             blob: await ex.exportStill(engine, look, phase, t.w, t.h, app.still, z, progress(i), signal),
@@ -2385,7 +2388,7 @@ async function boot() {
       }
       Object.assign(window, { __lastExport: out });
       if (!kept) {
-        say('Not saved. The file is only a press away if you change your mind.');
+        say('Not saved.');
         return;
       }
       sound.lock();
@@ -2417,13 +2420,13 @@ async function boot() {
       app.savedAt = performance.now();
       app.savedFor = savedKey();
     } catch (e) {
-      if (e instanceof ex.Cancelled) say('Export cancelled. Nothing was saved.');
+      if (e instanceof ex.Cancelled) say('Cancelled. Nothing was saved.');
       else {
         console.error(e);
         say(
           e instanceof Error && /browser/.test(e.message)
             ? e.message
-            : 'The export stopped before it finished. Try a smaller size.',
+            : 'Saving stopped before it finished. Try a smaller size.',
         );
       }
     } finally {
@@ -2450,7 +2453,7 @@ async function boot() {
   let moment: number | null = null;
   function go(mode: Mode) {
     if (job) {
-      say('An export is running. Cancel it first.');
+      say('Your wallpaper is still saving. Cancel that first.');
       return;
     }
     land();
@@ -2555,9 +2558,9 @@ async function boot() {
   /** The line under the title, and the name or number between the two arrows in the header. */
   function caption() {
     const a = ARTS[behind];
-    write($('#line'), stage.playing ? `Generative wallpaper · ${a.loop} s loop` : 'Turn the dial to find a frame');
+    write($('#line'), stage.playing ? `${a.loop} s loop` : 'Turn the dial to find a frame');
     // Exploring, the name already stands large on the picture.
-    write($('#now span'), app.mode === 'explore' ? `${String(behind + 1).padStart(2, '0')} / ${ARTS.length}` : a.name);
+    write($('#now span'), app.mode === 'explore' ? `${behind + 1} of ${ARTS.length}` : a.name);
     attr(
       $('#now'),
       'aria-label',
@@ -2595,7 +2598,7 @@ async function boot() {
     quietly(pieces, at);
   };
   const free = () => {
-    if (job) say('An export is running. Cancel it first.');
+    if (job) say('Your wallpaper is still saving. Cancel that first.');
     return !job;
   };
   function turnBy(by: number) {
@@ -2644,7 +2647,7 @@ async function boot() {
 
   function title(animate = true) {
     const nm = $('#name');
-    document.title = `${store.def.name}, Wallshader`;
+    document.title = `${store.def.name}, Shaderframe`;
     // While the picture is changing, the circle brings the title along.
     if (stage.turning) {
       sync();
@@ -3244,7 +3247,8 @@ async function boot() {
     sound: () => {
       const on = sound.toggle();
       $('#t-sound span').textContent = on ? 'Turn sound off' : 'Turn sound on';
-      say(on ? 'Sound on' : 'Sound off');
+      // In the open menu the words on the button have just changed, which says it already.
+      if (menu.hidden) say(on ? 'Sound on' : 'Sound off');
     },
     hide: () => zen(true),
   };
@@ -3520,8 +3524,33 @@ async function boot() {
 
   /* ---------- Getting out of the way ---------- */
 
+  /**
+   * The address follows the design, so a reload or a copied address brings back the same artwork, colours and frame.
+   * An untouched visit keeps a clean address. While a file is being saved it waits.
+   */
+  let rememberT = 0,
+    written = '';
+  const code = () => encodeDoc(store.current, stage.playing ? undefined : wrap(stage.phase, 1));
+  function remember() {
+    clearTimeout(rememberT);
+    if (job) return;
+    const now = code();
+    if (now === written) return;
+    written = now;
+    try {
+      history.replaceState(history.state, '', `#w=${now}`);
+    } catch {
+      /* a sandboxed preview keeps its own address */
+    }
+  }
+  function rememberSoon() {
+    clearTimeout(rememberT);
+    rememberT = window.setTimeout(remember, 500);
+  }
+
   let idleT = 0;
   function wake() {
+    rememberSoon();
     if (app.zen) return;
     stage.poke();
     if (body.classList.contains('idle')) {
@@ -3548,7 +3577,11 @@ async function boot() {
   addEventListener('pointermove', wake, { passive: true });
   addEventListener('keydown', wake);
 
-  store.on(() => sync());
+  store.on(() => {
+    sync();
+    rememberSoon();
+  });
+  addEventListener('pagehide', remember);
   addEventListener('resize', () => {
     stage.resize();
     adopt(store.current);
@@ -3583,6 +3616,7 @@ async function boot() {
     { opacity: 1, duration: 0.8, delay: 0.5, clearProps: 'opacity' },
   );
   judgeSoon(150);
+  written = code();
   wake();
   Object.assign(window, { __wallshader: { stage, store, engine, app, go, dial, part } });
 }
